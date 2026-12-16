@@ -41,7 +41,7 @@ export interface Sport {
 
 export async function getSports() {
   const supabase = publicSupabase();
-  const { data, error } = await (supabase as any)
+  const { data, error } = await supabase
     .from("sports")
     .select(
       "id, name, slug, category, description, card_photo_url, has_detail_page, album_id, is_active, sort_order, status, players_count, coach_name, coach_image_url, metadata, created_at",

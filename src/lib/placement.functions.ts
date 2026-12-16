@@ -11,14 +11,12 @@
 // Writes run in the browser with the admin's session so RLS sees `authenticated`.
 import { createClient as createNextBrowserClient } from "@/app/lib/supabase/client";
 import { publicSupabase } from "@/lib/supabase-public";
+import type { Json } from "@/integrations/supabase/types";
 
 /** The single placement_cells row that backs the unified page. */
 export const OVERVIEW_CODE = "overview";
 
-// `any` because src/integrations/supabase/types.ts is stale against the live
-// schema — it is missing placed_students entirely and the placement_cells
-// hero_title / hero_subtitle columns. Regenerating it is tracked separately.
-function serverClient(): any {
+function serverClient() {
   return publicSupabase();
 }
 
@@ -233,7 +231,7 @@ export async function getPlacementContent(opts?: {
       email: cell?.officer_email || "",
       photo: cell?.officer_photo_url || null,
     },
-    placedStudents: (studentsRes.data ?? []).map((s: any) => ({
+    placedStudents: (studentsRes.data ?? []).map((s) => ({
       id: s.id,
       studentName: s.student_name,
       companyName: s.company_name,
@@ -242,7 +240,7 @@ export async function getPlacementContent(opts?: {
       collegeId: s.colleges?.slug ?? "",
       status: s.status === "draft" ? "draft" : "published",
     })),
-    recruiters: (recruitersRes.data ?? []).map((r: any) => ({
+    recruiters: (recruitersRes.data ?? []).map((r) => ({
       id: r.id,
       companyName: r.company_name,
       company_name: r.company_name,
@@ -263,7 +261,7 @@ export async function getAllRecruiters(): Promise<RecruiterItem[]> {
     .is("deleted_at", null)
     .order("sort_order", { ascending: true });
   if (error) throw new Error(error.message);
-  return (data ?? []).map((r: any) => ({
+  return (data ?? []).map((r) => ({
     id: r.id,
     companyName: r.company_name,
     company_name: r.company_name,
@@ -305,7 +303,7 @@ export async function getPlacementColleges(): Promise<CollegeOption[]> {
     .is("deleted_at", null)
     .order("sort_order", { ascending: true });
   if (error) throw new Error(error.message);
-  return (data ?? []).map((c: any) => ({ slug: c.slug, name: c.name, code: c.code }));
+  return (data ?? []).map((c) => ({ slug: c.slug, name: c.name, code: c.code }));
 }
 
 // ── Write ───────────────────────────────────────────────────────────
@@ -334,7 +332,7 @@ export async function getPlacementColleges(): Promise<CollegeOption[]> {
  * rows drafted elsewhere are never silently published or swept away.
  */
 export async function savePlacementContent(data: FullPlacementData): Promise<void> {
-  const sb = createNextBrowserClient() as any;
+  const sb = createNextBrowserClient();
 
   // Runs as one Postgres function (save_placement_content) so the overview
   // row, student cards, and recruiter list all commit or all roll back
@@ -350,9 +348,10 @@ export async function savePlacementContent(data: FullPlacementData): Promise<voi
       averagePackage: data.averagePackage,
       sectionConfig: data.sectionConfig,
       graphicalData: data.graphicalData,
-    },
-    p_students: data.placedStudents,
-    p_recruiters: data.recruiters,
+    } as unknown as Json,
+    // Interfaces lack Json's index signature; the shapes are plain JSON.
+    p_students: data.placedStudents as unknown as Json,
+    p_recruiters: data.recruiters as unknown as Json,
   });
   if (error) throw new Error(error.message);
 }

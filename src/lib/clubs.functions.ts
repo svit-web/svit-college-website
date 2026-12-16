@@ -68,7 +68,7 @@ export async function getFeaturedStudentClubs() {
     .from("student_clubs")
     .select(CLUB_SELECT_WITH_DEPARTMENT)
     .eq("status", "published")
-    .eq("featured" as any, true)
+    .eq("featured", true)
     .is("deleted_at", null)
     .order("name", { ascending: true });
 
