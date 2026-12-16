@@ -84,6 +84,40 @@ function assertRoleScopeAllowed(roleCode: string, scopeType: string): string | n
   return null;
 }
 
+const SCOPE_TYPES = ["global", "trust", "college", "department"] as const;
+type ScopeType = (typeof SCOPE_TYPES)[number];
+
+interface ScopeInput {
+  scopeType: string;
+  trustId?: string | null;
+  collegeId?: string | null;
+  departmentId?: string | null;
+}
+
+// A trust/college/department grant without its target id would be stored
+// with a NULL scope id, which the scope-aware RLS helpers can't match and the
+// unique constraints don't dedupe. Reject it before writing.
+function scopeInputError(input: ScopeInput): string | null {
+  if (!(SCOPE_TYPES as readonly string[]).includes(input.scopeType)) {
+    return `Unknown scope: ${input.scopeType}`;
+  }
+  if (input.scopeType === "trust" && !input.trustId) return "Choose a trust for this scope.";
+  if (input.scopeType === "college" && !input.collegeId) return "Choose a college for this scope.";
+  if (input.scopeType === "department" && !input.departmentId) {
+    return "Choose a department for this scope.";
+  }
+  return null;
+}
+
+function scopeColumns(input: ScopeInput) {
+  return {
+    scope_type: input.scopeType as ScopeType,
+    trust_id: input.scopeType === "trust" ? (input.trustId ?? null) : null,
+    college_id: input.scopeType === "college" ? (input.collegeId ?? null) : null,
+    department_id: input.scopeType === "department" ? (input.departmentId ?? null) : null,
+  };
+}
+
 // supabase-js turns a 5xx from the Auth server into an error whose message is
 // just the serialised response ({"url": ...}). Ask the Auth server again
 // directly so the admin sees what it actually said (e.g. "Database error
@@ -253,13 +287,13 @@ export async function assignPortalUserSection(input: AssignSectionInput) {
   const admin = await assertGlobalAdmin();
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
+  const scopeErr = scopeInputError(input);
+  if (scopeErr) throw new Error(scopeErr);
+
   const { error: assignErr } = await supabaseAdmin.from("user_section_grants").insert({
     user_id: input.userId,
     section_id: input.sectionId,
-    scope_type: input.scopeType as "global" | "trust" | "college" | "department",
-    trust_id: input.scopeType === "trust" ? input.trustId : null,
-    college_id: input.scopeType === "college" ? input.collegeId : null,
-    department_id: input.scopeType === "department" ? input.departmentId : null,
+    ...scopeColumns(input),
     status: "published",
     created_by: admin.id,
   });
@@ -353,6 +387,8 @@ export async function createPortalUser(
   }
   const scopeViolation = assertRoleScopeAllowed(input.roleCode, input.scopeType);
   if (scopeViolation) return { error: scopeViolation };
+  const scopeErr = scopeInputError(input);
+  if (scopeErr) return { error: scopeErr };
 
   const { data: created, error: createErr } = await supabaseAdmin.auth.admin.createUser({
     email: input.email,
@@ -383,10 +419,7 @@ export async function createPortalUser(
   const { error: assignErr } = await supabaseAdmin.from("user_roles").insert({
     user_id: newUserId,
     role_id: role.id,
-    scope_type: input.scopeType as "global" | "trust" | "college" | "department",
-    trust_id: input.scopeType === "trust" ? input.trustId : null,
-    college_id: input.scopeType === "college" ? input.collegeId : null,
-    department_id: input.scopeType === "department" ? input.departmentId : null,
+    ...scopeColumns(input),
     status: "published",
     created_by: admin.id,
   });
@@ -417,6 +450,8 @@ export async function assignPortalUserRole(
   }
   const scopeViolation = assertRoleScopeAllowed(input.roleCode, input.scopeType);
   if (scopeViolation) return { error: scopeViolation };
+  const scopeErr = scopeInputError(input);
+  if (scopeErr) return { error: scopeErr };
 
   const { data: role, error: roleErr } = await supabaseAdmin
     .from("roles")
@@ -429,10 +464,7 @@ export async function assignPortalUserRole(
   const { error: assignErr } = await supabaseAdmin.from("user_roles").insert({
     user_id: input.userId,
     role_id: role.id,
-    scope_type: input.scopeType as "global" | "trust" | "college" | "department",
-    trust_id: input.scopeType === "trust" ? input.trustId : null,
-    college_id: input.scopeType === "college" ? input.collegeId : null,
-    department_id: input.scopeType === "department" ? input.departmentId : null,
+    ...scopeColumns(input),
     status: "published",
     created_by: admin.id,
   });

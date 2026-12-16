@@ -3,6 +3,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { SITE_URL } from "@/lib/seo";
 
 function makeClient(cookieStore: Awaited<ReturnType<typeof cookies>>) {
   return createServerClient(
@@ -43,7 +44,9 @@ export async function login(email: string, password: string) {
 export async function loginWithGoogle() {
   const cookieStore = await cookies();
   const supabase = makeClient(cookieStore);
-  const origin = (await headers()).get("origin");
+  // Server actions always carry an Origin header, but fall back to the
+  // canonical site URL rather than building "null/admin/auth/callback".
+  const origin = (await headers()).get("origin") ?? SITE_URL;
 
   const { data, error } = await supabase.auth.signInWithOAuth({
     provider: "google",

@@ -16,7 +16,7 @@ export async function GET(request: NextRequest) {
   // not the raw container-internal `origin`, so a mismatch still produces a
   // real, reachable redirect instead of an internal address the browser can't resolve.
   const forwardedHost = request.headers.get("x-forwarded-host");
-  const forwardedProto = request.headers.get("x-forwarded-proto") ?? "https";
+  const forwardedProto = request.headers.get("x-forwarded-proto") === "http" ? "http" : "https";
   const redirectOrigin =
     forwardedHost && TRUSTED_HOSTS.has(forwardedHost.split(":")[0])
       ? `${forwardedProto}://${forwardedHost}`
