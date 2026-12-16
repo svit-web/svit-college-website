@@ -15,7 +15,7 @@ export default async function HistoryVisionMissionPage() {
   return (
     <section className="bg-paper-deep py-16 md:py-20">
       <div className="container-page">
-        <SectionHeading eyebrow="Our journey" title="History, Vision & Mission" variant="eyebrow" />
+        <SectionHeading eyebrow="About SVIT" title="History, Vision & Mission" variant="eyebrow" />
         <div className="mt-10 space-y-6">
           <div className="border border-line bg-surface p-8">
             <div className="text-xs font-medium uppercase tracking-[0.2em] text-crimson">
