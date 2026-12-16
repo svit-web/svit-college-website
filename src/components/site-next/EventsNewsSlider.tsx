@@ -35,12 +35,12 @@ function Card({ slide }: { slide: EventSlide }) {
         )}
       </div>
       <div className="mt-4">
-        <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-crimson">{slide.tag}</div>
+        <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-crimson">{slide.tag}</div>
         <h3 className="mt-1.5 line-clamp-2 font-display text-lg font-medium leading-snug text-navy">
           {slide.title}
         </h3>
         {slide.date && (
-          <div className="mt-2 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-mute">
+          <div className="mt-2 flex items-center gap-1.5 text-xs font-medium text-ink-mute">
             <Calendar className="h-3.5 w-3.5" /> {slide.date}
           </div>
         )}
@@ -175,7 +175,7 @@ export function EventsNewsSlider({ items }: { items: EventSlide[] }) {
                 className="group/dot flex h-11 items-center px-1"
               >
                 <span
-                  className={`block h-1.5 rounded-full transition-all ${
+                  className={`block h-1.5 rounded-full transition-colors duration-200 ${
                     i === index ? "w-8 bg-navy" : "w-3 bg-line-strong group-hover/dot:bg-ink-mute"
                   }`}
                 />

@@ -97,7 +97,7 @@ export function HomeCarousel({ slides: slidesProp }: Props = {}) {
                 }`}
               >
                 {slide.eyebrow && (
-                  <div className="mb-4 text-[11px] font-bold uppercase tracking-[0.2em] text-crimson">
+                  <div className="mb-4 text-[11px] font-medium uppercase tracking-[0.2em] text-crimson">
                     {slide.eyebrow}
                   </div>
                 )}
@@ -139,7 +139,7 @@ export function HomeCarousel({ slides: slidesProp }: Props = {}) {
                   >
                     {/* Thin visible bar inside a 44px-tall tap target. */}
                     <span
-                      className={`block h-1.5 rounded-full transition-all ${
+                      className={`block h-1.5 rounded-full transition-colors duration-200 ${
                         i === index
                           ? "w-8 bg-navy"
                           : "w-3 bg-line-strong group-hover/dot:bg-ink-mute"

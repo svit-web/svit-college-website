@@ -18,7 +18,7 @@ export function CommitteeMembers({ members }: { members: CommitteeMember[] }) {
         aria-expanded={open}
         className="flex min-h-11 w-full items-center justify-between gap-4 border border-line bg-paper px-4 text-left transition-colors hover:bg-paper-deep"
       >
-        <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-crimson">
+        <span className="text-[11px] font-medium uppercase tracking-[0.2em] text-crimson">
           View Members ({members.length})
         </span>
         <ChevronDown
@@ -44,12 +44,12 @@ export function CommitteeMembers({ members }: { members: CommitteeMember[] }) {
                   {m.profile_href ? (
                     <Link
                       href={m.profile_href}
-                      className="font-semibold text-navy hover:text-crimson"
+                      className="font-medium text-navy hover:text-crimson"
                     >
                       {m.name}
                     </Link>
                   ) : (
-                    <div className="font-semibold text-navy">{m.name}</div>
+                    <div className="font-medium text-navy">{m.name}</div>
                   )}
                   {m.position && <div className="text-xs text-ink-soft">{m.position}</div>}
                   {m.designation && <div className="text-xs text-ink-soft">{m.designation}</div>}

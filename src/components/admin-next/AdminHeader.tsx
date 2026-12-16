@@ -81,15 +81,14 @@ export function AdminHeader({ admin, logout, onMobileMenuToggle }: HeaderProps) 
       <div className="flex items-center gap-3">
         <FontSizeControl scope="admin" className="text-xs text-slate-500" />
 
-        <button className="relative rounded-full p-1.5 text-slate-500 hover:bg-slate-100 hover:text-navy transition">
+        <button className="rounded-full p-1.5 text-slate-500 hover:bg-slate-100 hover:text-navy transition-colors">
           <Bell className="h-4 w-4" />
-          <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-crimson" />
         </button>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <button className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 p-1 pr-3 text-navy hover:bg-slate-100 hover:border-slate-300 transition">
-              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-gold/20 font-bold text-gold border border-gold/30 text-xs">
+            <button className="flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 p-1 pr-3 text-navy hover:bg-slate-100 hover:border-slate-300 transition-colors">
+              <div className="flex h-6 w-6 items-center justify-center rounded-full bg-crimson/10 font-bold text-crimson border border-crimson/20 text-xs">
                 {userFullName.charAt(0).toUpperCase()}
               </div>
               <span className="max-w-[90px] truncate text-xs font-semibold text-navy hidden sm:block">{userFullName}</span>

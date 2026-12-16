@@ -83,8 +83,8 @@ function SportsStats({
         { value: `${indoorCount}`, label: "Indoor Disciplines" },
       ].map((s) => (
         <div key={s.label} className="px-2 py-6 text-center">
-          <div className="font-display text-3xl font-medium text-navy md:text-4xl">{s.value}</div>
-          <div className="mt-2 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-mute">
+          <div className="font-display tabular-nums text-3xl font-medium text-navy md:text-4xl">{s.value}</div>
+          <div className="mt-2 text-xs font-medium text-ink-mute">
             {s.label}
           </div>
         </div>

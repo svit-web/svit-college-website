@@ -45,7 +45,7 @@ export function SectionTabs({ ariaLabel, items }: { ariaLabel: string; items: Se
                 href={item.href}
                 aria-current={item.active ? "page" : undefined}
                 className={cn(
-                  "flex min-h-9 items-center gap-2 whitespace-nowrap rounded-full px-3.5 py-1.5 text-[0.84rem] font-semibold transition-colors",
+                  "flex min-h-9 items-center gap-2 whitespace-nowrap rounded-[10px] px-3.5 py-1.5 text-sm font-medium transition-colors",
                   item.active
                     ? "bg-ink text-paper"
                     : "text-ink-soft hover:bg-paper-deep hover:text-ink",

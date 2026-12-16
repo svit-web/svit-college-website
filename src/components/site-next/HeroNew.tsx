@@ -16,6 +16,10 @@ interface HeroNewProps {
   items: HomepageItem[];
   misc: MiscSettings | null;
   appearance: HeroAppearance;
+  /** Resolved by getDisplayedPlacementPercentage(); null hides the figure. */
+  placementPct: number | null;
+  /** True when the figure is the latest trend year rather than the admin-set one. */
+  placementIsActual: boolean;
 }
 
 /**
@@ -24,7 +28,7 @@ interface HeroNewProps {
  * HeroPhotoLayer; the whole-photo Background Blur does not (overlayBlur off) —
  * the fade carries its own masked blur (Homepage Blur).
  */
-export function HeroNew({ items, misc, appearance }: HeroNewProps) {
+export function HeroNew({ items, misc, appearance, placementPct, placementIsActual }: HeroNewProps) {
   const hero = items.find((item) => item.item_type === "hero");
 
   const eyebrow = hero?.eyebrow ||
@@ -32,12 +36,17 @@ export function HeroNew({ items, misc, appearance }: HeroNewProps) {
   const title = hero?.title || "Sardar Vallabhbhai Institute of";
   const titleAccent = hero?.title_accent || "Technology";
   const subtitle = hero?.subtitle ||
-    "A premier AICTE-approved institute on the banks of the Mahi River — shaping engineers, technologists, architects and nurses for nearly three decades.";
+    `An AICTE-approved institute on the banks of the Mahi River, training engineers, technologists, architects and nurses since ${misc?.year_established ?? 1997}`;
   const primaryLabel = hero?.link_label ?? "Enquire Now";
   const primaryHref = hero?.link_href ?? "/admissions";
   const secondaryLabel = "Explore Courses";
   const secondaryHref = "/colleges";
-  const heroNote = `95%+ placement record · ${misc?.recruiter_count || "200+"}+ recruiting partners`;
+  const heroNote = [
+    placementPct != null && `${placementPct}%${placementIsActual ? "" : "+"} placement record`,
+    misc?.recruiter_count && `${misc.recruiter_count}+ recruiting partners`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
   const imageAlt = (hero?.metadata as { image_alt?: string })?.image_alt || "The SVIT Vasad campus on the banks of the Mahi River";
   const photos = appearance.homepagePhotos.length > 0 ? appearance.homepagePhotos : [hero?.image_url || DEFAULT_IMAGE_URL];
   const [photoLoaded, setPhotoLoaded] = useState(false);
@@ -72,22 +81,20 @@ export function HeroNew({ items, misc, appearance }: HeroNewProps) {
 
       <div className="container-page relative flex h-full flex-col justify-between pb-[clamp(1.6rem,4vw,2.75rem)] pt-[88px] lg:pt-[var(--hero-offset)]">
         <div className="mr-auto max-w-[36ch] pt-[1.5rem] text-left lg:pt-[2.5rem]">
-          <p className="inline-block text-[0.7rem] font-bold uppercase tracking-[0.22em] text-crimson">
+          <p className="inline-block text-[11px] font-medium uppercase tracking-[0.22em] text-crimson">
             {eyebrow}
           </p>
-          <h1 className="mt-[1.1rem] text-[clamp(1.9rem,3.6vw,3.3rem)] font-bold leading-[1.02] tracking-[-0.035em] text-[var(--hero-text)]">
+          <h1 className="mt-4 text-[clamp(1.9rem,3.6vw,3.3rem)] font-medium leading-[1.02] tracking-[-0.035em] text-[var(--hero-text)]">
             {title}{" "}
-            <em className="font-serif font-medium italic tracking-[-0.01em]">
-              {titleAccent}
-            </em>
+            <span className="text-crimson">{titleAccent}</span>
           </h1>
         </div>
 
-        <div className="mr-auto grid max-w-[36ch] justify-items-start gap-[1.4rem] text-left">
+        <div className="mr-auto grid max-w-[36ch] justify-items-start gap-6 text-left">
           <p className="text-justify text-[clamp(1rem,1.35vw,1.18rem)] font-medium leading-[1.55] text-[var(--hero-text)]">
             {subtitle}
           </p>
-          <div className="flex flex-wrap justify-start gap-[0.7rem]">
+          <div className="flex flex-wrap justify-start gap-3">
             <Link
               href={primaryHref}
               className={pillPrimary}
@@ -103,13 +110,11 @@ export function HeroNew({ items, misc, appearance }: HeroNewProps) {
               <ArrowRight className="h-[14px] w-[14px] shrink-0 transition-transform group-hover:translate-x-[3px]" />
             </Link>
           </div>
-          <p className="text-[0.8rem] text-ink-mute">
-            {heroNote}
-          </p>
+          {heroNote && <p className="text-xs tabular-nums text-ink-mute">{heroNote}</p>}
         </div>
 
-        <div className="flex shrink-0 justify-between gap-4 text-[0.72rem] font-semibold uppercase tracking-[0.12em] text-ink-mute">
-          <span>Main Academic Block — 15+ acre green campus</span>
+        <div className="flex shrink-0 justify-between gap-4 text-xs font-medium text-ink-mute">
+          <span>Main Academic Block, 15+ acre green campus</span>
           <span className="hidden sm:inline">Vasad · Anand District · Gujarat</span>
         </div>
       </div>

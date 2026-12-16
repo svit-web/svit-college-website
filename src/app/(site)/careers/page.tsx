@@ -8,7 +8,7 @@ import { Briefcase, MapPin } from "lucide-react";
 
 export const metadata: Metadata = {
   title: "Careers at SVIT Vasad",
-  description: "Teach, research and grow at SVIT Vasad — current openings and how to apply.",
+  description: "Current openings at SVIT Vasad and how to apply.",
   alternates: { canonical: "/careers" },
 };
 
@@ -24,7 +24,7 @@ export default async function Careers() {
       <PageHero
         title="Careers at SVIT"
         accent="Join Our Team"
-        subtitle="Teach, research and grow with a community that values excellence and collaboration."
+        subtitle="Teaching and research openings at SVIT Vasad"
         crumbs={[{ label: "Home", to: "/" }, { label: "Careers" }]}
       />
 
@@ -71,7 +71,7 @@ export default async function Careers() {
             Don't see your role? Send your CV to{" "}
             <a
               href={`mailto:${email}`}
-              className="inline-block py-1 font-semibold text-navy hover:text-crimson"
+              className="inline-block py-1 font-medium text-navy hover:text-crimson"
             >
               {email}
             </a>

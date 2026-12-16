@@ -9,6 +9,26 @@ theme and is out of scope.
 
 The phased site-wide rollout plan with progress checklists is in [`todo.md`](./todo.md).
 
+> **2026-11-15 amendments (unslop pass) — these override older wording further down this doc.**
+>
+> - **Buttons are not pills.** `pillPrimary` / `pillOutline` and tab buttons use `rounded-[10px]`,
+>   `pillLink` `rounded-[8px]`, chips/badges `rounded-[6px]`. `rounded-full` is only for things that are
+>   actually round (dots, avatars, circular icon buttons). The `pill*` names are kept for imports.
+> - **Uppercase is for crimson kickers only** (`eyebrow`: `text-[11px] font-medium uppercase
+>   tracking-[0.2em] text-crimson`). Stat labels, table headers, breadcrumbs, dates, form labels and tile
+>   labels are sentence case: `text-xs font-medium`, no tracking. Nothing under 11px.
+> - **Weights:** headings `font-medium` (set site-wide via `.site-root` in `globals.css`), UI text
+>   `font-medium`, `font-semibold` for rare emphasis, no `font-bold`. No italic; heading accents are
+>   `text-crimson`.
+> - Body paragraphs stay `text-justify` (reverted at the owner's request).
+> - **Motion:** name the transitioned properties (`transition-colors`, `transition-[opacity,transform]`),
+>   never `transition-all`; no hover scale/lift, no looping pings.
+> - **Figures** use `tabular-nums`.
+> - **Fonts (public site only):** Fraunces for headings, Instrument Sans for text, swapped in via
+>   `:root:has(.site-root)` in `globals.css`. Admin keeps Playfair Display + Inter.
+> - **Copy:** no em dashes in prose (commas, full stops or a rewrite). Em dash stays as the empty-value
+>   mark in tables. Page `<title>` separators are a plain hyphen (`Admissions - SVIT Vasad`).
+
 ---
 
 ## 1. Principles

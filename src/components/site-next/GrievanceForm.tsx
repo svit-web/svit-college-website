@@ -46,7 +46,7 @@ export function GrievanceForm() {
           <CheckCircle2 className="mx-auto h-14 w-14 text-gold" />
           <h3 className="mt-4 font-display text-2xl font-medium text-navy">Grievance submitted</h3>
           <p className="mt-2 text-sm text-ink-soft">
-            Reference: <span className="font-mono font-semibold text-navy">{refNumber}</span>
+            Reference: <span className="font-mono font-medium text-navy">{refNumber}</span>
           </p>
         </div>
       ) : (

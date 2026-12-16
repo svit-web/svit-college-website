@@ -47,14 +47,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const loaded = await loadPost(slug);
-  if (!loaded) return { title: "News not found — SVIT Vasad", robots: { index: false } };
+  if (!loaded) return { title: "News not found - SVIT Vasad", robots: { index: false } };
   const { post, coverPhoto } = loaded;
   const seo = post.seo;
   const description = seo?.meta_description || metaDescription(post.summary ?? post.content);
   const image = seo?.og_image_url || coverPhoto;
   const base = await siteOpenGraph();
   return {
-    title: seo?.meta_title || `${post.title} — News — SVIT Vasad`,
+    title: seo?.meta_title || `${post.title} - News - SVIT Vasad`,
     description,
     alternates: { canonical: seo?.canonical_url || `/news/${post.slug}` },
     robots: parseRobots(seo?.robots_directives),
@@ -95,7 +95,7 @@ export default async function NewsDetailPage({
       />
       <nav
         aria-label="Breadcrumb"
-        className="container-page flex flex-wrap items-center gap-1.5 pb-6 pt-[clamp(112px,16vh,180px)] text-[0.72rem] font-semibold uppercase tracking-[0.12em] text-ink-mute"
+        className="container-page flex flex-wrap items-center gap-1.5 pb-6 pt-[clamp(112px,16vh,180px)] text-xs font-medium text-ink-mute"
       >
         <Link href="/" className="-my-1.5 inline-block py-1.5 transition-colors hover:text-crimson">
           Home

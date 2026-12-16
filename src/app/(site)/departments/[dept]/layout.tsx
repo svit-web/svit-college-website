@@ -16,7 +16,7 @@ export async function generateMetadata({
     return { title: "Department not found", robots: { index: false } };
   }
   return {
-    title: `${department.name} — SVIT Group`,
+    title: `${department.name} - SVIT Group`,
     description: `Programs, faculty, achievements and industry activities at the Department of ${department.name}.`,
   };
 }

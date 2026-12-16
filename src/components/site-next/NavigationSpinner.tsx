@@ -121,7 +121,7 @@ export function NavigationSpinner() {
                 aria-hidden
                 className="h-9 w-9 animate-spin rounded-full border-[3px] border-crimson/25 border-t-crimson motion-reduce:hidden"
               />
-              <span className="text-lg font-semibold text-navy">Loading…</span>
+              <span className="text-lg font-medium text-navy">Loading…</span>
             </div>
           </>
         )}

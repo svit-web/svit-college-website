@@ -17,9 +17,9 @@ const loadCoe = cache(() => getCenterPage(COE_SLUG).catch(() => null));
 
 export async function generateMetadata(): Promise<Metadata> {
   const data = await loadCoe();
-  if (!data) return { title: "Centre of Excellence — SVIT Vasad", robots: { index: false } };
+  if (!data) return { title: "Centre of Excellence - SVIT Vasad", robots: { index: false } };
   return {
-    title: `${data.center.name} — Campus Life — SVIT Vasad`,
+    title: `${data.center.name} - Campus Life - SVIT Vasad`,
     description: metaDescription(data.center.description),
     alternates: { canonical: COE_PATH },
   };

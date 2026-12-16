@@ -34,7 +34,7 @@ export function Logo({
       <div className="leading-tight">
         <div
           className={cn(
-            "font-display font-bold text-base",
+            "font-display font-medium text-base",
             light ? "text-white" : "text-navy lg:text-lg",
           )}
         >

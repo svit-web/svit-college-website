@@ -183,6 +183,20 @@ export function AdminSettingsPage({
           <Field label="Placement %" icon={<BarChart3 className="h-3.5 w-3.5" />}>
             <input type="number" value={m.placement_percentage} onChange={(e) => setMPatch({ placement_percentage: Number(e.target.value) })} className={inputCls} />
           </Field>
+          <label className="col-span-full -mt-1 flex items-start gap-2.5 text-sm text-slate-700">
+            <input
+              type="checkbox"
+              checked={m.placement_use_actual}
+              onChange={(e) => setMPatch({ placement_use_actual: e.target.checked })}
+              className="mt-0.5 h-4 w-4 rounded border-slate-200 text-crimson"
+            />
+            <span>
+              Show the actual placement % instead
+              <span className="block text-xs text-slate-500">
+                When ticked, the homepage and Parents page ignore the number above and show the latest year from the Placement page&apos;s trend chart.
+              </span>
+            </span>
+          </label>
           <Field label="Recruiter Count" icon={<Building2 className="h-3.5 w-3.5" />}>
             <input type="number" value={m.recruiter_count} onChange={(e) => setMPatch({ recruiter_count: Number(e.target.value) })} className={inputCls} />
           </Field>

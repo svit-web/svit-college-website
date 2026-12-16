@@ -77,6 +77,7 @@ export async function getMiscSettings(): Promise<MiscSettings> {
     og_description: (map.og_description as string) ?? DEFAULT_MISC.og_description,
     og_image_url: (map.og_image_url as string | null) ?? null,
     placement_percentage: (map.placement_percentage as number) ?? DEFAULT_MISC.placement_percentage,
+    placement_use_actual: map.placement_use_actual === true,
     recruiter_count: (map.recruiter_count as number) ?? DEFAULT_MISC.recruiter_count,
     campus_size_acres: (map.campus_size_acres as number) ?? DEFAULT_MISC.campus_size_acres,
     meta_description: (map.meta_description as string) ?? DEFAULT_MISC.meta_description,

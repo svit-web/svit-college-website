@@ -24,9 +24,9 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const album = await getGalleryAlbumWithMedia(slug).catch(() => null);
-  if (!album) return { title: "Album not found — SVIT Vasad", robots: { index: false } };
+  if (!album) return { title: "Album not found - SVIT Vasad", robots: { index: false } };
   return {
-    title: `${album.title} — Gallery — SVIT Vasad`,
+    title: `${album.title} - Gallery - SVIT Vasad`,
     description: metaDescription(album.description) ?? `Photos from ${album.title} at SVIT Vasad.`,
     alternates: { canonical: `/gallery/${album.slug}` },
   };

@@ -7,7 +7,7 @@ import { eventTypeLabel, formatEventDates } from "@/lib/event-types";
 import type { EntryCardData } from "@/lib/entry";
 
 export const metadata: Metadata = {
-  title: "Events — SVIT Vasad",
+  title: "Events - SVIT Vasad",
   description: "TEDx, Prakarsh, Spandan, Malhar and other flagship events at SVIT Vasad.",
   alternates: { canonical: "/campus-life/events" },
 };

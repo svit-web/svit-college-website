@@ -41,7 +41,7 @@ export function MouBrowser({ mous }: { mous: MOU[] }) {
                 aria-pressed={active}
                 onClick={() => setFilter(chip.key)}
                 className={cn(
-                  "inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-[0.84rem] font-semibold transition-colors",
+                  "inline-flex min-h-11 items-center rounded-[10px] border px-4 py-2 text-sm font-medium transition-colors",
                   active
                     ? "border-ink bg-ink text-paper"
                     : "border-line-strong text-ink hover:border-ink",

@@ -46,7 +46,7 @@ export function DesktopNavItem({
         href={item.url ?? "#"}
         onClick={onNavigate}
         className={cn(
-          "inline-block whitespace-nowrap px-[15px] py-3 text-sm font-medium tracking-[0.01em] text-ink transition-all",
+          "inline-block whitespace-nowrap px-4 py-3 text-sm font-medium tracking-[0.01em] text-ink transition-[background-size,color] duration-200",
           "bg-gradient-to-b from-crimson to-crimson bg-[length:0%_2px] bg-left-bottom bg-no-repeat hover:bg-[length:100%_2px] hover:text-crimson",
           isOpen && "bg-[length:100%_2px] text-crimson",
         )}
@@ -63,7 +63,7 @@ export function DesktopNavItem({
           onMouseLeave={onClose}
           onClick={handlePanelClick}
           className={cn(
-            "absolute inset-x-0 top-full z-40 border-y border-line bg-paper shadow-[0_24px_40px_-28px_rgba(29,31,43,0.35)] transition-all duration-200",
+            "absolute inset-x-0 top-full z-40 border-y border-line bg-paper shadow-[0_24px_40px_-28px_rgba(29,31,43,0.35)] transition-[opacity,transform,visibility] duration-200",
             isOpen
               ? "visible translate-y-0 opacity-100"
               : "pointer-events-none invisible -translate-y-2 opacity-0",

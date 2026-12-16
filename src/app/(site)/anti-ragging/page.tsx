@@ -5,7 +5,7 @@ import { pillOutline, pillPrimary } from "@/components/site-next/site-styles";
 import { getMiscSettings } from "@/lib/site-settings.functions";
 
 export const metadata: Metadata = {
-  title: "Anti-Ragging — SVIT Vasad",
+  title: "Anti-Ragging - SVIT Vasad",
   description: "SVIT Vasad maintains a strict anti-ragging policy in compliance with UGC regulations.",
   alternates: { canonical: "/anti-ragging" },
 };

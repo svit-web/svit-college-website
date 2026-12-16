@@ -8,7 +8,7 @@ import { getAllProgrammes, type Programme } from "@/lib/programmes.functions";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: "Our Courses — SVIT Vasad",
+  title: "Our Courses - SVIT Vasad",
   description: "Explore engineering, MBA, MCA, BBA, B.Sc, architecture and diploma programmes at SVIT Vasad.",
   alternates: { canonical: "/courses" },
 };
@@ -36,17 +36,17 @@ function ProgrammeCard({ programme: c }: { programme: Programme }) {
         </div>
         <div>
           <h3 className="font-display text-xl font-medium text-navy">{c.name}</h3>
-          <div className="text-xs font-semibold uppercase tracking-wider text-crimson">{c.tagline}</div>
+          <div className="text-xs font-medium uppercase tracking-wider text-crimson">{c.tagline}</div>
         </div>
       </div>
       <div className="mt-4 text-sm text-ink-soft">{c.full_name}</div>
       {c.description && <p className="mt-3 text-sm text-ink-soft line-clamp-3">{c.description}</p>}
       <dl className="mt-5 grid grid-cols-3 gap-2 border-t border-line pt-4 text-xs">
-        <div><dt className="text-ink-soft">Duration</dt><dd className="font-semibold text-navy">{c.duration ?? "—"}</dd></div>
-        <div><dt className="text-ink-soft">Intake</dt><dd className="font-semibold text-navy">{String(c.intake ?? "—")}</dd></div>
-        <div><dt className="text-ink-soft">Eligibility</dt><dd className="font-semibold text-navy text-xs leading-tight">{c.eligibility ?? "—"}</dd></div>
+        <div><dt className="text-ink-soft">Duration</dt><dd className="font-medium text-navy">{c.duration ?? "—"}</dd></div>
+        <div><dt className="text-ink-soft">Intake</dt><dd className="font-medium text-navy">{String(c.intake ?? "—")}</dd></div>
+        <div><dt className="text-ink-soft">Eligibility</dt><dd className="font-medium text-navy text-xs leading-tight">{c.eligibility ?? "—"}</dd></div>
       </dl>
-      <div className="mt-5 inline-flex items-center gap-1 text-xs font-semibold text-navy group-hover:text-crimson">
+      <div className="mt-5 inline-flex items-center gap-1 text-xs font-medium text-navy group-hover:text-crimson">
         View Details <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-1" />
       </div>
     </Link>

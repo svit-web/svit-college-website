@@ -45,7 +45,7 @@ export function MouCard({
         )}
         <div className="min-w-0 flex-1">
           {department && (
-            <div className="mb-1 text-[11px] font-bold uppercase tracking-[0.16em] text-crimson">
+            <div className="mb-1 text-[11px] font-medium uppercase tracking-[0.16em] text-crimson">
               {department}
             </div>
           )}
@@ -63,7 +63,7 @@ export function MouCard({
               {mou.activities.map((a) => (
                 <li
                   key={a}
-                  className="rounded-full border border-line px-2.5 py-0.5 text-xs text-navy"
+                  className="rounded-[6px] border border-line px-2.5 py-0.5 text-xs text-navy"
                 >
                   {a}
                 </li>

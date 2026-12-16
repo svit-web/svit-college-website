@@ -37,7 +37,7 @@ function SubAccordionRow({
 }) {
   const hasItems = items.length > 0;
   const labelClass = heading
-    ? "block flex-1 px-3 py-2.5 text-[11px] font-bold uppercase tracking-widest text-crimson"
+    ? "block flex-1 px-3 py-2.5 text-[11px] font-medium uppercase tracking-widest text-crimson"
     : "block flex-1 px-3 py-2 text-sm text-ink-soft";
 
   return (
@@ -99,7 +99,7 @@ function AccordionItem({
         type="button"
         onClick={onToggle}
         aria-expanded={isOpen}
-        className="flex w-full items-center justify-between py-[0.85rem] text-left text-[1.3rem] font-bold tracking-[-0.02em] text-ink"
+        className="flex w-full items-center justify-between py-[0.85rem] text-left text-[1.3rem] font-medium tracking-[-0.02em] text-ink"
       >
         {label}
         <ChevronDown
@@ -290,7 +290,7 @@ export function MobileNavPanel({
                   <Link
                     href={item.url}
                     onClick={onNavigate}
-                    className="block px-3 py-2 text-sm font-semibold text-navy"
+                    className="block px-3 py-2 text-sm font-medium text-navy"
                   >
                     {item.title} overview
                   </Link>
@@ -310,7 +310,7 @@ export function MobileNavPanel({
               key={item.id}
               href={item.url ?? "#"}
               onClick={onNavigate}
-              className="block border-b border-line py-[0.85rem] text-[1.3rem] font-bold tracking-[-0.02em] text-ink"
+              className="block border-b border-line py-[0.85rem] text-[1.3rem] font-medium tracking-[-0.02em] text-ink"
             >
               {item.title}
             </Link>
@@ -338,7 +338,7 @@ export function MobileNavPanel({
             key={item.id}
             href={item.url ?? "#"}
             onClick={onNavigate}
-            className="px-3 py-2 text-xs uppercase tracking-wider text-ink-mute"
+            className="px-3 py-2 text-xs text-ink-mute"
           >
             {item.title}
           </Link>

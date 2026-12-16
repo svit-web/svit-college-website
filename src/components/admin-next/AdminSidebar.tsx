@@ -292,7 +292,7 @@ export function AdminSidebar({
               <button
                 onClick={() => toggleGroup(group.label)}
                 className={cn(
-                  'flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-semibold uppercase tracking-wider transition',
+                  'flex w-full items-center justify-between rounded-lg px-2.5 py-1.5 text-xs font-semibold transition',
                   hasActive ? 'text-crimson' : 'text-zinc-500 hover:text-zinc-300'
                 )}
               >

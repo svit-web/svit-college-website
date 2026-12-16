@@ -40,7 +40,7 @@ export function StudentLoginForm({ itEmail }: { itEmail: string }) {
         Need help? Contact{" "}
         <a
           href={`mailto:${itEmail}`}
-          className="inline-block py-1 font-semibold text-navy hover:text-crimson"
+          className="inline-block py-1 font-medium text-navy hover:text-crimson"
         >
           {itEmail}
         </a>

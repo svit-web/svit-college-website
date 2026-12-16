@@ -79,7 +79,7 @@ export function DetailPageLayout({
           {entry.title}
         </h2>
         {entry.subtitle && (
-          <p className="mt-3 text-xs font-semibold uppercase tracking-[0.16em] text-ink-mute">
+          <p className="mt-3 text-xs font-medium text-ink-mute">
             {entry.subtitle}
           </p>
         )}

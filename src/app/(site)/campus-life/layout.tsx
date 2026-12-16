@@ -3,7 +3,7 @@ import { PageHero } from "@/components/site-next/PageHero";
 import { CampusLifeNav } from "@/components/site-next/CampusLifeNav";
 
 export const metadata: Metadata = {
-  title: "Campus Life — SVIT Vasad",
+  title: "Campus Life - SVIT Vasad",
   description: "Facilities, clubs and events that make SVIT more than a college.",
 };
 

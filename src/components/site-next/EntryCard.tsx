@@ -82,7 +82,7 @@ export function EntryCard({
       <div className="flex flex-1 flex-col p-5">
         {eyebrowText && (
           <div
-            className="text-[11px] font-bold uppercase tracking-[0.2em] text-crimson"
+            className="text-[11px] font-medium uppercase tracking-[0.2em] text-crimson"
             style={accentColor ? { color: accentColor } : undefined}
           >
             {eyebrowText}
@@ -97,7 +97,7 @@ export function EntryCard({
           </p>
         )}
         {action && (
-          <span className="mt-auto flex items-center gap-1 pt-4 text-xs font-semibold text-navy transition-colors group-hover:text-crimson">
+          <span className="mt-auto flex items-center gap-1 pt-4 text-xs font-medium text-navy transition-colors group-hover:text-crimson">
             {action}
             <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-1" />
           </span>

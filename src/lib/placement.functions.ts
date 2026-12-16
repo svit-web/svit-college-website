@@ -140,7 +140,7 @@ export const DEFAULT_SECTION_CONFIG: SectionConfig = {
 export const EMPTY_PLACEMENT_DATA: FullPlacementData = {
   heroTitle: "Training & Placement Cell",
   heroSubtitle:
-    "Empowering SVIT graduates with world-class career opportunities, industry mentorship, and top campus recruitment.",
+    "Career training, industry mentorship and campus recruitment for SVIT graduates",
   highestPackage: "—",
   averagePackage: "—",
   aboutText: "",
@@ -271,6 +271,29 @@ export async function getAllRecruiters(): Promise<RecruiterItem[]> {
     logo: r.logo_url ?? null,
     sortOrder: r.sort_order ?? 0,
   }));
+}
+
+/**
+ * The placement % public pages display. Normally the admin-set figure
+ * (Settings → Placement %); when "use actual" is on, the most recent year of
+ * the Placement trend chart, falling back to the admin figure if the trend
+ * is empty or unreadable.
+ */
+export async function getDisplayedPlacementPercentage(
+  misc: { placement_percentage: number; placement_use_actual: boolean } | null,
+): Promise<number | null> {
+  if (!misc) return null;
+  if (!misc.placement_use_actual) return misc.placement_percentage;
+  const { data, error } = await serverClient()
+    .from("placement_cells")
+    .select("metadata")
+    .eq("college_code", OVERVIEW_CODE)
+    .maybeSingle();
+  if (error) return misc.placement_percentage;
+  const latest = [...(readMeta(data?.metadata).graphicalData ?? [])]
+    .filter((p) => Number.isFinite(Number(p.placementPercentage)))
+    .sort((a, b) => String(b.year).localeCompare(String(a.year), undefined, { numeric: true }))[0];
+  return latest ? Number(latest.placementPercentage) : misc.placement_percentage;
 }
 
 /** Colleges available to tag a placed student against. */

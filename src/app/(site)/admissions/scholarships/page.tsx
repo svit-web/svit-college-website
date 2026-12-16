@@ -8,7 +8,7 @@ import { pillPrimary } from "@/components/site-next/site-styles";
 import { GraduationCap, Heart, Building2, Trophy, HelpCircle } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Scholarships — SVIT Vasad",
+  title: "Scholarships - SVIT Vasad",
   description: "Merit, need-based, government and sports scholarships available at SVIT Vasad.",
   alternates: { canonical: "/admissions/scholarships" },
 };
@@ -27,12 +27,12 @@ function ScholarshipCard({ s }: { s: Scholarship }) {
   return (
     <div className="border border-line bg-surface p-6 flex flex-col gap-4 h-full">
       <div className="flex items-start justify-between gap-3">
-        <div className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold ${meta.color}`}>
+        <div className={`inline-flex items-center gap-1.5 rounded-[6px] border px-2.5 py-1 text-xs font-medium ${meta.color}`}>
           <Icon className="h-3.5 w-3.5" />
           {meta.label}
         </div>
         {s.amount && (
-          <span className="text-xs font-bold text-navy bg-gold/10 border border-gold/20 rounded-full px-2.5 py-1">
+          <span className="text-xs font-semibold text-navy bg-gold/10 border border-gold/20 rounded-[6px] px-2.5 py-1">
             {s.amount}
           </span>
         )}
@@ -44,7 +44,7 @@ function ScholarshipCard({ s }: { s: Scholarship }) {
       {s.description && <p className="text-sm text-ink/70 text-justify leading-relaxed flex-1">{s.description}</p>}
       {s.eligibility && (
         <div className="bg-paper-deep px-4 py-3">
-          <p className="text-xs font-bold uppercase tracking-wider text-ink-soft mb-1">Eligibility</p>
+          <p className="text-xs font-medium text-ink-soft mb-1">Eligibility</p>
           <p className="text-sm text-ink/80">{s.eligibility}</p>
         </div>
       )}

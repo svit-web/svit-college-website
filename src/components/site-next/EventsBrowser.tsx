@@ -58,7 +58,7 @@ export function EventsBrowser({ items }: { items: EventBrowserItem[] }) {
                 aria-pressed={active}
                 onClick={() => setFilter(chip.key)}
                 className={cn(
-                  "inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-[0.84rem] font-semibold transition-colors",
+                  "inline-flex min-h-11 items-center rounded-[10px] border px-4 py-2 text-sm font-medium transition-colors",
                   active
                     ? "border-ink bg-ink text-paper"
                     : "border-line-strong text-ink hover:border-ink",
@@ -75,7 +75,7 @@ export function EventsBrowser({ items }: { items: EventBrowserItem[] }) {
       )}
 
       {visible.length === 0 ? (
-        <p className="mt-6 text-sm text-ink-soft">No events yet — check back soon.</p>
+        <p className="mt-6 text-sm text-ink-soft">No events yet</p>
       ) : (
         <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
           {visible.map((it, i) => (

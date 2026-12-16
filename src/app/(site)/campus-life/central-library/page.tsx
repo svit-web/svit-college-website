@@ -17,9 +17,9 @@ const loadLibrary = cache(() => getLibraryPage().catch(() => null));
 
 export async function generateMetadata(): Promise<Metadata> {
   const data = await loadLibrary();
-  if (!data) return { title: "Central Library — SVIT Vasad", robots: { index: false } };
+  if (!data) return { title: "Central Library - SVIT Vasad", robots: { index: false } };
   return {
-    title: `${data.facility.name} — Campus Life — SVIT Vasad`,
+    title: `${data.facility.name} - Campus Life - SVIT Vasad`,
     description: metaDescription(data.facility.description),
     alternates: { canonical: LIBRARY_PATH },
   };

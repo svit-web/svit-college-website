@@ -12,26 +12,34 @@ Split hero, HeroAppearance, Navbar wordmark, Colleges mega panel…), `docs/READ
 - **Next.js here has breaking changes** (see `AGENTS.md`). Check `node_modules/next/dist/docs/` before
   using Next APIs from memory. `middleware.ts` is still in use at the repo root.
 - **Lovable sync**: never rewrite pushed history (no force-push / rebase / amend of pushed commits).
-- **Branding/facts are binding**: "SVIT Vasad — Sardar Vallabhbhai Institute of Technology", AICTE-approved,
+- **Branding/facts are binding**: "SVIT Vasad - Sardar Vallabhbhai Institute of Technology", AICTE-approved,
   15-acre Vasad, Gujarat. Don't change without approval.
+- **No AI-sounding copy or UI on the public site.** Applies to code, seed data and Supabase content you write.
+  - No em dashes in text. Use a full stop, comma, colon or brackets; a hyphen in page titles
+    (`Admissions - SVIT Vasad`); an en dash only in ranges. "—" is allowed only as the empty-cell mark in tables.
+  - Plain, specific wording. No filler like premier, world-class, vibrant, holistic, state-of-the-art,
+    empowering, journey, "what sets us apart", "from X to Y" lists, or "check back soon".
+  - No exclamation marks, emoji, greeting headlines or invented claims and numbers. Figures come from Supabase.
+  - Visual rules (kickers, weights, radii, motion, fonts) are in the amendments block at the top of
+    `docs/design/BEIGE_DESIGN_SYSTEM.md`. Follow them instead of adding gradients, glows, pills or uppercase labels.
 - **Content lives in Supabase, not code.** Don't hardcode content that the admin panel edits. Avoid
   caching that produces stale colleges/staff/events/placements/inquiries.
 - **Admin must not regress** (CSV imports, staff wizards, media/appearance, menus, CRUD, trash, audit log).
 - **Multi-college is core**: assume more than one college/institute in routes, models, and features.
 - Prettier: 100 cols, double quotes, semicolons, trailing commas (though `src/app/**` and middleware
-  use single quotes — match the file you're editing).
+  use single quotes; match the file you're editing).
 
 ## Commands
 
 `npm run dev` (`next dev --webpack`) · `npm run build` (`next build` then `tsx scripts/build-search-index.ts`,
-which builds the index directly from Supabase content — not a live-server crawl — into
+which builds the index directly from Supabase content (not a live-server crawl) into
 `public/search-index.json`) · `npm run lint` · `npm run format`.
 No test suite exists. Node 24 (`.nvmrc`). Env (no `.env` committed): `NEXT_PUBLIC_SUPABASE_URL`,
 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SUPABASE_PROJECT_ID`, `NEXT_PUBLIC_GA4_ID` (optional),
 plus a service-role key read by `src/integrations/supabase/client.server.ts`. Some pages hit Supabase at
 build time, so the build needs the public vars.
 
-Lockfiles: `bun.lock` (used by Dockerfile), `package-lock.json`, `pnpm-lock.yaml` all exist — keep
+Lockfiles: `bun.lock` (used by Dockerfile), `package-lock.json`, `pnpm-lock.yaml` all exist. Keep
 `bun.lock` consistent with `package.json` if you change deps. `package-lock.json` currently has
 uncommitted churn.
 
@@ -76,7 +84,7 @@ gallery/[albumId], news, downloads, grievance, alumni, etc. Dependent pages have
   `requireAdmin()` and check the role themselves (see `src/app/admin/actions.ts`); the service-role
   client is imported dynamically and only after that check.
 - **Authorization is enforced by RLS** (`is_global_admin()`, `can_write_scoped_record`, scope-aware
-  read/write policies). UI scoping (`useUserScope`, `getScopeConstraints`) is convenience only — new
+  read/write policies). UI scoping (`useUserScope`, `getScopeConstraints`) is convenience only. New
   tables need RLS policies in a migration.
 - **Soft deletes + audit logs**: rows carry `status` (draft/published/archived), `deleted_at`, audit cols;
   admin has a Trash page. Use soft delete, not hard delete.
@@ -86,7 +94,7 @@ gallery/[albumId], news, downloads, grievance, alumni, etc. Dependent pages have
   entity lists to build mega panels.
 - **Media**: uploads go through client-side compression (`src/lib/image-compression.ts`, `@jsquash/*`);
   the server-side compression mode is non-functional (Cloudflare-era note in `deferred-issues.md`).
-- **CSV imports**: `faculty-import.ts`, `achievements-import.ts` (papaparse) — scripts/ has Python
+- **CSV imports**: `faculty-import.ts`, `achievements-import.ts` (papaparse). scripts/ has Python
   generators for faculty seed SQL.
 - Styling: Tailwind v4 tokens in `src/app/globals.css` (`paper/surface/ink/line` palette + shadcn vars);
   fonts Inter + Playfair Display; animation via framer-motion, GSAP, Lenis (smooth scroll toggle).
@@ -101,8 +109,8 @@ gallery/[albumId], news, downloads, grievance, alumni, etc. Dependent pages have
 - Remaining cutover items (Vercel preview parity, production steps) need the owner's access.
 - `typedRoutes` is disabled; no `.env.example` exists. Some `any` casts in the data layer/`admin.ts`.
 - Supabase project ref for the MCP server is in `.mcp.json`; migrations are applied to a live DB
-  that has drifted from tracked history before — inspect the live schema before writing migrations.
-- **A second, self-hosted Supabase instance** (college server) is **production** — the site runs
+  that has drifted from tracked history before. Inspect the live schema before writing migrations.
+- **A second, self-hosted Supabase instance** (college server) is **production**: the site runs
   against it. Access it only via the `supabase-selfhosted` MCP server in `.mcp.json` (never SSH).
-  Read `docs/infra/SELF_HOSTED_SUPABASE.md` before touching it — migrations, post-resync checks,
+  Read `docs/infra/SELF_HOSTED_SUPABASE.md` before touching it: migrations, post-resync checks,
   and what counts as an operator task.

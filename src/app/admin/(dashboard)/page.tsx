@@ -19,97 +19,20 @@ import { getAdminUser, getScopeLevel } from "@/app/lib/auth/admin";
 import { createClient } from "@/app/lib/supabase/server";
 
 const PRIMARY_CARDS = [
-  {
-    key: "placedStudents",
-    label: "T&P Master Hub",
-    icon: GraduationCap,
-    link: "/admin/tnp-hub",
-    color: "text-amber-400",
-    bg: "bg-amber-500/10 border-amber-500/20",
-  },
-  {
-    key: "events",
-    label: "Events",
-    icon: Calendar,
-    link: "/admin/events",
-    color: "text-rose-400",
-    bg: "bg-rose-500/10 border-rose-500/20",
-  },
-  {
-    key: "posts",
-    label: "Blog & News",
-    icon: FileText,
-    link: "/admin/posts",
-    color: "text-cyan-400",
-    bg: "bg-cyan-500/10 border-cyan-500/20",
-  },
-  {
-    key: "faculty",
-    label: "Faculty & Staff",
-    icon: Users,
-    link: "/admin/staff-wizards",
-    color: "text-blue-400",
-    bg: "bg-blue-500/10 border-blue-500/20",
-  },
-  {
-    key: "recruiters",
-    label: "Recruiters",
-    icon: ShieldCheck,
-    link: "/admin/recruiters",
-    color: "text-violet-400",
-    bg: "bg-violet-500/10 border-violet-500/20",
-  },
-  {
-    key: "homepageItems",
-    label: "Homepage Layout",
-    icon: Home,
-    link: "/admin/homepage",
-    color: "text-emerald-400",
-    bg: "bg-emerald-500/10 border-emerald-500/20",
-  },
-  {
-    key: "sports",
-    label: "Sports & Athletics",
-    icon: Trophy,
-    link: "/admin/sports",
-    color: "text-orange-400",
-    bg: "bg-orange-500/10 border-orange-500/20",
-  },
+  { key: "placedStudents", label: "T&P Master Hub", icon: GraduationCap, link: "/admin/tnp-hub" },
+  { key: "events", label: "Events", icon: Calendar, link: "/admin/events" },
+  { key: "posts", label: "Blog & News", icon: FileText, link: "/admin/posts" },
+  { key: "faculty", label: "Faculty & Staff", icon: Users, link: "/admin/staff-wizards" },
+  { key: "recruiters", label: "Recruiters", icon: ShieldCheck, link: "/admin/recruiters" },
+  { key: "homepageItems", label: "Homepage Layout", icon: Home, link: "/admin/homepage" },
+  { key: "sports", label: "Sports & Athletics", icon: Trophy, link: "/admin/sports" },
 ] as const;
 
 const SECONDARY_CARDS = [
-  {
-    key: "colleges",
-    label: "Colleges",
-    icon: School,
-    link: "/admin/colleges",
-    color: "text-crimson",
-    bg: "bg-crimson/10 border-crimson/20",
-  },
-  {
-    key: "departments",
-    label: "Departments",
-    icon: BookOpen,
-    link: "/admin/tables/departments",
-    color: "text-emerald-400",
-    bg: "bg-emerald-500/10 border-emerald-500/20",
-  },
-  {
-    key: "courses",
-    label: "Courses",
-    icon: BookOpen,
-    link: "/admin/tables/courses",
-    color: "text-teal-400",
-    bg: "bg-teal-500/10 border-teal-500/20",
-  },
-  {
-    key: "trusts",
-    label: "Trusts",
-    icon: Building,
-    link: "/admin/tables/trusts",
-    color: "text-amber-400",
-    bg: "bg-amber-500/10 border-amber-500/20",
-  },
+  { key: "colleges", label: "Colleges", icon: School, link: "/admin/colleges" },
+  { key: "departments", label: "Departments", icon: BookOpen, link: "/admin/tables/departments" },
+  { key: "courses", label: "Courses", icon: BookOpen, link: "/admin/tables/courses" },
+  { key: "trusts", label: "Trusts", icon: Building, link: "/admin/tables/trusts" },
 ] as const;
 
 const ACTION_MAP: Record<string, string> = {
@@ -205,17 +128,17 @@ export default async function AdminDashboardHome() {
 
   return (
     <div className="space-y-6 max-w-6xl">
-      {/* Welcome row */}
-      <div>
-        <h1 className="text-xl font-bold text-navy">Welcome back, {userName}</h1>
-        <p className="text-xs text-slate-500 mt-0.5">{scopeLabel}</p>
+      {/* Header row */}
+      <div className="flex items-baseline justify-between">
+        <h1 className="text-xl font-bold text-navy">Dashboard</h1>
+        <p className="text-xs text-slate-500">
+          {userName} · {scopeLabel}
+        </p>
       </div>
 
       {/* Primary stat cards */}
       <div>
-        <p className="mb-3 text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-          Frequently Updated
-        </p>
+        <p className="mb-3 text-xs font-semibold text-slate-500">Frequently updated</p>
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
           {visiblePrimaryCards.map((card) => {
             const Icon = card.icon;
@@ -224,24 +147,14 @@ export default async function AdminDashboardHome() {
               <Link
                 key={card.key}
                 href={card.link}
-                className="group rounded-xl border border-slate-200 bg-white p-4 transition-all duration-150 hover:-translate-y-0.5 hover:shadow-md hover:border-slate-300"
+                className="group rounded-xl border border-slate-200 bg-white p-4 transition-colors hover:border-slate-300"
               >
-                <div
-                  className={cn(
-                    "flex h-8 w-8 items-center justify-center rounded-lg border",
-                    card.bg,
-                  )}
-                >
-                  <Icon className={cn("h-4 w-4", card.color)} />
+                <div className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50">
+                  <Icon className="h-4 w-4 text-slate-500" />
                 </div>
                 <div className="mt-3 flex items-end justify-between">
                   <span className="text-2xl font-bold text-navy">{value ?? 0}</span>
-                  <ArrowRight
-                    className={cn(
-                      "h-3.5 w-3.5 opacity-0 group-hover:opacity-100 transition",
-                      card.color,
-                    )}
-                  />
+                  <ArrowRight className="h-3.5 w-3.5 text-crimson opacity-0 transition-opacity group-hover:opacity-100" />
                 </div>
                 <p className="mt-1 text-xs font-medium text-slate-500">{card.label}</p>
               </Link>
@@ -254,8 +167,8 @@ export default async function AdminDashboardHome() {
       <div className="grid gap-6 lg:grid-cols-5">
         {/* Activity feed — 3 cols */}
         <div className="lg:col-span-3 space-y-3">
-          <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider flex items-center gap-1.5">
-            <Activity className="h-3.5 w-3.5" /> Recent Activity
+          <p className="text-xs font-semibold text-slate-500 flex items-center gap-1.5">
+            <Activity className="h-3.5 w-3.5" /> Recent activity
           </p>
           <div className="rounded-xl border admin-border admin-card overflow-hidden">
             {auditLogs.length > 0 ? (
@@ -308,9 +221,7 @@ export default async function AdminDashboardHome() {
 
         {/* Secondary stats — 2 cols */}
         <div className="lg:col-span-2 space-y-3">
-          <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider">
-            Structure
-          </p>
+          <p className="text-xs font-semibold text-slate-500">Structure</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-2">
             {visibleSecondaryCards.map((card) => {
               const Icon = card.icon;
@@ -319,10 +230,10 @@ export default async function AdminDashboardHome() {
                 <Link
                   key={card.key}
                   href={card.link}
-                  className="group rounded-xl border border-slate-200 bg-white p-3 transition hover:border-slate-300 hover:shadow-sm"
+                  className="group rounded-xl border border-slate-200 bg-white p-3 transition-colors hover:border-slate-300"
                 >
                   <div className="flex items-center justify-between mb-2">
-                    <Icon className={cn("h-3.5 w-3.5", card.color)} />
+                    <Icon className="h-3.5 w-3.5 text-slate-400" />
                     <span className="text-base font-bold text-slate-800">{value ?? 0}</span>
                   </div>
                   <p className="text-[11px] text-slate-500 font-medium leading-tight">
@@ -336,9 +247,7 @@ export default async function AdminDashboardHome() {
           {/* Quick links */}
           {visibleQuickLinks.length > 0 && (
             <div className="rounded-xl border admin-border admin-card p-4 space-y-2">
-              <p className="text-[11px] font-semibold text-slate-500 uppercase tracking-wider mb-3">
-                Quick Links
-              </p>
+              <p className="text-xs font-semibold text-slate-500 mb-3">Quick links</p>
               {visibleQuickLinks.map((item) => (
                 <Link
                   key={item.link}

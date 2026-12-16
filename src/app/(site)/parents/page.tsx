@@ -5,24 +5,26 @@ import { Reveal } from "@/components/site-next/Reveal";
 import { CalendarCheck, MessageCircle, Shield, TrendingUp } from "lucide-react";
 import { pillOutline, pillPrimary } from "@/components/site-next/site-styles";
 import { getMiscSettings } from "@/lib/site-settings.functions";
+import { getDisplayedPlacementPercentage } from "@/lib/placement.functions";
 
 export const metadata: Metadata = {
-  title: "For Parents — SVIT Vasad",
+  title: "For Parents - SVIT Vasad",
   description: "How SVIT Vasad keeps parents informed and involved in their child's growth.",
   alternates: { canonical: "/parents" },
 };
 
 export default async function Parents() {
   const misc = await getMiscSettings().catch(() => null);
+  const placementPct = await getDisplayedPlacementPercentage(misc).catch(() => null);
   const feats = [
     { icon: Shield, t: "Safety & Wellbeing", d: "24×7 campus security and an on-campus medical centre." },
     { icon: MessageCircle, t: "Regular Communication", d: "Term-wise progress updates, PTA meetings and open communication with faculty." },
-    { icon: TrendingUp, t: "Career Growth", d: misc?.placement_percentage ? `Structured internships, industry mentors and ${misc.placement_percentage}% placement track record.` : "Structured internships, industry mentors and strong placement track record." },
+    { icon: TrendingUp, t: "Career Growth", d: placementPct ? `Structured internships, industry mentors and ${placementPct}% placement track record.` : "Structured internships, industry mentors and strong placement track record." },
     { icon: CalendarCheck, t: "Parent Portal", d: "Access attendance, marks, fees and calendars via the student portal." },
   ];
   return (
     <>
-      <PageHero title="For Parents" accent="Partners In Progress" subtitle="Your child's growth is a shared journey — here's how SVIT keeps you informed and involved." crumbs={[{ label: "Home", to: "/" }, { label: "Parents" }]} />
+      <PageHero title="For Parents" accent="Partners In Progress" subtitle="How SVIT keeps parents informed and involved" crumbs={[{ label: "Home", to: "/" }, { label: "Parents" }]} />
 
       <section className="container-page py-20">
         <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">

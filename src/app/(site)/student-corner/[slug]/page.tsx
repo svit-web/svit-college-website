@@ -36,9 +36,9 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const result = await loadCentre(slug);
-  if (!result) return { title: "Societies — SVIT Vasad", robots: { index: false } };
+  if (!result) return { title: "Societies - SVIT Vasad", robots: { index: false } };
   return {
-    title: `${result.item.name} — Societies — SVIT Vasad`,
+    title: `${result.item.name} - Societies - SVIT Vasad`,
     description: metaDescription(result.item.description),
     alternates: { canonical: `/student-corner/${result.item.slug}` },
   };
@@ -91,7 +91,7 @@ export default async function CentreLeaf({ params }: { params: Promise<{ slug: s
                   <Reveal key={h.title} delay={i * 0.04}>
                     <div className="h-full border border-line bg-surface p-5">
                       <div className="flex items-start gap-3">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-paper-deep text-xs font-bold text-navy">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-paper-deep text-xs font-medium text-navy">
                           {i + 1}
                         </div>
                         <div>

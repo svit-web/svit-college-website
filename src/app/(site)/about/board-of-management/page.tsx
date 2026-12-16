@@ -7,7 +7,7 @@ import { getAllBoardMembers } from "@/lib/board-members.functions";
 import type { BoardMemberListItem } from "@/lib/board-members.functions";
 
 export const metadata: Metadata = {
-  title: "Board of Management — SVIT Vasad",
+  title: "Board of Management - SVIT Vasad",
   description: "The trustees guiding SVIT Vasad's Board of Management.",
   alternates: { canonical: "/about/board-of-management" },
 };
@@ -55,7 +55,7 @@ export default async function BoardOfManagementPage() {
                   {trusteeInitials(b.name)}
                 </div>
               )}
-              <h3 className="mt-4 text-sm font-semibold text-navy">{b.name}</h3>
+              <h3 className="mt-4 text-sm font-medium text-navy">{b.name}</h3>
               <div className="mt-1 text-xs text-ink-soft">{b.designation}</div>
             </div>
           </Reveal>

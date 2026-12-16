@@ -8,7 +8,7 @@ import { getAllStudentClubs } from "@/lib/clubs.functions";
 import { getVisibleCenters } from "@/lib/centers.functions";
 
 export const metadata: Metadata = {
-  title: "Student Groups — Campus Life — SVIT Vasad",
+  title: "Student Groups - Campus Life - SVIT Vasad",
   description: "Student clubs, societies and centres at SVIT Vasad.",
   alternates: { canonical: "/campus-life/student-groups" },
 };
@@ -27,12 +27,12 @@ export default async function StudentGroupsIndex() {
           {clubs.map((c, i) => {
             const body = (
               <>
-                <div className="text-xs font-bold uppercase tracking-widest text-crimson">
+                <div className="text-xs font-medium uppercase tracking-widest text-crimson">
                   {c.accent_color || "Club"}
                 </div>
                 <h4 className="mt-1 font-display font-medium text-navy">{c.name}</h4>
                 {c.departmentName && (
-                  <div className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-navy/60">
+                  <div className="mt-1 flex items-center gap-1.5 text-xs font-medium text-navy/60">
                     <Building2 className="h-3 w-3 shrink-0" />
                     <span className="truncate">{c.departmentName}</span>
                   </div>
@@ -71,7 +71,7 @@ export default async function StudentGroupsIndex() {
                 href={`/student-corner/${c.slug}`}
                 className="block h-full border border-line bg-surface p-5 transition-colors duration-300 hover:border-navy hover:bg-paper-deep active:border-navy active:bg-paper-deep"
               >
-                <div className="text-xs font-bold uppercase tracking-widest text-crimson">
+                <div className="text-xs font-medium uppercase tracking-widest text-crimson">
                   {c.accent_color || "Centre"}
                 </div>
                 <h4 className="mt-1 font-display font-medium text-navy">{c.name}</h4>

@@ -69,7 +69,7 @@ export function CentralLibrarySections({ data }: { data: LibraryPageData }) {
               href={safeHref(r.website_url)!}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 bg-navy px-5 py-3 text-sm font-semibold text-paper transition-colors hover:bg-crimson"
+              className="inline-flex items-center gap-2 bg-navy px-5 py-3 text-sm font-medium text-paper transition-colors hover:bg-crimson"
             >
               {r.name} <ArrowUpRight className="h-4 w-4" />
             </a>
@@ -119,7 +119,7 @@ export function CentralLibrarySections({ data }: { data: LibraryPageData }) {
                 className="flex flex-wrap items-start justify-between gap-x-6 gap-y-1 px-5 py-3"
               >
                 <div>
-                  <div className="flex items-center gap-2 text-sm font-semibold text-navy">
+                  <div className="flex items-center gap-2 text-sm font-medium text-navy">
                     <Clock className="h-4 w-4 text-crimson" /> {t.title}
                   </div>
                   {t.description && <p className="mt-1 text-xs text-ink-soft">{t.description}</p>}
@@ -138,7 +138,7 @@ export function CentralLibrarySections({ data }: { data: LibraryPageData }) {
             {groups.map((g) => (
               <div key={g.category}>
                 {groups.length > 1 && (
-                  <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.15em] text-ink-soft">
+                  <h3 className="mb-3 text-xs font-medium text-ink-soft">
                     {CATEGORY_LABELS[g.category]}
                   </h3>
                 )}
@@ -165,7 +165,7 @@ export function CentralLibrarySections({ data }: { data: LibraryPageData }) {
                   <div className="flex items-start justify-between gap-3">
                     <div className="font-display font-medium text-navy">{s.title}</div>
                     {s.value && (
-                      <span className="shrink-0 text-xs font-semibold text-crimson">{s.value}</span>
+                      <span className="shrink-0 text-xs font-medium text-crimson">{s.value}</span>
                     )}
                   </div>
                   {s.description && (
@@ -186,11 +186,11 @@ export function CentralLibrarySections({ data }: { data: LibraryPageData }) {
           <ol className="mt-6 space-y-3">
             {info.rule.map((r, i) => (
               <li key={r.id} className="flex gap-3">
-                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-paper-deep text-xs font-bold text-navy">
+                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-paper-deep text-xs font-medium text-navy">
                   {i + 1}
                 </span>
                 <div className="pt-0.5">
-                  <div className="text-sm font-semibold text-navy">
+                  <div className="text-sm font-medium text-navy">
                     {r.title}
                     {r.value && <span className="ml-2 font-normal text-ink-soft">{r.value}</span>}
                   </div>
@@ -236,7 +236,7 @@ export function CentralLibrarySections({ data }: { data: LibraryPageData }) {
                     <FileDown className="h-4 w-4 shrink-0 text-crimson" /> {d.title}
                   </span>
                   {d.file_type && (
-                    <span className="text-xs font-semibold uppercase text-ink-soft">
+                    <span className="text-xs font-medium text-ink-soft">
                       {d.file_type}
                     </span>
                   )}
@@ -253,7 +253,7 @@ export function CentralLibrarySections({ data }: { data: LibraryPageData }) {
           <ul className="mt-6 grid gap-4 sm:grid-cols-2">
             {info.contact.map((c) => (
               <li key={c.id} className="border border-line bg-surface p-5">
-                <div className="text-xs font-bold uppercase tracking-[0.15em] text-ink-soft">
+                <div className="text-xs font-medium text-ink-soft">
                   {c.title}
                 </div>
                 {c.value && <ContactValue value={c.value} />}
@@ -270,8 +270,8 @@ export function CentralLibrarySections({ data }: { data: LibraryPageData }) {
 function Stat({ value, label }: { value: string; label: string }) {
   return (
     <div className="bg-surface p-5">
-      <div className="font-display text-3xl text-navy">{value}</div>
-      <div className="mt-1 text-xs font-semibold uppercase tracking-wider text-ink-soft">
+      <div className="font-display tabular-nums text-3xl text-navy">{value}</div>
+      <div className="mt-1 text-xs font-medium text-ink-soft">
         {label}
       </div>
     </div>
@@ -299,7 +299,7 @@ function ResourceCard({ resource: r }: { resource: LibraryResource }) {
         </div>
         {r.publisher && <div className="text-xs text-ink-soft">{r.publisher}</div>}
         {r.description && <p className="mt-2 text-sm text-ink-soft">{r.description}</p>}
-        {r.access_note && <p className="mt-2 text-xs italic text-ink-soft">{r.access_note}</p>}
+        {r.access_note && <p className="mt-2 text-xs text-ink-soft">{r.access_note}</p>}
       </div>
     </div>
   );
@@ -323,7 +323,7 @@ function ContactValue({ value }: { value: string }) {
     return (
       <a
         href={`mailto:${v}`}
-        className="mt-1 flex items-center gap-2 text-sm font-semibold text-navy hover:text-crimson"
+        className="mt-1 flex items-center gap-2 text-sm font-medium text-navy hover:text-crimson"
       >
         <Mail className="h-4 w-4 text-crimson" /> {v}
       </a>
@@ -333,11 +333,11 @@ function ContactValue({ value }: { value: string }) {
     return (
       <a
         href={`tel:${v.replace(NON_DIGIT_PLUS_REGEX, "")}`}
-        className="mt-1 flex items-center gap-2 text-sm font-semibold text-navy hover:text-crimson"
+        className="mt-1 flex items-center gap-2 text-sm font-medium text-navy hover:text-crimson"
       >
         <Phone className="h-4 w-4 text-crimson" /> {v}
       </a>
     );
   }
-  return <div className="mt-1 whitespace-pre-line text-sm font-semibold text-navy">{v}</div>;
+  return <div className="mt-1 whitespace-pre-line text-sm font-medium text-navy">{v}</div>;
 }

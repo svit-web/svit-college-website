@@ -3,7 +3,7 @@ import { PageHero } from "@/components/site-next/PageHero";
 import { GrievanceForm } from "@/components/site-next/GrievanceForm";
 
 export const metadata: Metadata = {
-  title: "Grievance Redressal — SVIT Vasad",
+  title: "Grievance Redressal - SVIT Vasad",
   description: "Raise your concerns confidentially with SVIT Vasad's grievance committee, which reviews every submission.",
   alternates: { canonical: "/grievance" },
 };

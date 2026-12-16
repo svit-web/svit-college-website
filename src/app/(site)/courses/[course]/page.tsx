@@ -46,9 +46,9 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { course: slug } = await params;
   const result = await loadCourse(slug);
-  if (!result) return { title: "Course — SVIT Vasad" };
+  if (!result) return { title: "Course - SVIT Vasad" };
   return {
-    title: `${result.course.name} — SVIT Vasad`,
+    title: `${result.course.name} - SVIT Vasad`,
     description:
       metaDescription(result.course.description) ?? `${result.course.name} at SVIT Vasad.`,
     alternates: { canonical: `/courses/${result.course.code}` },
@@ -105,12 +105,12 @@ export default async function CoursePage({
 
           <aside className="space-y-4">
             <div className="border border-line bg-paper-deep p-6">
-              <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-crimson">At a glance</div>
+              <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-crimson">At a glance</div>
               <dl className="mt-4 divide-y divide-line border-y border-line text-sm text-navy">
-                <div className="py-2.5"><dt className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-mute">Full Name</dt><dd>{course.full_name}</dd></div>
-                <div className="py-2.5"><dt className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-mute">Duration</dt><dd>{course.duration}</dd></div>
-                <div className="py-2.5"><dt className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-mute">Eligibility</dt><dd>{course.eligibility ?? "—"}</dd></div>
-                <div className="py-2.5"><dt className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-mute">Intake</dt><dd>{String(course.intake ?? "—")}</dd></div>
+                <div className="py-2.5"><dt className="text-xs font-medium text-ink-mute">Full Name</dt><dd>{course.full_name}</dd></div>
+                <div className="py-2.5"><dt className="text-xs font-medium text-ink-mute">Duration</dt><dd>{course.duration}</dd></div>
+                <div className="py-2.5"><dt className="text-xs font-medium text-ink-mute">Eligibility</dt><dd>{course.eligibility ?? "—"}</dd></div>
+                <div className="py-2.5"><dt className="text-xs font-medium text-ink-mute">Intake</dt><dd>{String(course.intake ?? "—")}</dd></div>
               </dl>
               <Link href="/admissions" className={`mt-5 w-full ${pillPrimary}`}>
                 {ctaLabel}

@@ -40,14 +40,14 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const result = await loadEvent(slug);
-  if (!result) return { title: "Event — SVIT Vasad", robots: { index: false } };
+  if (!result) return { title: "Event - SVIT Vasad", robots: { index: false } };
   const { event, album } = result;
   const seo = event.seo;
   const description = seo?.meta_description || metaDescription(event.description);
   const image = seo?.og_image_url || album?.coverUrl;
   const base = await siteOpenGraph();
   return {
-    title: seo?.meta_title || `${event.title} — Events — SVIT Vasad`,
+    title: seo?.meta_title || `${event.title} - Events - SVIT Vasad`,
     description,
     alternates: { canonical: seo?.canonical_url || `/campus-life/events/${event.slug}` },
     robots: parseRobots(seo?.robots_directives),
@@ -86,7 +86,7 @@ export default async function EventLeaf({ params }: { params: Promise<{ slug: st
       )}
       <Link
         href="/campus-life/events"
-        className="mb-6 inline-flex items-center gap-2 py-1.5 text-sm font-semibold text-ink-soft hover:text-crimson"
+        className="mb-6 inline-flex items-center gap-2 py-1.5 text-sm font-medium text-ink-soft hover:text-crimson"
       >
         <ArrowLeft className="h-4 w-4" /> All events
       </Link>
@@ -105,10 +105,10 @@ export default async function EventLeaf({ params }: { params: Promise<{ slug: st
           <div className="flex items-start gap-3">
             <Calendar className="mt-0.5 h-5 w-5 shrink-0 text-crimson" />
             <div>
-              <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-mute">
+              <div className="text-xs font-medium text-ink-mute">
                 Date
               </div>
-              <div className="font-semibold text-navy">
+              <div className="font-medium text-navy">
                 {formatEventDates(event.start_date, event.end_date)}
               </div>
             </div>
@@ -118,10 +118,10 @@ export default async function EventLeaf({ params }: { params: Promise<{ slug: st
             <div className="flex items-start gap-3">
               <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-crimson" />
               <div>
-                <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-mute">
+                <div className="text-xs font-medium text-ink-mute">
                   Location
                 </div>
-                <div className="font-semibold text-navy">
+                <div className="font-medium text-navy">
                   {event.map_url ? (
                     <a href={event.map_url} target="_blank" rel="noreferrer" className="hover:text-crimson">
                       {event.location}
@@ -138,14 +138,14 @@ export default async function EventLeaf({ params }: { params: Promise<{ slug: st
             <div className="flex items-start gap-3">
               <Ticket className="mt-0.5 h-5 w-5 shrink-0 text-crimson" />
               <div>
-                <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-mute">
+                <div className="text-xs font-medium text-ink-mute">
                   Registration
                 </div>
                 <a
                   href={event.registration_link}
                   target="_blank"
                   rel="noreferrer"
-                  className="inline-block py-1 font-semibold text-crimson hover:underline"
+                  className="inline-block py-1 font-medium text-crimson hover:underline"
                 >
                   Register now
                 </a>
@@ -155,28 +155,28 @@ export default async function EventLeaf({ params }: { params: Promise<{ slug: st
 
           {event.club && (
             <div>
-              <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-mute">
+              <div className="text-xs font-medium text-ink-mute">
                 Organised by
               </div>
               {event.club.has_detail_page ? (
                 <Link
                   href={`/campus-life/clubs/${event.club.slug}`}
-                  className="inline-block py-1 font-semibold text-crimson hover:underline"
+                  className="inline-block py-1 font-medium text-crimson hover:underline"
                 >
                   {event.club.name}
                 </Link>
               ) : (
-                <span className="font-semibold text-navy">{event.club.name}</span>
+                <span className="font-medium text-navy">{event.club.name}</span>
               )}
             </div>
           )}
 
           {!event.club && event.department && (
             <div>
-              <div className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-mute">
+              <div className="text-xs font-medium text-ink-mute">
                 Department
               </div>
-              <span className="font-semibold text-navy">{event.department.name}</span>
+              <span className="font-medium text-navy">{event.department.name}</span>
             </div>
           )}
         </div>
@@ -189,7 +189,7 @@ export default async function EventLeaf({ params }: { params: Promise<{ slug: st
                 <Reveal key={h.title} delay={i * 0.04}>
                   <div className="h-full border border-line bg-surface p-5">
                     <div className="flex items-start gap-3">
-                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-paper-deep text-xs font-bold text-navy">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-paper-deep text-xs font-medium text-navy">
                         {i + 1}
                       </div>
                       <div>

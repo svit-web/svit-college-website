@@ -33,9 +33,9 @@ export async function generateMetadata({
   if (!course) return { title: "Program", robots: { index: false } };
   const level = course.degree_level ? DEGREE_LABEL[course.degree_level] : null;
   return {
-    title: `${course.name} — SVIT Group`,
+    title: `${course.name} - SVIT Group`,
     description: [
-      `${course.name}${level ? ` — ${level}` : ""}`,
+      `${course.name}${level ? ` - ${level}` : ""}`,
       course.dept ? ` offered by the Department of ${course.dept.name}` : "",
       " at SVIT Vasad.",
     ].join(""),
@@ -76,8 +76,8 @@ export default async function ProgramPage({
             { k: "Duration", v: course.duration_years ? `${course.duration_years} years` : "—" },
           ].map((s) => (
             <div key={s.k} className="border border-line bg-surface p-5">
-              <div className="text-xs font-bold uppercase tracking-widest text-crimson">{s.k}</div>
-              <div className="mt-2 font-display text-2xl font-medium text-navy">{s.v}</div>
+              <div className="text-xs font-medium uppercase tracking-widest text-crimson">{s.k}</div>
+              <div className="mt-2 font-display tabular-nums text-2xl font-medium text-navy">{s.v}</div>
             </div>
           ))}
         </div>
@@ -109,14 +109,14 @@ export default async function ProgramPage({
         )}
         {highlights.length === 0 && outcomes.length === 0 && (
           <p className="mt-10 text-sm text-ink-soft">
-            Full program details — curriculum, eligibility, fees, career pathways and admission process — will be
+            Full program details (curriculum, eligibility, fees, career pathways and admission process) will be
             published here.
           </p>
         )}
         {dept && (
           <Link
             href={`/departments/${dept.code}`}
-            className="mt-5 inline-flex items-center gap-2 py-1.5 text-sm font-semibold text-navy hover:text-crimson"
+            className="mt-5 inline-flex items-center gap-2 py-1.5 text-sm font-medium text-navy hover:text-crimson"
           >
             <ArrowLeft className="h-4 w-4" /> Back to {dept.name}
           </Link>

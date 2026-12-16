@@ -98,8 +98,8 @@ export function PlacementPage({ data, mous = [] }: PlacementPageProps) {
   const highlights: PlacementHighlight[] = data.sectionConfig?.highlights || [];
 
   const statCell = "bg-paper px-3 py-6 text-center";
-  const statValue = "font-display text-3xl font-medium text-navy md:text-4xl";
-  const statLabel = "mt-2 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-mute";
+  const statValue = "font-display tabular-nums text-3xl font-medium text-navy md:text-4xl";
+  const statLabel = "mt-2 text-xs font-medium text-ink-mute";
 
   const toggleButton = (
     showMore: boolean,
@@ -181,7 +181,7 @@ export function PlacementPage({ data, mous = [] }: PlacementPageProps) {
                             className="flex items-center gap-3.5 border-b border-line py-3.5"
                           >
                             <IconComponent className="h-5 w-5 shrink-0 text-navy" />
-                            <span className="text-sm font-semibold leading-snug text-navy">
+                            <span className="text-sm font-medium leading-snug text-navy">
                               {h.label}
                             </span>
                           </li>
@@ -197,7 +197,7 @@ export function PlacementPage({ data, mous = [] }: PlacementPageProps) {
                         {aboutText}
                       </p>
                     </div>
-                    <div className="mt-6 flex items-center justify-between border-t border-line pt-4 text-xs font-semibold uppercase tracking-wider text-navy">
+                    <div className="mt-6 flex items-center justify-between border-t border-line pt-4 text-xs font-medium text-navy">
                       <span>SVIT Group Placement Office</span>
                       <ChevronRight className="h-4 w-4 text-crimson" />
                     </div>
@@ -228,7 +228,7 @@ export function PlacementPage({ data, mous = [] }: PlacementPageProps) {
                       <h3 className="font-display text-lg font-medium text-navy">
                         Year-wise Recruitment Percentage &amp; Intake
                       </h3>
-                      <span className="text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-mute">
+                      <span className="text-xs font-medium text-ink-mute">
                         Students placed shown per bar
                       </span>
                     </div>
@@ -246,7 +246,7 @@ export function PlacementPage({ data, mous = [] }: PlacementPageProps) {
                               key={point.year}
                               className="flex h-full flex-1 flex-col items-center justify-end gap-2"
                             >
-                              <span className="text-xs font-semibold text-navy">
+                              <span className="text-xs font-medium text-navy">
                                 {point.placementPercentage}%
                               </span>
                               <div className="flex w-full flex-1 items-end">
@@ -263,7 +263,7 @@ export function PlacementPage({ data, mous = [] }: PlacementPageProps) {
                       <div className="flex min-w-[500px] gap-3 pt-2 md:min-w-0 md:gap-5">
                         {graphicalData.map((point) => (
                           <div key={point.year} className="flex-1 text-center">
-                            <div className="text-xs font-semibold text-navy">{point.year}</div>
+                            <div className="text-xs font-medium text-navy">{point.year}</div>
                             <div className="text-[11px] text-ink-mute">
                               {point.studentsPlaced} Placed
                             </div>
@@ -336,13 +336,13 @@ export function PlacementPage({ data, mous = [] }: PlacementPageProps) {
                               </div>
                             )}
                             <div className="w-full min-w-0">
-                              <div className="truncate text-sm font-semibold text-navy">
+                              <div className="truncate text-sm font-medium text-navy">
                                 {s.studentName}
                               </div>
                               <div className="mt-0.5 truncate text-xs text-ink-soft">
                                 {s.companyName}
                               </div>
-                              <div className="mt-2 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-mute">
+                              <div className="mt-2 text-xs font-medium text-ink-mute">
                                 Batch {s.batchYear}
                               </div>
                             </div>
@@ -392,7 +392,7 @@ export function PlacementPage({ data, mous = [] }: PlacementPageProps) {
                             {r.companyName}
                           </div>
                         )}
-                        <span className="w-full truncate text-xs font-semibold text-ink-soft">
+                        <span className="w-full truncate text-xs font-medium text-ink-soft">
                           {r.companyName}
                         </span>
                       </div>
@@ -468,11 +468,11 @@ export function PlacementPage({ data, mous = [] }: PlacementPageProps) {
                     )}
 
                     <div className="min-w-0 flex-1">
-                      <div className="font-display text-2xl font-medium text-navy">
+                      <div className="font-display tabular-nums text-2xl font-medium text-navy">
                         {officer.name || "T&P Officer"}
                       </div>
-                      <div className="mt-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-ink-mute">
-                        {officer.designation || "Head — Training & Placement Cell"}
+                      <div className="mt-1 text-xs font-medium text-ink-mute">
+                        {officer.designation || "Head, Training & Placement Cell"}
                       </div>
 
                       <div className="mt-5 flex flex-wrap gap-3">

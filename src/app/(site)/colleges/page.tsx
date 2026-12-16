@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const misc = await getMiscSettings().catch(() => null);
   const label = misc?.colleges_label ?? "Colleges";
   return {
-    title: `Our ${label} — SVIT Group`,
+    title: `Our ${label} - SVIT Group`,
     description: `Explore the constituent ${label.toLowerCase()} of the SVIT Group on its 15-acre campus in Vasad, Gujarat.`,
     alternates: { canonical: "/colleges" },
   };
@@ -29,7 +29,7 @@ export default async function CollegesIndex() {
       <PageHero
         accent="SVIT Group"
         title={`Our ${collegesLabel}`}
-        subtitle="Four constituent institutes under one campus — engineering, computer applications, nursing, and architecture."
+        subtitle="Engineering, computer applications, nursing and architecture on one campus"
         crumbs={[{ label: "Home", to: "/" }, { label: collegesLabel }]}
       />
       <section className="container-page py-20">
@@ -47,12 +47,12 @@ export default async function CollegesIndex() {
                     className="h-20 w-20 shrink-0 border border-line bg-paper-deep p-2 text-navy"
                   />
                   <div className="min-w-0">
-                    <div className="text-xs font-bold uppercase tracking-widest text-crimson">{c.code}</div>
+                    <div className="text-xs font-medium uppercase tracking-widest text-crimson">{c.code}</div>
                     <h3 className="mt-1 font-display text-xl font-medium text-navy leading-tight">{c.name}</h3>
-                    <p className="mt-2 text-sm text-ink-soft italic">{c.tagline}</p>
+                    <p className="mt-2 text-sm text-ink-soft">{c.tagline}</p>
                   </div>
                 </div>
-                <div className="mt-6 inline-flex items-center gap-1 text-sm font-semibold text-navy group-hover:text-crimson">
+                <div className="mt-6 inline-flex items-center gap-1 text-sm font-medium text-navy group-hover:text-crimson">
                   Explore {c.code} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </div>
               </Link>

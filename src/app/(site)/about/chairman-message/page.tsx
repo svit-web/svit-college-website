@@ -4,7 +4,7 @@ import { Quote } from "lucide-react";
 import { getAboutPage } from "@/lib/pages.functions";
 
 export const metadata: Metadata = {
-  title: "Chairman's Message — SVIT Vasad",
+  title: "Chairman's Message - SVIT Vasad",
   description: "Message from the Chairman of SVIT Vasad.",
   alternates: { canonical: "/about/chairman-message" },
 };
@@ -18,10 +18,10 @@ export default async function ChairmanMessagePage() {
 
       <div className="mt-10 max-w-3xl">
         <div className="border border-line bg-surface p-8">
-          <div className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-crimson">
+          <div className="mb-4 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-crimson">
             <Quote className="h-4 w-4" /> Chairman&rsquo;s Message
           </div>
-          <blockquote className="text-justify text-navy leading-relaxed italic">
+          <blockquote className="text-justify text-navy leading-relaxed">
             "{c?.leadership?.chairman?.quote}"
           </blockquote>
           <div className="mt-4 flex items-center gap-4">
@@ -34,14 +34,14 @@ export default async function ChairmanMessagePage() {
               />
             )}
             <div>
-              <div className="text-sm font-semibold text-navy">{c?.leadership?.chairman?.name}</div>
+              <div className="text-sm font-medium text-navy">{c?.leadership?.chairman?.name}</div>
               <div className="text-xs text-ink-soft">{c?.leadership?.chairman?.title}</div>
             </div>
           </div>
 
           {c?.leadership?.chairman?.strategicPlanText && (
             <div className="mt-6 border-t border-line pt-6">
-              <div className="text-xs font-semibold uppercase tracking-wider text-navy">
+              <div className="text-xs font-medium text-navy">
                 Strategic Plan
               </div>
               <p className="mt-2 text-justify text-sm text-ink-soft leading-relaxed">
@@ -53,7 +53,7 @@ export default async function ChairmanMessagePage() {
           {c?.leadership?.chairman?.corePrinciples &&
             c.leadership.chairman.corePrinciples.length > 0 && (
               <div className="mt-6">
-                <div className="text-xs font-semibold uppercase tracking-wider text-navy">
+                <div className="text-xs font-medium text-navy">
                   Core Principles
                 </div>
                 <ul className="mt-3 space-y-2">

@@ -82,7 +82,7 @@ export function HistoryTimeline({ milestones }: { milestones: HistoryMilestone[]
                 <div className="col-start-1 row-start-1 flex justify-center md:col-start-2">
                   <span
                     className={cn(
-                      "relative z-10 flex h-12 w-12 items-center justify-center rounded-full text-white shadow-md ring-4 ring-paper-deep transition-all duration-300 group-hover:scale-110 group-hover:bg-crimson",
+                      "relative z-10 flex h-12 w-12 items-center justify-center rounded-full text-white shadow-md ring-4 ring-paper-deep transition-colors duration-200 group-hover:bg-crimson",
                       i === 0 ? "bg-crimson" : "bg-navy",
                     )}
                   >
@@ -97,7 +97,7 @@ export function HistoryTimeline({ milestones }: { milestones: HistoryMilestone[]
                     cardLeft ? "md:col-start-1" : "md:col-start-3",
                   )}
                 >
-                  <div className="relative border border-line bg-surface p-5 shadow-sm transition-all duration-300 group-hover:-translate-y-0.5 group-hover:border-crimson/40 group-hover:shadow-md md:p-6">
+                  <div className="relative border border-line bg-surface p-5 shadow-sm transition-colors duration-200 group-hover:border-crimson/40 md:p-6">
                     {/* Pointer toward the spine */}
                     <span
                       aria-hidden
@@ -110,10 +110,10 @@ export function HistoryTimeline({ milestones }: { milestones: HistoryMilestone[]
                     {/* Accent that grows on hover */}
                     <span
                       aria-hidden
-                      className="absolute left-0 top-0 h-0.5 w-10 bg-crimson transition-all duration-500 group-hover:w-full"
+                      className="absolute left-0 top-0 h-0.5 w-full origin-left scale-x-[0.15] bg-crimson transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100"
                     />
                     <div className="flex items-baseline justify-between gap-3">
-                      <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-crimson">
+                      <span className="text-[11px] font-medium uppercase tracking-[0.2em] text-crimson">
                         {label}
                       </span>
                       <span className="font-display text-xl font-medium text-navy md:hidden">

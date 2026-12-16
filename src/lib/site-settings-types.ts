@@ -10,6 +10,8 @@ export interface MiscSettings {
   og_description: string;
   og_image_url: string | null;
   placement_percentage: number;
+  /** When true, public pages show the latest year's % from the Placement trend instead of placement_percentage. */
+  placement_use_actual: boolean;
   recruiter_count: number;
   campus_size_acres: number;
   meta_description: string;
@@ -38,6 +40,7 @@ export const MISC_KEYS: (keyof MiscSettings)[] = [
   'og_description',
   'og_image_url',
   'placement_percentage',
+  'placement_use_actual',
   'recruiter_count',
   'campus_size_acres',
   'meta_description',
@@ -54,6 +57,7 @@ export const DEFAULT_MISC: MiscSettings = {
   og_description: 'Empowering minds, inspiring innovation. Admissions open for 2026-27.',
   og_image_url: null,
   placement_percentage: 95,
+  placement_use_actual: false,
   recruiter_count: 200,
   campus_size_acres: 15,
   meta_description:
