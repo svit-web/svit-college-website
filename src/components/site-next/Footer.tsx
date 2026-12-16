@@ -259,9 +259,11 @@ function FooterCol({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
         className="flex w-full items-center justify-between py-3 md:hidden"
       >
-        <h4 className="font-display text-sm font-medium text-navy">{title}</h4>
+        {/* A heading is not valid inside a button; keep the look on a span. */}
+        <span className="font-display text-sm font-medium text-navy">{title}</span>
         <motion.div
           animate={{ rotate: open ? 180 : 0 }}
           transition={{ type: "spring", bounce: 0, duration: 0.25 }}
