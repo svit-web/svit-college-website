@@ -236,9 +236,7 @@ export function CentralLibrarySections({ data }: { data: LibraryPageData }) {
                     <FileDown className="h-4 w-4 shrink-0 text-crimson" /> {d.title}
                   </span>
                   {d.file_type && (
-                    <span className="text-xs font-medium text-ink-soft">
-                      {d.file_type}
-                    </span>
+                    <span className="text-xs font-medium text-ink-soft">{d.file_type}</span>
                   )}
                 </a>
               </li>
@@ -253,9 +251,7 @@ export function CentralLibrarySections({ data }: { data: LibraryPageData }) {
           <ul className="mt-6 grid gap-4 sm:grid-cols-2">
             {info.contact.map((c) => (
               <li key={c.id} className="border border-line bg-surface p-5">
-                <div className="text-xs font-medium text-ink-soft">
-                  {c.title}
-                </div>
+                <div className="text-xs font-medium text-ink-soft">{c.title}</div>
                 {c.value && <ContactValue value={c.value} />}
                 {c.description && <p className="mt-1 text-sm text-ink-soft">{c.description}</p>}
               </li>
@@ -271,9 +267,7 @@ function Stat({ value, label }: { value: string; label: string }) {
   return (
     <div className="bg-surface p-5">
       <div className="font-display tabular-nums text-3xl text-navy">{value}</div>
-      <div className="mt-1 text-xs font-medium text-ink-soft">
-        {label}
-      </div>
+      <div className="mt-1 text-xs font-medium text-ink-soft">{label}</div>
     </div>
   );
 }

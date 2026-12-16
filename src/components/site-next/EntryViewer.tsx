@@ -32,9 +32,7 @@ export function EntryViewer({
 function EntryText({ entry }: { entry: EntryCardData }) {
   return (
     <>
-      {entry.subtitle && (
-        <div className={eyebrow}>{entry.subtitle}</div>
-      )}
+      {entry.subtitle && <div className={eyebrow}>{entry.subtitle}</div>}
       <h2 className="mt-2 font-display text-2xl font-medium leading-tight text-navy md:text-3xl">
         {entry.title}
       </h2>

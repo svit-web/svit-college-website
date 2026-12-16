@@ -3,15 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  Award,
-  Building2,
-  CalendarDays,
-  ChevronRight,
-  Shield,
-  Trophy,
-  Users,
-} from "lucide-react";
+import { Award, Building2, CalendarDays, ChevronRight, Shield, Trophy, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FacilityListItem } from "@/lib/facilities.functions";
 import type { StudentClub } from "@/lib/clubs.functions";

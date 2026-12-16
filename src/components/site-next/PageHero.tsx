@@ -43,7 +43,11 @@ export function PageHero({
 }) {
   return (
     <section
-      className={flushBottom ? "relative overflow-hidden bg-paper" : "relative overflow-hidden border-b border-line bg-paper"}
+      className={
+        flushBottom
+          ? "relative overflow-hidden bg-paper"
+          : "relative overflow-hidden border-b border-line bg-paper"
+      }
       style={appearance ? heroTextVars(appearance) : undefined}
     >
       <div
@@ -64,7 +68,10 @@ export function PageHero({
               {crumbs.map((c, i) => (
                 <span key={i} className="flex items-center gap-1.5">
                   {c.to ? (
-                    <Link href={c.to} className="-my-1.5 inline-block py-1.5 transition-colors hover:text-crimson">
+                    <Link
+                      href={c.to}
+                      className="-my-1.5 inline-block py-1.5 transition-colors hover:text-crimson"
+                    >
                       {c.label}
                     </Link>
                   ) : (

@@ -3,11 +3,11 @@
 // section grant — see 20261029120000_central_library.sql), same pattern as
 // scholarships-next.ts. The browser client revalidates the public site after
 // every write (src/app/lib/supabase/client.ts).
-import { createClient } from '@/app/lib/supabase/client';
-import { LIBRARY_FACILITY_SLUG } from '@/lib/library-paths';
+import { createClient } from "@/app/lib/supabase/client";
+import { LIBRARY_FACILITY_SLUG } from "@/lib/library-paths";
 
-export type LibraryListTable = 'library_resources' | 'library_info_items';
-type Status = 'draft' | 'published' | 'archived';
+export type LibraryListTable = "library_resources" | "library_info_items";
+type Status = "draft" | "published" | "archived";
 
 export interface LibraryFacilityRow {
   id: string;
@@ -51,17 +51,17 @@ export interface Option {
 // RLS turns a denied UPDATE into "0 rows", not an error — select back to detect it.
 function assertWritten(rows: unknown[] | null) {
   if (!rows || rows.length === 0) {
-    throw new Error('Not saved: you do not have permission to edit the Central Library');
+    throw new Error("Not saved: you do not have permission to edit the Central Library");
   }
 }
 
 export async function getLibraryFacility(): Promise<LibraryFacilityRow | null> {
   const supabase = createClient();
   const { data, error } = await supabase
-    .from('facilities')
-    .select('id, name, subtitle, description, status, department_id, album_id, metadata')
-    .eq('slug', LIBRARY_FACILITY_SLUG)
-    .is('deleted_at', null)
+    .from("facilities")
+    .select("id, name, subtitle, description, status, department_id, album_id, metadata")
+    .eq("slug", LIBRARY_FACILITY_SLUG)
+    .is("deleted_at", null)
     .maybeSingle();
   if (error) throw error;
   return data as unknown as LibraryFacilityRow | null;
@@ -74,16 +74,16 @@ export async function getLibraryFacility(): Promise<LibraryFacilityRow | null> {
  */
 export async function updateLibraryFacility(
   id: string,
-  fields: Partial<Omit<LibraryFacilityRow, 'id' | 'metadata'>>,
+  fields: Partial<Omit<LibraryFacilityRow, "id" | "metadata">>,
   metadataPatch?: Record<string, unknown>,
 ): Promise<void> {
   const supabase = createClient();
   const payload: Record<string, unknown> = { ...fields, updated_at: new Date().toISOString() };
   if (metadataPatch) {
     const { data: current, error: readError } = await supabase
-      .from('facilities')
-      .select('metadata')
-      .eq('id', id)
+      .from("facilities")
+      .select("metadata")
+      .eq("id", id)
       .single();
     if (readError) throw readError;
     payload.metadata = {
@@ -92,10 +92,10 @@ export async function updateLibraryFacility(
     };
   }
   const { data, error } = await supabase
-    .from('facilities')
+    .from("facilities")
     .update(payload as any)
-    .eq('id', id)
-    .select('id');
+    .eq("id", id)
+    .select("id");
   if (error) throw error;
   assertWritten(data);
 }
@@ -104,9 +104,9 @@ export async function listLibraryRows<T>(table: LibraryListTable): Promise<T[]> 
   const supabase = createClient();
   const { data, error } = await supabase
     .from(table)
-    .select('*')
-    .is('deleted_at', null)
-    .order('sort_order', { ascending: true });
+    .select("*")
+    .is("deleted_at", null)
+    .order("sort_order", { ascending: true });
   if (error) throw error;
   return (data ?? []) as unknown as T[];
 }
@@ -121,8 +121,8 @@ export async function upsertLibraryRow(
     const { data, error } = await supabase
       .from(table)
       .update({ ...fields, updated_at: new Date().toISOString() } as any)
-      .eq('id', id)
-      .select('id');
+      .eq("id", id)
+      .select("id");
     if (error) throw error;
     assertWritten(data);
     return;
@@ -140,8 +140,8 @@ export async function deleteLibraryRow(table: LibraryListTable, id: string): Pro
   const { data, error } = await supabase
     .from(table)
     .update({ deleted_at: new Date().toISOString(), deleted_by: user?.id ?? null } as any)
-    .eq('id', id)
-    .select('id');
+    .eq("id", id)
+    .select("id");
   if (error) throw error;
   assertWritten(data);
 }
@@ -159,7 +159,7 @@ export async function reorderLibraryRows(
     const { error } = await supabase
       .from(table)
       .update({ sort_order: r.sort_order } as any)
-      .eq('id', r.id);
+      .eq("id", r.id);
     if (error) throw error;
   }
 }
@@ -167,10 +167,10 @@ export async function reorderLibraryRows(
 export async function listColleges(): Promise<Option[]> {
   const supabase = createClient();
   const { data, error } = await supabase
-    .from('colleges')
-    .select('id, name')
-    .is('deleted_at', null)
-    .order('sort_order', { ascending: true });
+    .from("colleges")
+    .select("id, name")
+    .is("deleted_at", null)
+    .order("sort_order", { ascending: true });
   if (error) throw error;
   return (data ?? []) as Option[];
 }
@@ -178,10 +178,10 @@ export async function listColleges(): Promise<Option[]> {
 export async function listDepartments(): Promise<(Option & { code: string | null })[]> {
   const supabase = createClient();
   const { data, error } = await supabase
-    .from('departments')
-    .select('id, name, code')
-    .is('deleted_at', null)
-    .order('name', { ascending: true });
+    .from("departments")
+    .select("id, name, code")
+    .is("deleted_at", null)
+    .order("name", { ascending: true });
   if (error) throw error;
   return (data ?? []) as (Option & { code: string | null })[];
 }

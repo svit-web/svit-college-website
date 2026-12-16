@@ -1,8 +1,8 @@
-'use server';
+"use server";
 
-import { createServerClient } from '@supabase/ssr';
-import { cookies, headers } from 'next/headers';
-import { redirect } from 'next/navigation';
+import { createServerClient } from "@supabase/ssr";
+import { cookies, headers } from "next/headers";
+import { redirect } from "next/navigation";
 
 function makeClient(cookieStore: Awaited<ReturnType<typeof cookies>>) {
   return createServerClient(
@@ -16,14 +16,14 @@ function makeClient(cookieStore: Awaited<ReturnType<typeof cookies>>) {
         setAll(cookiesToSet) {
           try {
             cookiesToSet.forEach(({ name, value, options }) =>
-              cookieStore.set(name, value, options)
+              cookieStore.set(name, value, options),
             );
           } catch {
             // Ignore if called from Server Component
           }
         },
       },
-    }
+    },
   );
 }
 
@@ -37,16 +37,16 @@ export async function login(email: string, password: string) {
     return { error: error.message };
   }
 
-  redirect('/admin');
+  redirect("/admin");
 }
 
 export async function loginWithGoogle() {
   const cookieStore = await cookies();
   const supabase = makeClient(cookieStore);
-  const origin = (await headers()).get('origin');
+  const origin = (await headers()).get("origin");
 
   const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: 'google',
+    provider: "google",
     options: { redirectTo: `${origin}/admin/auth/callback` },
   });
 
@@ -75,5 +75,5 @@ export async function logout() {
   const supabase = makeClient(cookieStore);
 
   await supabase.auth.signOut();
-  redirect('/admin/login');
+  redirect("/admin/login");
 }

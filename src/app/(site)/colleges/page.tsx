@@ -47,13 +47,18 @@ export default async function CollegesIndex() {
                     className="h-20 w-20 shrink-0 border border-line bg-paper-deep p-2 text-navy"
                   />
                   <div className="min-w-0">
-                    <div className="text-xs font-medium uppercase tracking-widest text-crimson">{c.code}</div>
-                    <h3 className="mt-1 font-display text-xl font-medium text-navy leading-tight">{c.name}</h3>
+                    <div className="text-xs font-medium uppercase tracking-widest text-crimson">
+                      {c.code}
+                    </div>
+                    <h3 className="mt-1 font-display text-xl font-medium text-navy leading-tight">
+                      {c.name}
+                    </h3>
                     <p className="mt-2 text-sm text-ink-soft">{c.tagline}</p>
                   </div>
                 </div>
                 <div className="mt-6 inline-flex items-center gap-1 text-sm font-medium text-navy group-hover:text-crimson">
-                  Explore {c.code} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                  Explore {c.code}{" "}
+                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
                 </div>
               </Link>
             </Reveal>

@@ -67,4 +67,3 @@ export default async function AboutLayout({ children }: { children: React.ReactN
     </div>
   );
 }
-

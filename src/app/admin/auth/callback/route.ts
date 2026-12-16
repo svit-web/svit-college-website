@@ -1,11 +1,11 @@
-import { NextResponse, type NextRequest } from 'next/server';
-import { createClient } from '@/app/lib/supabase/server';
-import { SITE_URL, SITE_URL_OBJ } from '@/lib/seo';
+import { NextResponse, type NextRequest } from "next/server";
+import { createClient } from "@/app/lib/supabase/server";
+import { SITE_URL, SITE_URL_OBJ } from "@/lib/seo";
 
-const TRUSTED_HOSTS = new Set([SITE_URL_OBJ.hostname, 'localhost', '127.0.0.1']);
+const TRUSTED_HOSTS = new Set([SITE_URL_OBJ.hostname, "localhost", "127.0.0.1"]);
 
 export async function GET(request: NextRequest) {
-  const code = request.nextUrl.searchParams.get('code');
+  const code = request.nextUrl.searchParams.get("code");
 
   // Behind the reverse proxy, request.url's Host is the internal container
   // address, not the public domain — prefer the forwarded headers so
@@ -15,10 +15,10 @@ export async function GET(request: NextRequest) {
   // straight off an auth flow to an arbitrary domain. Falls back to SITE_URL,
   // not the raw container-internal `origin`, so a mismatch still produces a
   // real, reachable redirect instead of an internal address the browser can't resolve.
-  const forwardedHost = request.headers.get('x-forwarded-host');
-  const forwardedProto = request.headers.get('x-forwarded-proto') ?? 'https';
+  const forwardedHost = request.headers.get("x-forwarded-host");
+  const forwardedProto = request.headers.get("x-forwarded-proto") ?? "https";
   const redirectOrigin =
-    forwardedHost && TRUSTED_HOSTS.has(forwardedHost.split(':')[0])
+    forwardedHost && TRUSTED_HOSTS.has(forwardedHost.split(":")[0])
       ? `${forwardedProto}://${forwardedHost}`
       : SITE_URL;
 

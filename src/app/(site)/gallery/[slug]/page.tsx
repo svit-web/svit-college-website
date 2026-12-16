@@ -32,11 +32,7 @@ export async function generateMetadata({
   };
 }
 
-export default async function AlbumPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+export default async function AlbumPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const album = await getGalleryAlbumWithMedia(slug).catch(() => null);
   if (!album) notFound();

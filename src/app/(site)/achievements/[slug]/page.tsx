@@ -71,7 +71,10 @@ export default async function AchievementDetailPage({
         {dept && (
           <>
             <ChevronRight aria-hidden className="h-3 w-3" />
-            <Link href={`/departments/${dept.code}`} className="-my-1.5 inline-block py-1.5 transition-colors hover:text-crimson">
+            <Link
+              href={`/departments/${dept.code}`}
+              className="-my-1.5 inline-block py-1.5 transition-colors hover:text-crimson"
+            >
               {dept.name}
             </Link>
             <ChevronRight aria-hidden className="h-3 w-3" />
@@ -84,7 +87,9 @@ export default async function AchievementDetailPage({
           </>
         )}
         <ChevronRight aria-hidden className="h-3 w-3" />
-        <span aria-current="page" className="truncate text-ink-soft">{item.title}</span>
+        <span aria-current="page" className="truncate text-ink-soft">
+          {item.title}
+        </span>
       </nav>
 
       <div className="container-page max-w-4xl pb-16 pt-6">

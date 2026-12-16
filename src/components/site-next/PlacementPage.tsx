@@ -413,11 +413,7 @@ export function PlacementPage({ data, mous = [] }: PlacementPageProps) {
             {/* ── Section 7 — Officer card (#officer) ──────────── */}
             {mous.length > 0 && (
               <section id="mous" className="scroll-mt-24">
-                <SectionHeading
-                  eyebrow="Industry Partnerships"
-                  title="MoUs"
-                  variant="eyebrow"
-                />
+                <SectionHeading eyebrow="Industry Partnerships" title="MoUs" variant="eyebrow" />
                 <div className="mt-8 grid gap-4 sm:grid-cols-2">
                   {mous.slice(0, MOUS_PREVIEW).map((mou, i) => (
                     <MouCard

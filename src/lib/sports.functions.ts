@@ -1,4 +1,4 @@
-import { publicSupabase } from '@/lib/supabase-public';
+import { publicSupabase } from "@/lib/supabase-public";
 
 /** A sports highlight carried over from the old `facilities` row (see the entry-model migration). */
 export interface SportHighlight {

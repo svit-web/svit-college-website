@@ -258,9 +258,7 @@ export function HomePopupPill({
           </span>
         )}
       </span>
-      <span className="max-w-[11rem] truncate text-sm font-medium max-[379px]:hidden">
-        {label}
-      </span>
+      <span className="max-w-[11rem] truncate text-sm font-medium max-[379px]:hidden">{label}</span>
     </button>
   );
 }
@@ -472,9 +470,7 @@ export function HomePopupCard({
           {popup.title_accent.trim() && (
             <>
               {" "}
-              <em className="not-italic text-crimson">
-                {popup.title_accent}
-              </em>
+              <em className="not-italic text-crimson">{popup.title_accent}</em>
             </>
           )}
         </h2>,

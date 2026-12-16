@@ -4,14 +4,20 @@ import { GrievanceForm } from "@/components/site-next/GrievanceForm";
 
 export const metadata: Metadata = {
   title: "Grievance Redressal - SVIT Vasad",
-  description: "Raise your concerns confidentially with SVIT Vasad's grievance committee, which reviews every submission.",
+  description:
+    "Raise your concerns confidentially with SVIT Vasad's grievance committee, which reviews every submission.",
   alternates: { canonical: "/grievance" },
 };
 
 export default function Grievance() {
   return (
     <>
-      <PageHero title="Grievance Redressal" accent="We're Listening" subtitle="Raise your concerns confidentially. The grievance committee reviews every submission." crumbs={[{ label: "Home", to: "/" }, { label: "Grievance" }]} />
+      <PageHero
+        title="Grievance Redressal"
+        accent="We're Listening"
+        subtitle="Raise your concerns confidentially. The grievance committee reviews every submission."
+        crumbs={[{ label: "Home", to: "/" }, { label: "Grievance" }]}
+      />
 
       <section className="container-page py-20">
         <div className="grid gap-8 lg:grid-cols-[1.5fr_1fr]">

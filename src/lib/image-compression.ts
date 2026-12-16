@@ -33,7 +33,7 @@ function extensionFromMime(mimeType: string): string {
 export async function compressImage(
   input: ArrayBuffer,
   mimeType: string,
-  opts: CompressImageOptions = {}
+  opts: CompressImageOptions = {},
 ): Promise<CompressImageResult> {
   const maxDimension = opts.maxDimension ?? DEFAULT_MAX_DIMENSION;
   const webpQuality = (opts.webpQuality ?? DEFAULT_WEBP_QUALITY) / 100;
@@ -114,7 +114,7 @@ export async function compressImage(
           });
         },
         outMime,
-        webpQuality
+        webpQuality,
       );
     };
 
@@ -136,7 +136,10 @@ export async function compressImage(
   });
 }
 
-export async function compressImageFile(file: File, opts?: CompressImageOptions): Promise<CompressImageResult> {
+export async function compressImageFile(
+  file: File,
+  opts?: CompressImageOptions,
+): Promise<CompressImageResult> {
   const buffer = await file.arrayBuffer();
   return compressImage(buffer, file.type, opts);
 }

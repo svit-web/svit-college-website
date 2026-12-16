@@ -147,10 +147,7 @@ function Hero({
             </p>
           )}
           <h1 className="mt-4 text-[clamp(2rem,3.9vw,3.4rem)] font-medium leading-[1.02] tracking-[-0.035em] text-[var(--hero-text)]">
-            {college.name}{" "}
-            <span className="text-crimson">
-              ({college.shortCode})
-            </span>
+            {college.name} <span className="text-crimson">({college.shortCode})</span>
           </h1>
           {college.tagline && (
             <p className="mt-5 font-display text-xl text-[var(--hero-text)] md:text-2xl">
@@ -242,9 +239,7 @@ function StatsStrip({ data }: { data: { value: string; label: string }[] }) {
               <div className="font-display tabular-nums text-3xl font-medium text-navy md:text-4xl lg:text-3xl 2xl:text-4xl">
                 {s.value}
               </div>
-              <div className="mt-2 text-xs font-medium text-ink-mute">
-                {s.label}
-              </div>
+              <div className="mt-2 text-xs font-medium text-ink-mute">{s.label}</div>
             </div>
           ))}
         </div>
@@ -320,7 +315,9 @@ function WhySection({
                 <div className="h-full p-6 md:p-8">
                   <Icon className="h-6 w-6 text-navy" strokeWidth={1.5} />
                   <h3 className="mt-5 font-display text-xl font-medium text-navy">{w.title}</h3>
-                  <p className="mt-2 text-justify text-sm leading-relaxed text-ink-soft">{w.desc}</p>
+                  <p className="mt-2 text-justify text-sm leading-relaxed text-ink-soft">
+                    {w.desc}
+                  </p>
                 </div>
               </Reveal>
             );
@@ -384,9 +381,7 @@ function TrustBand({ items }: { items: { label: string; icon: string }[] }) {
               className="flex items-center justify-center gap-2 text-center text-navy"
             >
               <Icon className="h-5 w-5 shrink-0 text-gold" />
-              <span className="text-xs font-medium md:text-sm">
-                {item.label}
-              </span>
+              <span className="text-xs font-medium md:text-sm">{item.label}</span>
             </div>
           );
         })}
@@ -422,9 +417,7 @@ function RecruitersStrip({ data }: { data: RecruiterRow[] }) {
   return (
     <section className="container-page pb-20">
       <Reveal>
-        <div className="text-center text-sm font-medium text-ink-mute">
-          Our Recruiters
-        </div>
+        <div className="text-center text-sm font-medium text-ink-mute">Our Recruiters</div>
         <RecruitersMarquee recruiters={data} />
       </Reveal>
     </section>

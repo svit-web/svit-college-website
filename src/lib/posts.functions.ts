@@ -2,9 +2,9 @@
 // page). News is announcements — "something that happened or will happen, not
 // itself something to attend" — kept separate from Events. Mirrors
 // events.functions.ts's conventions.
-import { publicSupabase } from '@/lib/supabase-public';
-import { getEntryAlbums } from '@/lib/gallery.functions';
-import { SEO_OVERRIDE_SELECT, type SeoOverride } from '@/lib/seo';
+import { publicSupabase } from "@/lib/supabase-public";
+import { getEntryAlbums } from "@/lib/gallery.functions";
+import { SEO_OVERRIDE_SELECT, type SeoOverride } from "@/lib/seo";
 
 export interface Post {
   id: string;
@@ -15,7 +15,7 @@ export interface Post {
   card_photo_url: string | null;
   album_id: string | null;
   is_featured: boolean;
-  scope_type: 'global' | 'trust' | 'institute' | 'college' | 'department';
+  scope_type: "global" | "trust" | "institute" | "college" | "department";
   published_at: string | null;
   expires_at: string | null;
   category: { name: string; slug: string } | null;
@@ -28,12 +28,12 @@ export interface Post {
 }
 
 const POST_SELECT = [
-  'id, title, slug, summary, content, card_photo_url, album_id, is_featured',
-  'scope_type, published_at, expires_at, metadata, created_at, updated_at',
-  'category:content_categories(name, slug)',
-  'college:colleges(name, slug), department:departments(name, code)',
+  "id, title, slug, summary, content, card_photo_url, album_id, is_featured",
+  "scope_type, published_at, expires_at, metadata, created_at, updated_at",
+  "category:content_categories(name, slug)",
+  "college:colleges(name, slug), department:departments(name, code)",
   SEO_OVERRIDE_SELECT,
-].join(', ');
+].join(", ");
 
 // card_photo_url is a legacy column the admin's Photos editor doesn't write
 // to any more (it manages album_id/gallery_media instead — see
@@ -44,7 +44,7 @@ async function withCoverPhotos(posts: Post[]): Promise<Post[]> {
   const albums = await getEntryAlbums(posts.map((p) => p.album_id));
   return posts.map((post) => ({
     ...post,
-    card_photo_url: post.card_photo_url ?? albums.get(post.album_id ?? '')?.coverUrl ?? null,
+    card_photo_url: post.card_photo_url ?? albums.get(post.album_id ?? "")?.coverUrl ?? null,
   }));
 }
 
@@ -55,13 +55,13 @@ async function withCoverPhotos(posts: Post[]): Promise<Post[]> {
 export async function getAllPosts() {
   const supabase = publicSupabase();
   const { data, error } = await supabase
-    .from('posts')
+    .from("posts")
     .select(POST_SELECT)
-    .eq('status', 'published')
-    .is('deleted_at', null)
+    .eq("status", "published")
+    .is("deleted_at", null)
     .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
-    .order('published_at', { ascending: false, nullsFirst: false })
-    .order('created_at', { ascending: false });
+    .order("published_at", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false });
 
   if (error) throw error;
   return withCoverPhotos(data as unknown as Post[]);
@@ -75,11 +75,11 @@ export async function getAllPosts() {
 export async function getPostBySlug(slug: string) {
   const supabase = publicSupabase();
   const { data, error } = await supabase
-    .from('posts')
+    .from("posts")
     .select(POST_SELECT)
-    .eq('slug', slug)
-    .eq('status', 'published')
-    .is('deleted_at', null)
+    .eq("slug", slug)
+    .eq("status", "published")
+    .is("deleted_at", null)
     .maybeSingle();
 
   if (error) throw error;
@@ -92,14 +92,14 @@ export async function getPostBySlug(slug: string) {
 export async function getFeaturedPosts(limit = 6) {
   const supabase = publicSupabase();
   const { data, error } = await supabase
-    .from('posts')
+    .from("posts")
     .select(POST_SELECT)
-    .eq('status', 'published')
-    .eq('is_featured', true)
-    .is('deleted_at', null)
+    .eq("status", "published")
+    .eq("is_featured", true)
+    .is("deleted_at", null)
     .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
-    .order('published_at', { ascending: false, nullsFirst: false })
-    .order('created_at', { ascending: false })
+    .order("published_at", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false })
     .limit(limit);
 
   if (error) throw error;

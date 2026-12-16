@@ -60,7 +60,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${playfair.variable} ${instrumentSans.variable} ${fraunces.variable}`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${inter.variable} ${playfair.variable} ${instrumentSans.variable} ${fraunces.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <Script
           id="font-scale-init"

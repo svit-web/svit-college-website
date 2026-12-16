@@ -1,5 +1,5 @@
-import { createClient } from '../supabase/server';
-import { FULL_ACCESS_ROLE_CODES } from '@/lib/admin-sections';
+import { createClient } from "../supabase/server";
+import { FULL_ACCESS_ROLE_CODES } from "@/lib/admin-sections";
 
 export interface AdminRole {
   code: string;
@@ -38,7 +38,7 @@ export interface AdminUser {
 // to the user's section grants: 'sports_secretary' (Sports & Athletics +
 // sports-category achievements) and 'librarian' (Central Library +
 // Downloads), which get scope level 'section' rather than a scope tier.
-const AUTHORIZED_ROLE_CODES = [...FULL_ACCESS_ROLE_CODES, 'sports_secretary', 'librarian'] as const;
+const AUTHORIZED_ROLE_CODES = [...FULL_ACCESS_ROLE_CODES, "sports_secretary", "librarian"] as const;
 
 /**
  * Get the current admin user with roles from server-side session.
@@ -56,12 +56,12 @@ export async function getAdminUser(): Promise<AdminUser | null> {
   // Fetch profile, roles, and section grants in parallel
   const [profileResult, rolesResult, sectionsResult] = await Promise.all([
     supabase
-      .from('user_profiles')
-      .select('id, first_name, last_name, avatar_url')
-      .eq('id', user.id)
+      .from("user_profiles")
+      .select("id, first_name, last_name, avatar_url")
+      .eq("id", user.id)
       .maybeSingle(),
     supabase
-      .from('user_roles')
+      .from("user_roles")
       .select(
         `
         scope_type,
@@ -73,13 +73,13 @@ export async function getAdminUser(): Promise<AdminUser | null> {
           code,
           name
         )
-      `
+      `,
       )
-      .eq('user_id', user.id)
-      .eq('status', 'published')
-      .is('deleted_at', null),
+      .eq("user_id", user.id)
+      .eq("status", "published")
+      .is("deleted_at", null),
     supabase
-      .from('user_section_grants')
+      .from("user_section_grants")
       .select(
         `
         scope_type,
@@ -89,11 +89,11 @@ export async function getAdminUser(): Promise<AdminUser | null> {
         section:section_id (
           code
         )
-      `
+      `,
       )
-      .eq('user_id', user.id)
-      .eq('status', 'published')
-      .is('deleted_at', null),
+      .eq("user_id", user.id)
+      .eq("status", "published")
+      .is("deleted_at", null),
   ]);
 
   const profile = profileResult.data;
@@ -101,8 +101,8 @@ export async function getAdminUser(): Promise<AdminUser | null> {
   const sectionsData = (sectionsResult.data as any[]) || [];
 
   const roles: AdminRole[] = rolesData.map((ur) => ({
-    code: ur.role?.code || '',
-    name: ur.role?.name || '',
+    code: ur.role?.code || "",
+    name: ur.role?.name || "",
     scope_type: ur.scope_type,
     trust_id: ur.trust_id,
     institute_id: ur.institute_id,
@@ -122,14 +122,14 @@ export async function getAdminUser(): Promise<AdminUser | null> {
 
   // Only authorize users with explicitly permitted role codes
   const hasAuthorizedRole = roles.some((r) =>
-    (AUTHORIZED_ROLE_CODES as readonly string[]).includes(r.code)
+    (AUTHORIZED_ROLE_CODES as readonly string[]).includes(r.code),
   );
 
   if (!hasAuthorizedRole) return null;
 
   return {
     id: user.id,
-    email: user.email || '',
+    email: user.email || "",
     first_name: profile?.first_name || null,
     last_name: profile?.last_name || null,
     avatar_url: profile?.avatar_url || null,
@@ -147,7 +147,7 @@ export async function requireAdmin(): Promise<AdminUser> {
 
   if (!admin) {
     // In Server Components, this will be caught by Next.js and redirect
-    throw new Error('Unauthorized');
+    throw new Error("Unauthorized");
   }
 
   return admin;
@@ -171,14 +171,14 @@ export function hasAnyRole(admin: AdminUser, roleCodes: string[]): boolean {
  * Check if user is a global admin
  */
 export function isAdmin(admin: AdminUser): boolean {
-  return hasRole(admin, 'admin');
+  return hasRole(admin, "admin");
 }
 
 /**
  * Check if user is an editor or admin
  */
 export function isEditor(admin: AdminUser): boolean {
-  return hasAnyRole(admin, ['admin', 'editor']);
+  return hasAnyRole(admin, ["admin", "editor"]);
 }
 
 /**
@@ -204,24 +204,24 @@ export function getScopeConstraints(admin: AdminUser): {
   departmentId?: string;
 } | null {
   // Global admin, or any role explicitly granted at global scope
-  if (hasRole(admin, 'admin') || admin.roles.some((r) => r.scope_type === 'global')) {
+  if (hasRole(admin, "admin") || admin.roles.some((r) => r.scope_type === "global")) {
     return null;
   }
 
   // Department-scoped role
-  const deptRole = admin.roles.find((r) => r.scope_type === 'department');
+  const deptRole = admin.roles.find((r) => r.scope_type === "department");
   if (deptRole) {
     return {
-      scopeType: 'department',
+      scopeType: "department",
       departmentId: deptRole.department_id || undefined,
     };
   }
 
   // College-scoped role
-  const collegeRole = admin.roles.find((r) => r.scope_type === 'college');
+  const collegeRole = admin.roles.find((r) => r.scope_type === "college");
   if (collegeRole) {
     return {
-      scopeType: 'college',
+      scopeType: "college",
       collegeId: collegeRole.college_id || undefined,
     };
   }
@@ -230,16 +230,16 @@ export function getScopeConstraints(admin: AdminUser): {
   // callers should treat this the same as "no constraint" for
   // college/department-owned tables, but can filter institute_id-owned
   // tables (institutes itself, colleges) by instituteId.
-  const instituteRole = admin.roles.find((r) => r.scope_type === 'institute');
+  const instituteRole = admin.roles.find((r) => r.scope_type === "institute");
   if (instituteRole) {
-    return { scopeType: 'institute', instituteId: instituteRole.institute_id || undefined };
+    return { scopeType: "institute", instituteId: instituteRole.institute_id || undefined };
   }
 
   // Trust-scoped role
-  const trustRole = admin.roles.find((r) => r.scope_type === 'trust');
+  const trustRole = admin.roles.find((r) => r.scope_type === "trust");
   if (trustRole) {
     return {
-      scopeType: 'trust',
+      scopeType: "trust",
       trustId: trustRole.trust_id || undefined,
     };
   }
@@ -267,16 +267,16 @@ const SCOPE_RANK: Record<string, number> = {
  * (see isRouteAllowedForUser in src/lib/admin-sections.ts).
  */
 export function getScopeLevel(
-  admin: AdminUser
-): 'global' | 'trust' | 'institute' | 'college' | 'department' | 'section' | 'none' {
-  if (admin.roles.length === 0) return 'none';
+  admin: AdminUser,
+): "global" | "trust" | "institute" | "college" | "department" | "section" | "none" {
+  if (admin.roles.length === 0) return "none";
 
-  if (hasRole(admin, 'admin')) return 'global';
+  if (hasRole(admin, "admin")) return "global";
 
   const fullAccessRoles = admin.roles.filter((r) =>
-    (FULL_ACCESS_ROLE_CODES as readonly string[]).includes(r.code)
+    (FULL_ACCESS_ROLE_CODES as readonly string[]).includes(r.code),
   );
-  if (fullAccessRoles.length === 0) return 'section';
+  if (fullAccessRoles.length === 0) return "section";
 
   const best = fullAccessRoles.reduce((acc, r) => {
     const rank = SCOPE_RANK[r.scope_type] ?? 99;
@@ -284,5 +284,5 @@ export function getScopeLevel(
     return rank < bestRank ? r : acc;
   }, fullAccessRoles[0]);
 
-  return (best.scope_type as 'global' | 'trust' | 'institute' | 'college' | 'department') || 'none';
+  return (best.scope_type as "global" | "trust" | "institute" | "college" | "department") || "none";
 }

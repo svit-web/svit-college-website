@@ -117,7 +117,9 @@ export function DeptAboutView({ department, courses = [] }: Props) {
                     Mission
                   </div>
                   {missionLines.length === 1 ? (
-                    <p className="mt-2 text-justify text-sm leading-relaxed text-ink">{missionLines[0]}</p>
+                    <p className="mt-2 text-justify text-sm leading-relaxed text-ink">
+                      {missionLines[0]}
+                    </p>
                   ) : (
                     <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-ink list-disc list-inside">
                       {missionLines.map((l, i) => (
@@ -133,19 +135,25 @@ export function DeptAboutView({ department, courses = [] }: Props) {
             <div className="grid auto-cols-fr grid-flow-col divide-x divide-line border-y border-line">
               {intakeUg && (
                 <div className="px-3 py-5 text-center">
-                  <div className="font-display tabular-nums text-2xl font-medium text-navy md:text-3xl">{intakeUg}</div>
+                  <div className="font-display tabular-nums text-2xl font-medium text-navy md:text-3xl">
+                    {intakeUg}
+                  </div>
                   <div className="mt-1 text-xs font-medium text-ink-mute">UG Intake</div>
                 </div>
               )}
               {intakePg && (
                 <div className="px-3 py-5 text-center">
-                  <div className="font-display tabular-nums text-2xl font-medium text-navy md:text-3xl">{intakePg}</div>
+                  <div className="font-display tabular-nums text-2xl font-medium text-navy md:text-3xl">
+                    {intakePg}
+                  </div>
                   <div className="mt-1 text-xs font-medium text-ink-mute">PG Intake</div>
                 </div>
               )}
               {established && (
                 <div className="px-3 py-5 text-center">
-                  <div className="font-display tabular-nums text-2xl font-medium text-navy md:text-3xl">{established}</div>
+                  <div className="font-display tabular-nums text-2xl font-medium text-navy md:text-3xl">
+                    {established}
+                  </div>
                   <div className="mt-1 text-xs font-medium text-ink-mute">Established</div>
                 </div>
               )}
@@ -206,7 +214,13 @@ export function DeptAboutView({ department, courses = [] }: Props) {
 }
 
 // -------- Staff --------
-export function StaffCard({ member, featured = false }: { member: DeptStaffMember; featured?: boolean }) {
+export function StaffCard({
+  member,
+  featured = false,
+}: {
+  member: DeptStaffMember;
+  featured?: boolean;
+}) {
   const linked = !!member.employeeCode;
   const cardClass = cn(
     "group flex gap-5 border",
@@ -222,9 +236,7 @@ export function StaffCard({ member, featured = false }: { member: DeptStaffMembe
       {/* Photo */}
       <div className="shrink-0">
         {member.avatarUrl ? (
-          <div
-            className={cn("relative border border-line", featured ? "h-36 w-28" : "h-28 w-22")}
-          >
+          <div className={cn("relative border border-line", featured ? "h-36 w-28" : "h-28 w-22")}>
             <NextImage
               src={member.avatarUrl}
               alt={member.name}
@@ -342,10 +354,7 @@ export function DeptStaffView({ staff = [] }: Props) {
           </h3>
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {support.map((m) => (
-              <li
-                key={m.id}
-                className="flex items-center gap-3 border border-line bg-surface p-3"
-              >
+              <li key={m.id} className="flex items-center gap-3 border border-line bg-surface p-3">
                 <AvatarPlaceholder name={m.name} size="sm" />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium text-navy">{m.name}</div>
@@ -358,9 +367,7 @@ export function DeptStaffView({ staff = [] }: Props) {
       )}
 
       {staff.length === 0 && (
-        <p className="mt-10 text-center text-ink-soft">
-          Staff information will be published soon.
-        </p>
+        <p className="mt-10 text-center text-ink-soft">Staff information will be published soon.</p>
       )}
     </div>
   );
@@ -475,7 +482,11 @@ export function DeptAchievementsView({ achievements = [], clubs = [] }: Props) {
 }
 
 // -------- Labs & Facilities --------
-function toLabCard(lab: FacilityListItem, deptCode: string, album: EntryAlbum | null): EntryCardData {
+function toLabCard(
+  lab: FacilityListItem,
+  deptCode: string,
+  album: EntryAlbum | null,
+): EntryCardData {
   return {
     id: lab.id,
     slug: lab.slug,
@@ -489,7 +500,10 @@ function toLabCard(lab: FacilityListItem, deptCode: string, album: EntryAlbum | 
   };
 }
 
-function toCollegeFacilityCard(facility: FacilityListItem, album: EntryAlbum | null): EntryCardData {
+function toCollegeFacilityCard(
+  facility: FacilityListItem,
+  album: EntryAlbum | null,
+): EntryCardData {
   return {
     id: facility.id,
     slug: facility.slug,
@@ -506,13 +520,16 @@ function toCollegeFacilityCard(facility: FacilityListItem, album: EntryAlbum | n
 }
 
 export function DeptLabsView({ department, labs = [], collegeFacilities = [], labAlbums }: Props) {
-  const albumFor = (f: FacilityListItem) => (f.album_id ? (labAlbums?.get(f.album_id) ?? null) : null);
+  const albumFor = (f: FacilityListItem) =>
+    f.album_id ? (labAlbums?.get(f.album_id) ?? null) : null;
 
   return (
     <div>
       <SectionHeading eyebrow="Labs & Facilities" title="Our Laboratories" />
       {labs.length > 0 ? (
-        <EntryEventsGrid entries={labs.map((lab) => toLabCard(lab, department.code, albumFor(lab)))} />
+        <EntryEventsGrid
+          entries={labs.map((lab) => toLabCard(lab, department.code, albumFor(lab)))}
+        />
       ) : (
         <p className="mt-10 text-center text-ink-soft">Lab information will be published soon.</p>
       )}

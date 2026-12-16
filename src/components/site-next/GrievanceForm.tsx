@@ -27,7 +27,7 @@ export function GrievanceForm() {
           description: fd.get("description"),
           reference_number: ref,
         },
-        String(fd.get("website_url") ?? "")
+        String(fd.get("website_url") ?? ""),
       );
       setRefNumber(ref);
       setSent(true);

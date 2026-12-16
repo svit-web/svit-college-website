@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
-import { Bell, User, LogOut, KeyRound, ChevronRight, Menu } from 'lucide-react';
+import { useState } from "react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { Bell, User, LogOut, KeyRound, ChevronRight, Menu } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -11,10 +11,10 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import type { AdminUser } from '@/app/lib/auth/admin';
-import { FontSizeControl } from '@/components/a11y/FontSizeControl';
-import { ChangePasswordModal } from './ChangePasswordModal';
+} from "@/components/ui/dropdown-menu";
+import type { AdminUser } from "@/app/lib/auth/admin";
+import { FontSizeControl } from "@/components/a11y/FontSizeControl";
+import { ChangePasswordModal } from "./ChangePasswordModal";
 
 const UNDERSCORE_REGEX = /_/g;
 const HYPHEN_REGEX = /-/g;
@@ -31,12 +31,12 @@ export function AdminHeader({ admin, logout, onMobileMenuToggle }: HeaderProps) 
   const [changePasswordOpen, setChangePasswordOpen] = useState(false);
 
   const getBreadcrumbs = () => {
-    const paths = (pathname ?? '').split('/').filter(Boolean);
+    const paths = (pathname ?? "").split("/").filter(Boolean);
     return paths.map((path, index) => {
-      const to = '/' + paths.slice(0, index + 1).join('/');
+      const to = "/" + paths.slice(0, index + 1).join("/");
       const label = path
-        .replace(UNDERSCORE_REGEX, ' ')
-        .replace(HYPHEN_REGEX, ' ')
+        .replace(UNDERSCORE_REGEX, " ")
+        .replace(HYPHEN_REGEX, " ")
         .replace(FIRST_LETTER_REGEX, (c) => c.toUpperCase());
       const isLast = index === paths.length - 1;
 
@@ -46,7 +46,10 @@ export function AdminHeader({ admin, logout, onMobileMenuToggle }: HeaderProps) 
           {isLast ? (
             <span className="text-slate-700 font-medium text-xs">{label}</span>
           ) : (
-            <Link href={to} className="text-slate-500 hover:text-navy transition font-medium text-xs">
+            <Link
+              href={to}
+              className="text-slate-500 hover:text-navy transition font-medium text-xs"
+            >
               {label}
             </Link>
           )}
@@ -55,8 +58,8 @@ export function AdminHeader({ admin, logout, onMobileMenuToggle }: HeaderProps) 
     });
   };
 
-  const userFullName = `${admin.first_name || ''} ${admin.last_name || ''}`.trim() || 'Admin User';
-  const adminRoleNames = admin.roles.map((r) => r.name).join(', ') || 'Editor';
+  const userFullName = `${admin.first_name || ""} ${admin.last_name || ""}`.trim() || "Admin User";
+  const adminRoleNames = admin.roles.map((r) => r.name).join(", ") || "Editor";
 
   return (
     <header className="flex h-14 w-full shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 shadow-sm">
@@ -71,7 +74,10 @@ export function AdminHeader({ admin, logout, onMobileMenuToggle }: HeaderProps) 
 
         {/* Breadcrumbs */}
         <div className="flex items-center">
-          <Link href="/admin" className="text-slate-500 hover:text-navy transition font-medium text-xs hidden sm:block">
+          <Link
+            href="/admin"
+            className="text-slate-500 hover:text-navy transition font-medium text-xs hidden sm:block"
+          >
             Admin
           </Link>
           <div className="hidden sm:flex">{getBreadcrumbs()}</div>
@@ -91,10 +97,15 @@ export function AdminHeader({ admin, logout, onMobileMenuToggle }: HeaderProps) 
               <div className="flex h-6 w-6 items-center justify-center rounded-full bg-crimson/10 font-bold text-crimson border border-crimson/20 text-xs">
                 {userFullName.charAt(0).toUpperCase()}
               </div>
-              <span className="max-w-[90px] truncate text-xs font-semibold text-navy hidden sm:block">{userFullName}</span>
+              <span className="max-w-[90px] truncate text-xs font-semibold text-navy hidden sm:block">
+                {userFullName}
+              </span>
             </button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent className="w-52 border border-slate-200 bg-white text-navy" align="end">
+          <DropdownMenuContent
+            className="w-52 border border-slate-200 bg-white text-navy"
+            align="end"
+          >
             <DropdownMenuLabel className="font-normal">
               <div className="flex flex-col space-y-0.5">
                 <p className="text-sm font-semibold text-navy">{userFullName}</p>

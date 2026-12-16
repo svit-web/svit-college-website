@@ -26,8 +26,8 @@ Split hero, HeroAppearance, Navbar wordmark, Colleges mega panel…), `docs/READ
   caching that produces stale colleges/staff/events/placements/inquiries.
 - **Admin must not regress** (CSV imports, staff wizards, media/appearance, menus, CRUD, trash, audit log).
 - **Multi-college is core**: assume more than one college/institute in routes, models, and features.
-- Prettier: 100 cols, double quotes, semicolons, trailing commas (though `src/app/**` and middleware
-  use single quotes; match the file you're editing).
+- Prettier: 100 cols, double quotes, semicolons, trailing commas, everywhere. Enforced by ESLint
+  (`prettier/prettier`); run `npx eslint . --fix` on code, not `prettier --write .` (it mangles docs).
 
 ## Commands
 

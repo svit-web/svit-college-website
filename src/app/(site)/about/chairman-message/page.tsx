@@ -41,9 +41,7 @@ export default async function ChairmanMessagePage() {
 
           {c?.leadership?.chairman?.strategicPlanText && (
             <div className="mt-6 border-t border-line pt-6">
-              <div className="text-xs font-medium text-navy">
-                Strategic Plan
-              </div>
+              <div className="text-xs font-medium text-navy">Strategic Plan</div>
               <p className="mt-2 text-justify text-sm text-ink-soft leading-relaxed">
                 {c.leadership.chairman.strategicPlanText}
               </p>
@@ -53,9 +51,7 @@ export default async function ChairmanMessagePage() {
           {c?.leadership?.chairman?.corePrinciples &&
             c.leadership.chairman.corePrinciples.length > 0 && (
               <div className="mt-6">
-                <div className="text-xs font-medium text-navy">
-                  Core Principles
-                </div>
+                <div className="text-xs font-medium text-navy">Core Principles</div>
                 <ul className="mt-3 space-y-2">
                   {c.leadership.chairman.corePrinciples.map((p, i) => (
                     <li key={i} className="flex gap-2 text-sm text-ink-soft">

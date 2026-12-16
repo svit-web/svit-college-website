@@ -43,9 +43,7 @@ export function LinksMegaPanel({ item }: { item: MenuTopItem }) {
 
       {quote && (
         <div className="flex flex-col justify-between gap-6 border-l border-border pl-8">
-          <p className="font-display text-xl leading-snug text-navy">
-            &ldquo;{quote}&rdquo;
-          </p>
+          <p className="font-display text-xl leading-snug text-navy">&ldquo;{quote}&rdquo;</p>
           <Link
             href={item.url ?? "#"}
             className="inline-flex items-center gap-2 text-sm font-medium text-crimson"

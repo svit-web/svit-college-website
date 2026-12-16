@@ -85,7 +85,11 @@ export default async function CentreLeaf({ params }: { params: Promise<{ slug: s
         >
           {highlights.length > 0 && (
             <div>
-              <SectionHeading eyebrow="Highlights" title="What makes it special" variant="eyebrow" />
+              <SectionHeading
+                eyebrow="Highlights"
+                title="What makes it special"
+                variant="eyebrow"
+              />
               <div className="mt-6 grid gap-4 sm:grid-cols-2">
                 {highlights.map((h, i) => (
                   <Reveal key={h.title} delay={i * 0.04}>

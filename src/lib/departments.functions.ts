@@ -1,6 +1,6 @@
 // Server functions for departments data from Supabase
-import { publicSupabase } from '@/lib/supabase-public';
-import { showsCollegeContent } from '@/lib/college-content-setting';
+import { publicSupabase } from "@/lib/supabase-public";
+import { showsCollegeContent } from "@/lib/college-content-setting";
 
 export interface Department {
   id: string;
@@ -10,7 +10,7 @@ export interface Department {
   code: string;
   head_of_department_id: string | null;
   logo_url: string | null;
-  status: 'draft' | 'published' | 'archived';
+  status: "draft" | "published" | "archived";
   show_in_menu: boolean;
   about: string | null;
   vision: string | null;
@@ -36,7 +36,7 @@ function mapRow(row: any): Department {
   const college = Array.isArray(row.colleges) ? row.colleges[0] : row.colleges;
   return {
     ...row,
-    college_slug: college?.slug ?? '',
+    college_slug: college?.slug ?? "",
     colleges: undefined, // strip the joined sub-object
   };
 }
@@ -47,14 +47,14 @@ function mapRow(row: any): Department {
 export async function getAllDepartments() {
   const supabase = publicSupabase();
   const { data, error } = await supabase
-    .from('departments')
-    .select('*, colleges(slug)')
-    .eq('status', 'published')
-    .is('deleted_at', null)
-    .order('name', { ascending: true });
+    .from("departments")
+    .select("*, colleges(slug)")
+    .eq("status", "published")
+    .is("deleted_at", null)
+    .order("name", { ascending: true });
 
   if (error) {
-    console.error('Error fetching departments:', error);
+    console.error("Error fetching departments:", error);
     throw error;
   }
 
@@ -67,15 +67,15 @@ export async function getAllDepartments() {
 export async function getDepartmentsByCollege(collegeId: string) {
   const supabase = publicSupabase();
   const { data, error } = await supabase
-    .from('departments')
-    .select('*, colleges(slug)')
-    .eq('college_id', collegeId)
-    .eq('status', 'published')
-    .is('deleted_at', null)
-    .order('name', { ascending: true });
+    .from("departments")
+    .select("*, colleges(slug)")
+    .eq("college_id", collegeId)
+    .eq("status", "published")
+    .is("deleted_at", null)
+    .order("name", { ascending: true });
 
   if (error) {
-    console.error('Error fetching departments by college:', error);
+    console.error("Error fetching departments by college:", error);
     throw error;
   }
 
@@ -88,19 +88,19 @@ export async function getDepartmentsByCollege(collegeId: string) {
 export async function getDepartmentByCode(code: string) {
   const supabase = publicSupabase();
   const { data, error } = await supabase
-    .from('departments')
-    .select('*, colleges(slug)')
-    .eq('code', code)
-    .eq('status', 'published')
-    .is('deleted_at', null)
+    .from("departments")
+    .select("*, colleges(slug)")
+    .eq("code", code)
+    .eq("status", "published")
+    .is("deleted_at", null)
     .maybeSingle();
 
   if (error) {
-    console.error('Error fetching department by code:', error);
+    console.error("Error fetching department by code:", error);
     throw error;
   }
 
-  return data ? mapRow(data) as Department : null;
+  return data ? (mapRow(data) as Department) : null;
 }
 
 /**
@@ -110,13 +110,13 @@ export async function getDepartmentByCode(code: string) {
 export async function getInheritedCollegeId(collegeId: string) {
   const supabase = publicSupabase();
   const [{ data: college, error }, { count, error: countError }] = await Promise.all([
-    supabase.from('colleges').select('metadata').eq('id', collegeId).maybeSingle(),
+    supabase.from("colleges").select("metadata").eq("id", collegeId).maybeSingle(),
     supabase
-      .from('departments')
-      .select('id', { count: 'exact', head: true })
-      .eq('college_id', collegeId)
-      .eq('status', 'published')
-      .is('deleted_at', null),
+      .from("departments")
+      .select("id", { count: "exact", head: true })
+      .eq("college_id", collegeId)
+      .eq("status", "published")
+      .is("deleted_at", null),
   ]);
   if (error) throw error;
   if (countError) throw countError;
@@ -129,7 +129,7 @@ export interface DeptCourse {
   id: string;
   name: string;
   code: string;
-  degree_level: 'undergraduate' | 'graduate' | 'certificate';
+  degree_level: "undergraduate" | "graduate" | "certificate";
   short_name: string | null;
   year_started: number | null;
   duration_years: number | null;
@@ -143,12 +143,14 @@ export interface DeptCourse {
 export async function getCoursesByDepartmentId(departmentId: string) {
   const supabase = publicSupabase();
   const { data, error } = await supabase
-    .from('courses')
-    .select('id, name, code, degree_level, metadata, short_name, year_started, duration_years, intake')
-    .eq('department_id', departmentId)
-    .eq('status', 'published')
-    .is('deleted_at', null)
-    .order('degree_level', { ascending: true });
+    .from("courses")
+    .select(
+      "id, name, code, degree_level, metadata, short_name, year_started, duration_years, intake",
+    )
+    .eq("department_id", departmentId)
+    .eq("status", "published")
+    .is("deleted_at", null)
+    .order("degree_level", { ascending: true });
 
   if (error) throw error;
   return (data ?? []) as DeptCourse[];
@@ -160,11 +162,13 @@ export async function getCoursesByDepartmentId(departmentId: string) {
 export async function getCourseById(id: string) {
   const supabase = publicSupabase();
   const { data, error } = await supabase
-    .from('courses')
-    .select('id, name, code, degree_level, metadata, department_id, short_name, year_started, duration_years, intake')
-    .eq('id', id)
-    .eq('status', 'published')
-    .is('deleted_at', null)
+    .from("courses")
+    .select(
+      "id, name, code, degree_level, metadata, department_id, short_name, year_started, duration_years, intake",
+    )
+    .eq("id", id)
+    .eq("status", "published")
+    .is("deleted_at", null)
     .maybeSingle();
 
   if (error) throw error;
@@ -177,11 +181,13 @@ export async function getCourseById(id: string) {
 export async function getCourseWithDept(id: string) {
   const supabase = publicSupabase();
   const { data, error } = await supabase
-    .from('courses')
-    .select('id, name, code, degree_level, metadata, department_id, short_name, year_started, duration_years, intake, departments(id, name, code)')
-    .eq('id', id)
-    .eq('status', 'published')
-    .is('deleted_at', null)
+    .from("courses")
+    .select(
+      "id, name, code, degree_level, metadata, department_id, short_name, year_started, duration_years, intake, departments(id, name, code)",
+    )
+    .eq("id", id)
+    .eq("status", "published")
+    .is("deleted_at", null)
     .maybeSingle();
 
   if (error) throw error;
@@ -192,8 +198,8 @@ export async function getCourseWithDept(id: string) {
     id: data.id,
     name: data.name,
     code: data.code,
-    degree_level: data.degree_level as DeptCourse['degree_level'],
-    metadata: data.metadata as DeptCourse['metadata'],
+    degree_level: data.degree_level as DeptCourse["degree_level"],
+    metadata: data.metadata as DeptCourse["metadata"],
     short_name: data.short_name,
     year_started: data.year_started,
     duration_years: data.duration_years,

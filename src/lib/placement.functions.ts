@@ -139,8 +139,7 @@ export const DEFAULT_SECTION_CONFIG: SectionConfig = {
 
 export const EMPTY_PLACEMENT_DATA: FullPlacementData = {
   heroTitle: "Training & Placement Cell",
-  heroSubtitle:
-    "Career training, industry mentorship and campus recruitment for SVIT graduates",
+  heroSubtitle: "Career training, industry mentorship and campus recruitment for SVIT graduates",
   highestPackage: "—",
   averagePackage: "—",
   aboutText: "",
@@ -186,72 +185,72 @@ export async function getPlacementContent(opts?: {
 }): Promise<FullPlacementData> {
   const sb = serverClient();
 
-    const [cellRes, studentsRes, recruitersRes] = await Promise.all([
-      sb
-        .from("placement_cells")
-        .select(
-          "about_text, hero_title, hero_subtitle, officer_name, officer_designation, officer_phone, officer_email, officer_photo_url, metadata",
-        )
-        .eq("college_code", OVERVIEW_CODE)
-        .maybeSingle(),
-      sb
-        .from("placed_students")
-        .select("id, student_name, company_name, batch_year, photo_url, status, colleges(slug)")
-        .in("status", opts?.includeDrafts ? ["published", "draft"] : ["published"])
-        .is("deleted_at", null)
-        .order("batch_year", { ascending: false })
-        .order("student_name", { ascending: true }),
-      sb
-        .from("recruiters")
-        .select("id, company_name, logo_url, sort_order")
-        .eq("status", "published")
-        .is("deleted_at", null)
-        .order("sort_order", { ascending: true }),
-    ]);
+  const [cellRes, studentsRes, recruitersRes] = await Promise.all([
+    sb
+      .from("placement_cells")
+      .select(
+        "about_text, hero_title, hero_subtitle, officer_name, officer_designation, officer_phone, officer_email, officer_photo_url, metadata",
+      )
+      .eq("college_code", OVERVIEW_CODE)
+      .maybeSingle(),
+    sb
+      .from("placed_students")
+      .select("id, student_name, company_name, batch_year, photo_url, status, colleges(slug)")
+      .in("status", opts?.includeDrafts ? ["published", "draft"] : ["published"])
+      .is("deleted_at", null)
+      .order("batch_year", { ascending: false })
+      .order("student_name", { ascending: true }),
+    sb
+      .from("recruiters")
+      .select("id, company_name, logo_url, sort_order")
+      .eq("status", "published")
+      .is("deleted_at", null)
+      .order("sort_order", { ascending: true }),
+  ]);
 
-    if (cellRes.error) throw new Error(cellRes.error.message);
-    if (studentsRes.error) throw new Error(studentsRes.error.message);
-    if (recruitersRes.error) throw new Error(recruitersRes.error.message);
+  if (cellRes.error) throw new Error(cellRes.error.message);
+  if (studentsRes.error) throw new Error(studentsRes.error.message);
+  if (recruitersRes.error) throw new Error(recruitersRes.error.message);
 
-    const cell = cellRes.data as Record<string, any> | null;
-    const meta = readMeta(cell?.metadata);
+  const cell = cellRes.data as Record<string, any> | null;
+  const meta = readMeta(cell?.metadata);
 
-    return {
-      heroTitle: cell?.hero_title || EMPTY_PLACEMENT_DATA.heroTitle,
-      heroSubtitle: cell?.hero_subtitle || EMPTY_PLACEMENT_DATA.heroSubtitle,
-      highestPackage: meta.highestPackage || EMPTY_PLACEMENT_DATA.highestPackage,
-      averagePackage: meta.averagePackage || EMPTY_PLACEMENT_DATA.averagePackage,
-      aboutText: cell?.about_text || "",
-      sectionConfig: {
-        sections: { ...DEFAULT_SECTION_CONFIG.sections, ...meta.sectionConfig?.sections },
-        order: meta.sectionConfig?.order || DEFAULT_SECTION_CONFIG.order,
-        highlights: meta.sectionConfig?.highlights || DEFAULT_HIGHLIGHTS,
-      },
-      officer: {
-        name: cell?.officer_name || "",
-        designation: cell?.officer_designation || "",
-        phone: cell?.officer_phone || "",
-        email: cell?.officer_email || "",
-        photo: cell?.officer_photo_url || null,
-      },
-      placedStudents: (studentsRes.data ?? []).map((s: any) => ({
-        id: s.id,
-        studentName: s.student_name,
-        companyName: s.company_name,
-        batchYear: s.batch_year ?? "",
-        photo: s.photo_url ?? null,
-        collegeId: s.colleges?.slug ?? "",
-        status: s.status === "draft" ? "draft" : "published",
-      })),
-      recruiters: (recruitersRes.data ?? []).map((r: any) => ({
-        id: r.id,
-        companyName: r.company_name,
-        company_name: r.company_name,
-        logo: r.logo_url ?? null,
-        sortOrder: r.sort_order ?? 0,
-      })),
-      graphicalData: meta.graphicalData ?? [],
-    };
+  return {
+    heroTitle: cell?.hero_title || EMPTY_PLACEMENT_DATA.heroTitle,
+    heroSubtitle: cell?.hero_subtitle || EMPTY_PLACEMENT_DATA.heroSubtitle,
+    highestPackage: meta.highestPackage || EMPTY_PLACEMENT_DATA.highestPackage,
+    averagePackage: meta.averagePackage || EMPTY_PLACEMENT_DATA.averagePackage,
+    aboutText: cell?.about_text || "",
+    sectionConfig: {
+      sections: { ...DEFAULT_SECTION_CONFIG.sections, ...meta.sectionConfig?.sections },
+      order: meta.sectionConfig?.order || DEFAULT_SECTION_CONFIG.order,
+      highlights: meta.sectionConfig?.highlights || DEFAULT_HIGHLIGHTS,
+    },
+    officer: {
+      name: cell?.officer_name || "",
+      designation: cell?.officer_designation || "",
+      phone: cell?.officer_phone || "",
+      email: cell?.officer_email || "",
+      photo: cell?.officer_photo_url || null,
+    },
+    placedStudents: (studentsRes.data ?? []).map((s: any) => ({
+      id: s.id,
+      studentName: s.student_name,
+      companyName: s.company_name,
+      batchYear: s.batch_year ?? "",
+      photo: s.photo_url ?? null,
+      collegeId: s.colleges?.slug ?? "",
+      status: s.status === "draft" ? "draft" : "published",
+    })),
+    recruiters: (recruitersRes.data ?? []).map((r: any) => ({
+      id: r.id,
+      companyName: r.company_name,
+      company_name: r.company_name,
+      logo: r.logo_url ?? null,
+      sortOrder: r.sort_order ?? 0,
+    })),
+    graphicalData: meta.graphicalData ?? [],
+  };
 }
 
 /** Recruiter list for pages outside the placement hub (e.g. course pages). */

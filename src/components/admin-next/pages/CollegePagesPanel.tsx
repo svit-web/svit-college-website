@@ -1,12 +1,16 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, ExternalLink, Loader2, Plus, Save, Trash2, X } from 'lucide-react';
-import { toast } from 'sonner';
-import { createClient } from '@/app/lib/supabase/client';
-import { MediaUploader } from '@/components/admin-next/MediaUploader';
-import { HOMEPAGE_ROTATE_MS } from '@/lib/theme';
-import { COLLEGE_CONTENT_KEY, collegeContentDefault, showsCollegeContent } from '@/lib/college-content-setting';
+import { useEffect, useState } from "react";
+import { ArrowDown, ArrowUp, ExternalLink, Loader2, Plus, Save, Trash2, X } from "lucide-react";
+import { toast } from "sonner";
+import { createClient } from "@/app/lib/supabase/client";
+import { MediaUploader } from "@/components/admin-next/MediaUploader";
+import { HOMEPAGE_ROTATE_MS } from "@/lib/theme";
+import {
+  COLLEGE_CONTENT_KEY,
+  collegeContentDefault,
+  showsCollegeContent,
+} from "@/lib/college-content-setting";
 
 // Per-college landing page content that isn't a homepage item: the hero
 // slideshow photos and the Vision & Mission section. Stored on the college
@@ -31,10 +35,11 @@ interface Draft {
 }
 
 function toDraft(meta: Record<string, unknown> | null, departmentCount: number): Draft {
-  const strings = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+  const strings = (v: unknown) =>
+    Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
   return {
     heroPhotos: strings(meta?.hero_photos),
-    vision: typeof meta?.vision === 'string' ? meta.vision : '',
+    vision: typeof meta?.vision === "string" ? meta.vision : "",
     missionPoints: strings(meta?.mission_points),
     showOnDepartments: showsCollegeContent(meta, departmentCount),
   };
@@ -59,11 +64,15 @@ export function CollegePagesPanel() {
     const supabase = createClient();
     Promise.all([
       supabase
-        .from('colleges')
-        .select('id, name, code, slug, metadata')
-        .is('deleted_at', null)
-        .order('sort_order', { ascending: true }),
-      supabase.from('departments').select('college_id').eq('status', 'published').is('deleted_at', null),
+        .from("colleges")
+        .select("id, name, code, slug, metadata")
+        .is("deleted_at", null)
+        .order("sort_order", { ascending: true }),
+      supabase
+        .from("departments")
+        .select("college_id")
+        .eq("status", "published")
+        .is("deleted_at", null),
     ]).then(([{ data, error }, { data: departments, error: departmentsError }]) => {
       if (error || departmentsError) toast.error((error ?? departmentsError)!.message);
       const counts: Record<string, number> = {};
@@ -92,9 +101,9 @@ export function CollegePagesPanel() {
       const supabase = createClient();
       // Re-read so keys other screens own (e.g. principal details) are kept.
       const { data: current, error: readError } = await supabase
-        .from('colleges')
-        .select('metadata')
-        .eq('id', selected.id)
+        .from("colleges")
+        .select("metadata")
+        .eq("id", selected.id)
         .single();
       if (readError) throw readError;
       const departmentCount = departmentCounts[selected.id] ?? 0;
@@ -111,18 +120,21 @@ export function CollegePagesPanel() {
         metadata[COLLEGE_CONTENT_KEY] = draft.showOnDepartments;
       }
       const { data, error } = await supabase
-        .from('colleges')
+        .from("colleges")
         .update({ metadata, updated_at: new Date().toISOString() } as never)
-        .eq('id', selected.id)
-        .select('id');
+        .eq("id", selected.id)
+        .select("id");
       if (error) throw error;
       // RLS turns a denied UPDATE into "0 rows", not an error.
-      if (!data || data.length === 0) throw new Error('Not saved: you do not have permission to edit this college');
-      setColleges((prev) => (prev ?? []).map((c) => (c.id === selected.id ? { ...c, metadata } : c)));
+      if (!data || data.length === 0)
+        throw new Error("Not saved: you do not have permission to edit this college");
+      setColleges((prev) =>
+        (prev ?? []).map((c) => (c.id === selected.id ? { ...c, metadata } : c)),
+      );
       setDraft(toDraft(metadata, departmentCount));
       toast.success(`${selected.code} page saved — live on the site now.`);
     } catch (e) {
-      toast.error((e as { message?: string })?.message || 'Save failed');
+      toast.error((e as { message?: string })?.message || "Save failed");
     } finally {
       setSaving(false);
     }
@@ -136,22 +148,30 @@ export function CollegePagesPanel() {
     );
   }
   if (!selected || !draft) {
-    return <div className="rounded-xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">No colleges found.</div>;
+    return (
+      <div className="rounded-xl border border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
+        No colleges found.
+      </div>
+    );
   }
 
-  const setPoints = (fn: (p: string[]) => string[]) => setDraft((d) => (d ? { ...d, missionPoints: fn(d.missionPoints) } : d));
-  const setPhotos = (fn: (p: string[]) => string[]) => setDraft((d) => (d ? { ...d, heroPhotos: fn(d.heroPhotos) } : d));
+  const setPoints = (fn: (p: string[]) => string[]) =>
+    setDraft((d) => (d ? { ...d, missionPoints: fn(d.missionPoints) } : d));
+  const setPhotos = (fn: (p: string[]) => string[]) =>
+    setDraft((d) => (d ? { ...d, heroPhotos: fn(d.heroPhotos) } : d));
 
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-4">
-        <span className="mr-1 text-xs font-bold uppercase tracking-wider text-slate-700">College:</span>
+        <span className="mr-1 text-xs font-bold uppercase tracking-wider text-slate-700">
+          College:
+        </span>
         {colleges.map((c) => (
           <button
             key={c.id}
             onClick={() => select(c)}
             title={c.name}
-            className={`rounded px-3 py-1.5 text-xs font-semibold transition ${c.id === selected.id ? 'bg-navy text-white' : 'bg-slate-100 text-slate-800 hover:bg-slate-200'}`}
+            className={`rounded px-3 py-1.5 text-xs font-semibold transition ${c.id === selected.id ? "bg-navy text-white" : "bg-slate-100 text-slate-800 hover:bg-slate-200"}`}
           >
             {c.code}
           </button>
@@ -169,7 +189,12 @@ export function CollegePagesPanel() {
           disabled={saving}
           className="flex items-center gap-2 rounded bg-crimson px-4 py-1.5 text-xs font-semibold text-white hover:bg-crimson/90 disabled:opacity-60"
         >
-          {saving ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Save className="h-3.5 w-3.5" />} Save {selected.code}
+          {saving ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Save className="h-3.5 w-3.5" />
+          )}{" "}
+          Save {selected.code}
         </button>
       </div>
 
@@ -181,11 +206,14 @@ export function CollegePagesPanel() {
           className="mt-1 h-4 w-4 rounded border-slate-200 text-crimson focus:ring-crimson"
         />
         <span>
-          <span className="block text-base font-bold text-navy">Show college content on department pages</span>
+          <span className="block text-base font-bold text-navy">
+            Show college content on department pages
+          </span>
           <span className="mt-1 block text-xs text-slate-500">
-            This college&apos;s own achievements, events and facilities also appear on its department pages, labelled
-            College-wide. They stay college records. On by default for a college with one department; this college has{' '}
-            {departmentCounts[selected.id] ?? 0}. Click Save to apply.
+            This college&apos;s own achievements, events and facilities also appear on its
+            department pages, labelled College-wide. They stay college records. On by default for a
+            college with one department; this college has {departmentCounts[selected.id] ?? 0}.
+            Click Save to apply.
           </span>
         </span>
       </label>
@@ -193,20 +221,21 @@ export function CollegePagesPanel() {
       <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="text-base font-bold text-navy">Hero photos — {selected.name}</h2>
         <p className="mt-1 text-xs text-slate-500">
-          Shown behind the title at the top of this college&apos;s page. Several photos crossfade every{' '}
-          {HOMEPAGE_ROTATE_MS / 1000} seconds; drag to reorder. With no photos here, the page uses the image of
-          its &quot;Hero Section&quot; homepage item. Visibility, tint and blur are set in the Hero Appearance tab.
+          Shown behind the title at the top of this college&apos;s page. Several photos crossfade
+          every {HOMEPAGE_ROTATE_MS / 1000} seconds; drag to reorder. With no photos here, the page
+          uses the image of its &quot;Hero Section&quot; homepage item. Visibility, tint and blur
+          are set in the Hero Appearance tab.
         </p>
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {draft.heroPhotos.map((url, i) => (
             <div
               key={url + i}
               draggable
-              onDragStart={(e) => e.dataTransfer.setData('text/plain', String(i))}
+              onDragStart={(e) => e.dataTransfer.setData("text/plain", String(i))}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault();
-                const from = Number(e.dataTransfer.getData('text/plain'));
+                const from = Number(e.dataTransfer.getData("text/plain"));
                 setPhotos((p) => move(p, from, i));
               }}
               className="group relative cursor-grab overflow-hidden rounded-lg border border-slate-200 active:cursor-grabbing"
@@ -229,7 +258,10 @@ export function CollegePagesPanel() {
             </div>
           ))}
           <div>
-            <MediaUploader value="" onChange={(url: string) => url && setPhotos((p) => [...p, url])} />
+            <MediaUploader
+              value=""
+              onChange={(url: string) => url && setPhotos((p) => [...p, url])}
+            />
           </div>
         </div>
       </div>
@@ -237,7 +269,9 @@ export function CollegePagesPanel() {
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="space-y-2 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-base font-bold text-navy">Vision</h2>
-          <p className="text-xs text-slate-500">Leave Vision and Mission both empty to hide the section on this college&apos;s page.</p>
+          <p className="text-xs text-slate-500">
+            Leave Vision and Mission both empty to hide the section on this college&apos;s page.
+          </p>
           <textarea
             rows={8}
             value={draft.vision}
@@ -249,7 +283,9 @@ export function CollegePagesPanel() {
 
         <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-base font-bold text-navy">Mission</h2>
-          <p className="text-xs text-slate-500">Numbered points, in this order. Empty points are dropped on save.</p>
+          <p className="text-xs text-slate-500">
+            Numbered points, in this order. Empty points are dropped on save.
+          </p>
           {draft.missionPoints.map((p, i) => (
             <div key={i} className="flex gap-2">
               <span className="mt-2 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-slate-300 text-xs font-semibold text-navy">
@@ -258,17 +294,36 @@ export function CollegePagesPanel() {
               <textarea
                 rows={2}
                 value={p}
-                onChange={(e) => setPoints((pts) => pts.map((x, j) => (j === i ? e.target.value : x)))}
+                onChange={(e) =>
+                  setPoints((pts) => pts.map((x, j) => (j === i ? e.target.value : x)))
+                }
                 className="w-full flex-1 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-crimson focus:outline-none"
               />
               <div className="flex flex-col">
-                <button type="button" disabled={i === 0} onClick={() => setPoints((pts) => move(pts, i, i - 1))} aria-label="Move up" className="rounded p-1 text-slate-400 hover:text-navy disabled:opacity-30">
+                <button
+                  type="button"
+                  disabled={i === 0}
+                  onClick={() => setPoints((pts) => move(pts, i, i - 1))}
+                  aria-label="Move up"
+                  className="rounded p-1 text-slate-400 hover:text-navy disabled:opacity-30"
+                >
                   <ArrowUp className="h-4 w-4" />
                 </button>
-                <button type="button" disabled={i === draft.missionPoints.length - 1} onClick={() => setPoints((pts) => move(pts, i, i + 1))} aria-label="Move down" className="rounded p-1 text-slate-400 hover:text-navy disabled:opacity-30">
+                <button
+                  type="button"
+                  disabled={i === draft.missionPoints.length - 1}
+                  onClick={() => setPoints((pts) => move(pts, i, i + 1))}
+                  aria-label="Move down"
+                  className="rounded p-1 text-slate-400 hover:text-navy disabled:opacity-30"
+                >
                   <ArrowDown className="h-4 w-4" />
                 </button>
-                <button type="button" onClick={() => setPoints((pts) => pts.filter((_, j) => j !== i))} aria-label="Remove" className="rounded p-1 text-slate-400 hover:text-rose-600">
+                <button
+                  type="button"
+                  onClick={() => setPoints((pts) => pts.filter((_, j) => j !== i))}
+                  aria-label="Remove"
+                  className="rounded p-1 text-slate-400 hover:text-rose-600"
+                >
                   <Trash2 className="h-4 w-4" />
                 </button>
               </div>
@@ -276,7 +331,7 @@ export function CollegePagesPanel() {
           ))}
           <button
             type="button"
-            onClick={() => setPoints((pts) => [...pts, ''])}
+            onClick={() => setPoints((pts) => [...pts, ""])}
             className="flex items-center gap-2 rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50"
           >
             <Plus className="h-4 w-4" /> Add mission point

@@ -75,9 +75,7 @@ export default async function StudentGroupsIndex() {
                   {c.accent_color || "Centre"}
                 </div>
                 <h4 className="mt-1 font-display font-medium text-navy">{c.name}</h4>
-                <p className="mt-2 line-clamp-3 text-sm text-ink-soft">
-                  {c.subtitle || ""}
-                </p>
+                <p className="mt-2 line-clamp-3 text-sm text-ink-soft">{c.subtitle || ""}</p>
               </Link>
             </Reveal>
           ))}

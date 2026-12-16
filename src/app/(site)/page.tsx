@@ -192,9 +192,7 @@ function StatsStrip({
               <div className="font-display tabular-nums text-3xl font-medium text-navy md:text-4xl lg:text-3xl 2xl:text-4xl">
                 {s.title}
               </div>
-              <div className="mt-2 text-xs font-medium text-ink-mute">
-                {s.subtitle ?? ""}
-              </div>
+              <div className="mt-2 text-xs font-medium text-ink-mute">{s.subtitle ?? ""}</div>
             </div>
           ))}
         </div>
@@ -438,7 +436,9 @@ function WhySection({ items }: { items: HomepageItem[] }) {
                 <div className="h-full p-6 md:p-8">
                   <Icon className="h-6 w-6 text-navy" strokeWidth={1.5} />
                   <h3 className="mt-5 font-display text-xl font-medium text-navy">{w.title}</h3>
-                  <p className="mt-2 text-justify text-sm leading-relaxed text-ink-soft">{w.desc}</p>
+                  <p className="mt-2 text-justify text-sm leading-relaxed text-ink-soft">
+                    {w.desc}
+                  </p>
                 </div>
               </Reveal>
             );
@@ -463,9 +463,7 @@ function TrustBand({ items }: { items: HomepageItem[] }) {
         {uniqueBadges.map((b) => (
           <div key={b.id} className="flex items-center justify-center gap-2 text-center text-navy">
             <BadgeCheck className="h-5 w-5 shrink-0 text-gold" />
-            <span className="text-xs font-medium md:text-sm">
-              {b.title}
-            </span>
+            <span className="text-xs font-medium md:text-sm">{b.title}</span>
           </div>
         ))}
       </div>
@@ -494,9 +492,7 @@ function RecruitersSection({ recruiters }: { recruiters: RecruiterRow[] }) {
   return (
     <section className="container-page pb-20">
       <Reveal>
-        <div className="text-center text-sm font-medium text-muted-foreground">
-          Our Recruiters
-        </div>
+        <div className="text-center text-sm font-medium text-muted-foreground">Our Recruiters</div>
         <RecruitersMarquee recruiters={recruiters} />
       </Reveal>
     </section>

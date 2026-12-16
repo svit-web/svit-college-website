@@ -162,8 +162,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       "achievements",
     ),
     rows(
-      published(sb.from("events").select("department_id"))
-        .not("department_id", "is", null),
+      published(sb.from("events").select("department_id")).not("department_id", "is", null),
       "department activities",
     ),
     rows(

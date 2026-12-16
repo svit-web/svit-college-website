@@ -1,4 +1,4 @@
-import { NavigationHold } from '@/components/site-next/NavigationSpinner';
+import { NavigationHold } from "@/components/site-next/NavigationSpinner";
 
 export default function Loading() {
   return (

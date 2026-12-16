@@ -113,7 +113,9 @@ export default async function AdminDashboardHome() {
   }
 
   const sectionCodes = admin.sections.map((s) => s.code);
-  const visiblePrimaryCards = PRIMARY_CARDS.filter((c) => isRouteAllowedForUser(c.link, level, sectionCodes));
+  const visiblePrimaryCards = PRIMARY_CARDS.filter((c) =>
+    isRouteAllowedForUser(c.link, level, sectionCodes),
+  );
   const visibleSecondaryCards = SECONDARY_CARDS.filter((c) =>
     isRouteAllowedForUser(c.link, level, sectionCodes),
   );

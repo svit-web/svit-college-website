@@ -1,7 +1,7 @@
 // Types + pure helpers, shared by both halves of the hero-appearance seam:
 // the public read in theme.functions.ts and the RLS-gated admin write in
 // theme-next.ts.
-import type { CSSProperties } from 'react';
+import type { CSSProperties } from "react";
 
 export const HOMEPAGE_ROTATE_MS = 5000;
 
@@ -47,7 +47,7 @@ export function heroOverlayStyles(
   const bottom = a.heroOverlayOpacity;
   const top = Math.round(bottom * (30 / 55));
   const mid = Math.round(bottom * (40 / 55));
-  const color = a.heroOverlayColor || 'var(--paper)';
+  const color = a.heroOverlayColor || "var(--paper)";
 
   return {
     imageStyle: { opacity: a.heroImageOpacity / 100 },
@@ -79,8 +79,8 @@ export function heroFadeStyles(a: HeroAppearance): {
     backdropFilter: `blur(${a.homepageBlurPx}px)`,
     WebkitBackdropFilter: `blur(${a.homepageBlurPx}px)`,
   };
-  const sideMask = 'linear-gradient(to right, black 0%, black 32%, transparent 50%)';
-  const topMask = 'linear-gradient(to bottom, black 0%, transparent 100%)';
+  const sideMask = "linear-gradient(to right, black 0%, black 32%, transparent 50%)";
+  const topMask = "linear-gradient(to bottom, black 0%, transparent 100%)";
   return {
     sideBlur: { ...blur, WebkitMaskImage: sideMask, maskImage: sideMask },
     sideGradient: {
@@ -100,5 +100,5 @@ export function heroFadeStyles(a: HeroAppearance): {
  * hero's title/subtitle/breadcrumbs. Defaults to navy for the beige theme.
  */
 export function heroTextVars(a: HeroAppearance): CSSProperties {
-  return { ['--hero-text' as never]: a.heroTextColor || 'var(--navy)' };
+  return { ["--hero-text" as never]: a.heroTextColor || "var(--navy)" };
 }

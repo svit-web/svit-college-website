@@ -28,8 +28,8 @@ const DEGREE_LABEL: Record<string, string> = {
 // Display order for the intake page only — independent of colleges.sort_order.
 const COLLEGE_DISPLAY_ORDER: Record<string, number> = {
   "svit-degree": 1,
-  "svica": 2,
-  "svion": 3,
+  svica: 2,
+  svion: 3,
   "svit-coa": 4,
 };
 
@@ -44,7 +44,7 @@ function groupByCollege(courses: CourseWithCollegeInfo[]) {
   return Array.from(map.values()).sort(
     (a, b) =>
       (COLLEGE_DISPLAY_ORDER[a.slug] ?? Number.MAX_SAFE_INTEGER) -
-      (COLLEGE_DISPLAY_ORDER[b.slug] ?? Number.MAX_SAFE_INTEGER)
+      (COLLEGE_DISPLAY_ORDER[b.slug] ?? Number.MAX_SAFE_INTEGER),
   );
 }
 
@@ -70,9 +70,7 @@ export default async function IntakeFeesPage() {
 
       <section className="container-page py-16 space-y-14">
         {groups.length === 0 && (
-          <p className="text-center text-ink-soft py-20">
-            Fee information will be published soon.
-          </p>
+          <p className="text-center text-ink-soft py-20">Fee information will be published soon.</p>
         )}
         {groups.map((college) => (
           <div key={college.slug}>
@@ -110,10 +108,7 @@ export default async function IntakeFeesPage() {
                 </tbody>
                 <tfoot className="bg-paper-deep">
                   <tr className="border-t border-line">
-                    <td
-                      colSpan={3}
-                      className="p-4 text-xs font-medium text-ink-soft"
-                    >
+                    <td colSpan={3} className="p-4 text-xs font-medium text-ink-soft">
                       Total Seats
                     </td>
                     <td className="p-4 text-center font-medium text-navy">

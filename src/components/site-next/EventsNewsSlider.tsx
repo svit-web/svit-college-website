@@ -35,7 +35,9 @@ function Card({ slide }: { slide: EventSlide }) {
         )}
       </div>
       <div className="mt-4">
-        <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-crimson">{slide.tag}</div>
+        <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-crimson">
+          {slide.tag}
+        </div>
         <h3 className="mt-1.5 line-clamp-2 font-display text-lg font-medium leading-snug text-navy">
           {slide.title}
         </h3>

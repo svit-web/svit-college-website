@@ -47,7 +47,9 @@ export async function generateMetadata({
   return {
     title: `${result.facility.name} - Facilities - SVIT Vasad`,
     description: metaDescription(result.facility.description),
-    alternates: { canonical: `/campus-life/facilities/${result.facility.category}/${result.facility.slug}` },
+    alternates: {
+      canonical: `/campus-life/facilities/${result.facility.category}/${result.facility.slug}`,
+    },
   };
 }
 

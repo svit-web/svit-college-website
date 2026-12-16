@@ -3,13 +3,7 @@ import type { AdminRole } from "@/app/lib/auth/admin";
 import { FULL_ACCESS_ROLE_CODES } from "@/lib/admin-sections";
 
 export type ScopeLevel =
-  | "global"
-  | "trust"
-  | "institute"
-  | "college"
-  | "department"
-  | "section"
-  | "none";
+  "global" | "trust" | "institute" | "college" | "department" | "section" | "none";
 
 export interface UserScope {
   level: ScopeLevel;
@@ -66,8 +60,19 @@ export function useUserScope(roles: AdminRole[] | undefined | null): UserScope {
     // Every distinct id of a given column across all grants that share the
     // broadest-tier rank — ranks are 1:1 with scope_type, so this is the
     // same as "every grant at that scope_type".
-    const idsAtRank = (list: AdminRole[], rank: number, key: "trust_id" | "institute_id" | "college_id" | "department_id") =>
-      Array.from(new Set(list.filter((r) => rankOf(r) === rank).map((r) => r[key]).filter((v): v is string => !!v)));
+    const idsAtRank = (
+      list: AdminRole[],
+      rank: number,
+      key: "trust_id" | "institute_id" | "college_id" | "department_id",
+    ) =>
+      Array.from(
+        new Set(
+          list
+            .filter((r) => rankOf(r) === rank)
+            .map((r) => r[key])
+            .filter((v): v is string => !!v),
+        ),
+      );
 
     const fullAccessRoles = roles.filter((r) =>
       (FULL_ACCESS_ROLE_CODES as readonly string[]).includes(r.code),

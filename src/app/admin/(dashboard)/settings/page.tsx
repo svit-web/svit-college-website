@@ -9,7 +9,13 @@ export default async function SettingsPage() {
   const admin = await requireAdmin();
   const level = getScopeLevel(admin);
 
-  if (!isRouteAllowedForUser("/admin/settings", level, admin.sections.map((s) => s.code))) {
+  if (
+    !isRouteAllowedForUser(
+      "/admin/settings",
+      level,
+      admin.sections.map((s) => s.code),
+    )
+  ) {
     redirect("/admin");
   }
 

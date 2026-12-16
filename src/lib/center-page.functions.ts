@@ -103,7 +103,9 @@ async function getCenterMous(centerId: string) {
 async function getCenterEvents(centerId: string): Promise<EntryCardData[]> {
   const result = await publicSupabase()
     .from("events")
-    .select("id, slug, title, description, start_date, end_date, has_detail_page, album_id, sort_order")
+    .select(
+      "id, slug, title, description, start_date, end_date, has_detail_page, album_id, sort_order",
+    )
     .eq("center_id", centerId)
     .eq("status", "published")
     .is("deleted_at", null);

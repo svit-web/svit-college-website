@@ -1,13 +1,13 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { toast } from 'sonner';
-import { X, Eye, EyeOff, Loader2 } from 'lucide-react';
-import { createClient } from '@/app/lib/supabase/client';
+import { useState } from "react";
+import { toast } from "sonner";
+import { X, Eye, EyeOff, Loader2 } from "lucide-react";
+import { createClient } from "@/app/lib/supabase/client";
 
 export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [showPasswords, setShowPasswords] = useState(false);
   const [saving, setSaving] = useState(false);
 
@@ -15,11 +15,11 @@ export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
     e.preventDefault();
 
     if (newPassword.length < 8) {
-      toast.error('New password must be at least 8 characters.');
+      toast.error("New password must be at least 8 characters.");
       return;
     }
     if (newPassword !== confirmPassword) {
-      toast.error('New password and confirmation do not match.');
+      toast.error("New password and confirmation do not match.");
       return;
     }
 
@@ -29,10 +29,10 @@ export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
       const { error: updateErr } = await supabase.auth.updateUser({ password: newPassword });
       if (updateErr) throw new Error(updateErr.message);
 
-      toast.success('Password changed.');
+      toast.success("Password changed.");
       onClose();
     } catch (err: any) {
-      toast.error(err.message || 'Failed to change password.');
+      toast.error(err.message || "Failed to change password.");
     } finally {
       setSaving(false);
     }
@@ -48,10 +48,12 @@ export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-900 uppercase tracking-wider">New Password</label>
+            <label className="text-xs font-semibold text-slate-900 uppercase tracking-wider">
+              New Password
+            </label>
             <div className="relative">
               <input
-                type={showPasswords ? 'text' : 'password'}
+                type={showPasswords ? "text" : "password"}
                 required
                 minLength={8}
                 value={newPassword}
@@ -71,9 +73,11 @@ export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-900 uppercase tracking-wider">Confirm New Password</label>
+            <label className="text-xs font-semibold text-slate-900 uppercase tracking-wider">
+              Confirm New Password
+            </label>
             <input
-              type={showPasswords ? 'text' : 'password'}
+              type={showPasswords ? "text" : "password"}
               required
               minLength={8}
               value={confirmPassword}

@@ -107,9 +107,7 @@ export function CenterPageSections({ data }: { data: CenterPageData }) {
                 <div key={f.label} className="flex items-start gap-3 bg-surface p-5">
                   <f.icon className="mt-0.5 h-4 w-4 shrink-0 text-crimson" />
                   <div>
-                    <dt className="text-xs font-medium text-ink-soft">
-                      {f.label}
-                    </dt>
+                    <dt className="text-xs font-medium text-ink-soft">{f.label}</dt>
                     <dd className="mt-1 text-sm font-medium text-navy">{f.value}</dd>
                   </div>
                 </div>
@@ -266,9 +264,7 @@ export function CenterPageSections({ data }: { data: CenterPageData }) {
             {teamGroups.map((g) => (
               <div key={g.key}>
                 {teamGroups.length > 1 && (
-                  <h3 className="mb-3 text-xs font-medium text-ink-soft">
-                    {g.title}
-                  </h3>
+                  <h3 className="mb-3 text-xs font-medium text-ink-soft">{g.title}</h3>
                 )}
                 {/* minmax(0,1fr): truncated emails must not widen the track past the screen. */}
                 <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">

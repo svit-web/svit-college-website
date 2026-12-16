@@ -7,7 +7,12 @@ import type { HomepageItem } from "@/lib/homepage";
 import type { MiscSettings } from "@/lib/site-settings.functions";
 import { HeroPhotoLayer } from "@/components/site-next/HeroPhotoLayer";
 import { pillOutline, pillPrimary } from "@/components/site-next/site-styles";
-import { HOMEPAGE_ROTATE_MS, heroFadeStyles, heroTextVars, type HeroAppearance } from "@/lib/theme.functions";
+import {
+  HOMEPAGE_ROTATE_MS,
+  heroFadeStyles,
+  heroTextVars,
+  type HeroAppearance,
+} from "@/lib/theme.functions";
 
 const DEFAULT_IMAGE_URL =
   "https://db.svitvasad.ac.in/storage/v1/object/public/media/images/1785967226472-1d6hzb.webp";
@@ -28,14 +33,22 @@ interface HeroNewProps {
  * HeroPhotoLayer; the whole-photo Background Blur does not (overlayBlur off) —
  * the fade carries its own masked blur (Homepage Blur).
  */
-export function HeroNew({ items, misc, appearance, placementPct, placementIsActual }: HeroNewProps) {
+export function HeroNew({
+  items,
+  misc,
+  appearance,
+  placementPct,
+  placementIsActual,
+}: HeroNewProps) {
   const hero = items.find((item) => item.item_type === "hero");
 
-  const eyebrow = hero?.eyebrow ||
+  const eyebrow =
+    hero?.eyebrow ||
     (misc?.year_established ? `Est. ${misc.year_established} · Vasad, Gujarat` : "Vasad, Gujarat");
   const title = hero?.title || "Sardar Vallabhbhai Institute of";
   const titleAccent = hero?.title_accent || "Technology";
-  const subtitle = hero?.subtitle ||
+  const subtitle =
+    hero?.subtitle ||
     `An AICTE-approved institute on the banks of the Mahi River, training engineers, technologists, architects and nurses since ${misc?.year_established ?? 1997}`;
   const primaryLabel = hero?.link_label ?? "Enquire Now";
   const primaryHref = hero?.link_href ?? "/admissions";
@@ -47,8 +60,13 @@ export function HeroNew({ items, misc, appearance, placementPct, placementIsActu
   ]
     .filter(Boolean)
     .join(" · ");
-  const imageAlt = (hero?.metadata as { image_alt?: string })?.image_alt || "The SVIT Vasad campus on the banks of the Mahi River";
-  const photos = appearance.homepagePhotos.length > 0 ? appearance.homepagePhotos : [hero?.image_url || DEFAULT_IMAGE_URL];
+  const imageAlt =
+    (hero?.metadata as { image_alt?: string })?.image_alt ||
+    "The SVIT Vasad campus on the banks of the Mahi River";
+  const photos =
+    appearance.homepagePhotos.length > 0
+      ? appearance.homepagePhotos
+      : [hero?.image_url || DEFAULT_IMAGE_URL];
   const [photoLoaded, setPhotoLoaded] = useState(false);
   const fade = heroFadeStyles(appearance);
 
@@ -85,8 +103,7 @@ export function HeroNew({ items, misc, appearance, placementPct, placementIsActu
             {eyebrow}
           </p>
           <h1 className="mt-4 text-[clamp(1.9rem,3.6vw,3.3rem)] font-medium leading-[1.02] tracking-[-0.035em] text-[var(--hero-text)]">
-            {title}{" "}
-            <span className="text-crimson">{titleAccent}</span>
+            {title} <span className="text-crimson">{titleAccent}</span>
           </h1>
         </div>
 
@@ -95,17 +112,11 @@ export function HeroNew({ items, misc, appearance, placementPct, placementIsActu
             {subtitle}
           </p>
           <div className="flex flex-wrap justify-start gap-3">
-            <Link
-              href={primaryHref}
-              className={pillPrimary}
-            >
+            <Link href={primaryHref} className={pillPrimary}>
               {primaryLabel}
               <ArrowRight className="h-[14px] w-[14px] shrink-0 transition-transform group-hover:translate-x-[3px]" />
             </Link>
-            <Link
-              href={secondaryHref}
-              className={pillOutline}
-            >
+            <Link href={secondaryHref} className={pillOutline}>
               {secondaryLabel}
               <ArrowRight className="h-[14px] w-[14px] shrink-0 transition-transform group-hover:translate-x-[3px]" />
             </Link>

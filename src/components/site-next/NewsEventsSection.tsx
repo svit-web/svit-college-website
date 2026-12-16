@@ -104,10 +104,7 @@ export function NewsEventsSection({ events, posts }: { events: EventRow[]; posts
         </p>
         <div className="mt-3 flex flex-wrap items-end justify-between gap-x-8 gap-y-6">
           <SplitHeading
-            parts={[
-              { text: "News &" },
-              { text: "Events", className: "font-display font-medium" },
-            ]}
+            parts={[{ text: "News &" }, { text: "Events", className: "font-display font-medium" }]}
             className="font-display text-[clamp(2.1rem,4.6vw,3.6rem)] font-medium leading-[1.04] tracking-[-0.035em] text-navy"
           />
           <PillLink href="/campus-life/events">All news &amp; events</PillLink>
@@ -134,9 +131,7 @@ export function NewsEventsSection({ events, posts }: { events: EventRow[]; posts
             instead of one narrow stacked list, to actually use that width. */}
         <div className={featured ? "md:pr-[clamp(1.5rem,3vw,3rem)]" : undefined}>
           {newsItems.length === 0 && (
-            <p className="py-10 text-sm text-muted-foreground">
-              No news posted yet
-            </p>
+            <p className="py-10 text-sm text-muted-foreground">No news posted yet</p>
           )}
           {featured ? (
             newsItems.map((item, i) => (

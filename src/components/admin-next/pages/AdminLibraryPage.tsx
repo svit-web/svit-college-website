@@ -1,8 +1,8 @@
-'use client';
+"use client";
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import { toast } from 'sonner';
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { toast } from "sonner";
 import {
   AlertTriangle,
   ArrowDown,
@@ -13,13 +13,13 @@ import {
   Loader2,
   Plus,
   Trash2,
-} from 'lucide-react';
-import { EntryPhotosEditor } from '@/components/admin-next/EntryPhotosEditor';
+} from "lucide-react";
+import { EntryPhotosEditor } from "@/components/admin-next/EntryPhotosEditor";
 import {
   LIBRARY_INFO_KIND_OPTIONS,
   LIBRARY_RESOURCE_CATEGORY_OPTIONS,
-} from '@/lib/admin-option-sets';
-import { LIBRARY_PATH } from '@/lib/library-paths';
+} from "@/lib/admin-option-sets";
+import { LIBRARY_PATH } from "@/lib/library-paths";
 import {
   deleteLibraryRow,
   getLibraryFacility,
@@ -34,7 +34,7 @@ import {
   type LibraryListTable,
   type LibraryResourceRow,
   type Option,
-} from '@/lib/library-admin';
+} from "@/lib/library-admin";
 
 // One admin home for /campus-life/central-library. The page's core lives on
 // the 'library' facilities row (overview, photos, highlights, book counts,
@@ -43,71 +43,71 @@ import {
 const HTTP_URL_REGEX = /^https?:\/\//i;
 
 const input =
-  'w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-crimson focus:outline-none';
-const label = 'text-xs font-semibold text-slate-600 uppercase';
+  "w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-crimson focus:outline-none";
+const label = "text-xs font-semibold text-slate-600 uppercase";
 const primaryBtn =
-  'flex items-center gap-2 rounded-lg bg-crimson px-4 py-2 text-sm font-semibold text-white hover:bg-crimson/90 transition disabled:opacity-60';
+  "flex items-center gap-2 rounded-lg bg-crimson px-4 py-2 text-sm font-semibold text-white hover:bg-crimson/90 transition disabled:opacity-60";
 const secondaryBtn =
-  'rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 transition';
-const card = 'rounded-xl border border-slate-200 bg-white p-6 shadow-sm';
+  "rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium text-slate-600 hover:bg-slate-50 transition";
+const card = "rounded-xl border border-slate-200 bg-white p-6 shadow-sm";
 
 type TabKey =
-  | 'overview'
-  | 'highlights'
-  | 'collection'
-  | 'staff'
-  | 'resources'
-  | 'stat'
-  | 'timing'
-  | 'service'
-  | 'rule'
-  | 'contact'
-  | 'downloads';
+  | "overview"
+  | "highlights"
+  | "collection"
+  | "staff"
+  | "resources"
+  | "stat"
+  | "timing"
+  | "service"
+  | "rule"
+  | "contact"
+  | "downloads";
 
 const TABS: { key: TabKey; label: string }[] = [
-  { key: 'overview', label: 'Overview & Photos' },
-  { key: 'highlights', label: 'Highlights' },
-  { key: 'collection', label: 'Books per college' },
-  { key: 'stat', label: 'Key figures' },
-  { key: 'timing', label: 'Timings' },
-  { key: 'resources', label: 'E-resources' },
-  { key: 'service', label: 'Services' },
-  { key: 'rule', label: 'Rules' },
-  { key: 'staff', label: 'Staff' },
-  { key: 'contact', label: 'Contacts' },
-  { key: 'downloads', label: 'Downloads' },
+  { key: "overview", label: "Overview & Photos" },
+  { key: "highlights", label: "Highlights" },
+  { key: "collection", label: "Books per college" },
+  { key: "stat", label: "Key figures" },
+  { key: "timing", label: "Timings" },
+  { key: "resources", label: "E-resources" },
+  { key: "service", label: "Services" },
+  { key: "rule", label: "Rules" },
+  { key: "staff", label: "Staff" },
+  { key: "contact", label: "Contacts" },
+  { key: "downloads", label: "Downloads" },
 ];
 
 const INFO_COPY: Record<string, { hint: string; valueLabel: string; titleLabel: string }> = {
   stat: {
     hint: 'Figures shown in the strip at the top of the page, e.g. "30,000+" Titles. The total book count from "Books per college" is added automatically.',
-    valueLabel: 'Figure (e.g. 30,000+)',
-    titleLabel: 'Label (e.g. Titles)',
+    valueLabel: "Figure (e.g. 30,000+)",
+    titleLabel: "Label (e.g. Titles)",
   },
   timing: {
     hint: 'Opening hours, one row per period, e.g. "Monday – Friday" → "9:00 AM – 6:00 PM".',
-    valueLabel: 'Hours',
-    titleLabel: 'Days / period',
+    valueLabel: "Hours",
+    titleLabel: "Days / period",
   },
   service: {
     hint: 'Services such as Book-bank, Reprography, Inter-library loan. The short value shows as a tag (e.g. "Free").',
-    valueLabel: 'Tag (optional)',
-    titleLabel: 'Service',
+    valueLabel: "Tag (optional)",
+    titleLabel: "Service",
   },
   rule: {
     hint: 'Numbered rules and code of conduct. The value shows next to the title (e.g. "₹2 per day" for a fine).',
-    valueLabel: 'Value (optional)',
-    titleLabel: 'Rule',
+    valueLabel: "Value (optional)",
+    titleLabel: "Rule",
   },
   contact: {
     hint: 'Contact lines, e.g. "Email" → library@svitvasad.ac.in. Emails and phone numbers become clickable.',
-    valueLabel: 'Email / phone / text',
-    titleLabel: 'Label',
+    valueLabel: "Email / phone / text",
+    titleLabel: "Label",
   },
 };
 
 export function AdminLibraryPage({ canManageStaff = true }: { canManageStaff?: boolean }) {
-  const [tab, setTab] = useState<TabKey>('overview');
+  const [tab, setTab] = useState<TabKey>("overview");
   const [facility, setFacility] = useState<LibraryFacilityRow | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -115,7 +115,7 @@ export function AdminLibraryPage({ canManageStaff = true }: { canManageStaff?: b
     try {
       setFacility(await getLibraryFacility());
     } catch (e) {
-      toast.error(errorMessage(e, 'Failed to load the Central Library'));
+      toast.error(errorMessage(e, "Failed to load the Central Library"));
     } finally {
       setLoading(false);
     }
@@ -150,8 +150,8 @@ export function AdminLibraryPage({ canManageStaff = true }: { canManageStaff?: b
         </div>
       ) : !facility ? (
         <div className="rounded-xl border border-dashed border-slate-200 bg-white p-12 text-center text-sm text-slate-500">
-          The Central Library record (facility slug <code>library</code>) could not be loaded. Either
-          your account can&apos;t read it — ask a site administrator to give you the{' '}
+          The Central Library record (facility slug <code>library</code>) could not be loaded.
+          Either your account can&apos;t read it — ask a site administrator to give you the{" "}
           <strong>Library</strong> section at Global scope — or it is missing / in Trash: restore it
           from Trash &amp; Recovery, or create a facility with slug <code>library</code> under
           Academics → Facilities.
@@ -167,10 +167,10 @@ export function AdminLibraryPage({ canManageStaff = true }: { canManageStaff?: b
                 type="button"
                 onClick={() => setTab(t.key)}
                 className={
-                  'rounded-t-lg px-3 py-2 text-sm font-semibold transition ' +
+                  "rounded-t-lg px-3 py-2 text-sm font-semibold transition " +
                   (tab === t.key
-                    ? 'border border-b-white border-slate-200 bg-white text-crimson -mb-px'
-                    : 'text-slate-500 hover:text-navy')
+                    ? "border border-b-white border-slate-200 bg-white text-crimson -mb-px"
+                    : "text-slate-500 hover:text-navy")
                 }
               >
                 {t.label}
@@ -178,19 +178,23 @@ export function AdminLibraryPage({ canManageStaff = true }: { canManageStaff?: b
             ))}
           </div>
 
-          {tab === 'overview' && <OverviewTab facility={facility} onSaved={reloadFacility} />}
-          {tab === 'highlights' && <HighlightsTab facility={facility} onSaved={reloadFacility} />}
-          {tab === 'collection' && <CollectionTab facility={facility} onSaved={reloadFacility} />}
-          {tab === 'staff' && (
-            <StaffTab facility={facility} onSaved={reloadFacility} canManageStaff={canManageStaff} />
+          {tab === "overview" && <OverviewTab facility={facility} onSaved={reloadFacility} />}
+          {tab === "highlights" && <HighlightsTab facility={facility} onSaved={reloadFacility} />}
+          {tab === "collection" && <CollectionTab facility={facility} onSaved={reloadFacility} />}
+          {tab === "staff" && (
+            <StaffTab
+              facility={facility}
+              onSaved={reloadFacility}
+              canManageStaff={canManageStaff}
+            />
           )}
-          {tab === 'resources' && <ResourcesTab />}
-          {(tab === 'stat' ||
-            tab === 'timing' ||
-            tab === 'service' ||
-            tab === 'rule' ||
-            tab === 'contact') && <InfoTab key={tab} kind={tab} />}
-          {tab === 'downloads' && <DownloadsTab />}
+          {tab === "resources" && <ResourcesTab />}
+          {(tab === "stat" ||
+            tab === "timing" ||
+            tab === "service" ||
+            tab === "rule" ||
+            tab === "contact") && <InfoTab key={tab} kind={tab} />}
+          {tab === "downloads" && <DownloadsTab />}
         </>
       )}
     </div>
@@ -210,20 +214,20 @@ function HealthBanner({
 }) {
   const [fixing, setFixing] = useState(false);
   const problems: string[] = [];
-  if (facility.status !== 'published')
+  if (facility.status !== "published")
     problems.push(`its status is "${facility.status}", not Published`);
   if (facility.department_id)
-    problems.push('it is linked to a department, so the site treats it as a department lab');
+    problems.push("it is linked to a department, so the site treats it as a department lab");
   if (problems.length === 0) return null;
 
   async function fix() {
     setFixing(true);
     try {
-      await updateLibraryFacility(facility.id, { status: 'published', department_id: null });
-      toast.success('Central Library is live again');
+      await updateLibraryFacility(facility.id, { status: "published", department_id: null });
+      toast.success("Central Library is live again");
       onFixed();
     } catch (e) {
-      toast.error(errorMessage(e, 'Fix failed'));
+      toast.error(errorMessage(e, "Fix failed"));
     } finally {
       setFixing(false);
     }
@@ -235,7 +239,7 @@ function HealthBanner({
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
         <div>
           <div className="font-semibold">The public Central Library page is hidden</div>
-          <div>Because {problems.join(' and ')}.</div>
+          <div>Because {problems.join(" and ")}.</div>
         </div>
       </div>
       <button type="button" onClick={fix} disabled={fixing} className={primaryBtn}>
@@ -250,15 +254,15 @@ function HealthBanner({
 function OverviewTab({ facility, onSaved }: { facility: LibraryFacilityRow; onSaved: () => void }) {
   const [form, setForm] = useState({
     name: facility.name,
-    subtitle: facility.subtitle ?? '',
-    description: facility.description ?? '',
+    subtitle: facility.subtitle ?? "",
+    description: facility.description ?? "",
     status: facility.status,
   });
   const [albumId, setAlbumId] = useState(facility.album_id);
   const [saving, setSaving] = useState(false);
 
   async function save() {
-    if (!form.name.trim()) return toast.error('Name is required');
+    if (!form.name.trim()) return toast.error("Name is required");
     setSaving(true);
     try {
       await updateLibraryFacility(facility.id, {
@@ -267,10 +271,10 @@ function OverviewTab({ facility, onSaved }: { facility: LibraryFacilityRow; onSa
         description: form.description.trim() || null,
         status: form.status,
       });
-      toast.success('Overview saved');
+      toast.success("Overview saved");
       onSaved();
     } catch (e) {
-      toast.error(errorMessage(e, 'Save failed'));
+      toast.error(errorMessage(e, "Save failed"));
     } finally {
       setSaving(false);
     }
@@ -278,7 +282,7 @@ function OverviewTab({ facility, onSaved }: { facility: LibraryFacilityRow; onSa
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
-      <div className={card + ' space-y-4'}>
+      <div className={card + " space-y-4"}>
         <div className="space-y-1">
           <label className={label}>Name *</label>
           <input
@@ -310,7 +314,7 @@ function OverviewTab({ facility, onSaved }: { facility: LibraryFacilityRow; onSa
             className={input}
             value={form.status}
             onChange={(e) =>
-              setForm({ ...form, status: e.target.value as LibraryFacilityRow['status'] })
+              setForm({ ...form, status: e.target.value as LibraryFacilityRow["status"] })
             }
           >
             <option value="published">Published</option>
@@ -331,7 +335,7 @@ function OverviewTab({ facility, onSaved }: { facility: LibraryFacilityRow; onSa
           primaryKey="id"
           values={{ name: facility.name, album_id: albumId }}
           onChange={(name, value) => {
-            if (name === 'album_id') setAlbumId(value);
+            if (name === "album_id") setAlbumId(value);
           }}
           hasDetailPageField={false}
           onRequireSave={async () => facility.id}
@@ -352,8 +356,8 @@ function HighlightsTab({
 }) {
   const [items, setItems] = useState<{ title: string; description: string }[]>(() =>
     (facility.metadata?.highlights ?? []).map((h: { title?: string; description?: string }) => ({
-      title: h.title ?? '',
-      description: h.description ?? '',
+      title: h.title ?? "",
+      description: h.description ?? "",
     })),
   );
   const [saving, setSaving] = useState(false);
@@ -368,17 +372,17 @@ function HighlightsTab({
     setSaving(true);
     try {
       await updateLibraryFacility(facility.id, {}, { highlights: clean });
-      toast.success('Highlights saved');
+      toast.success("Highlights saved");
       onSaved();
     } catch (e) {
-      toast.error(errorMessage(e, 'Save failed'));
+      toast.error(errorMessage(e, "Save failed"));
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <div className={card + ' space-y-4'}>
+    <div className={card + " space-y-4"}>
       <p className="text-sm text-slate-500">
         Cards under “What makes it special”. Rows without a title are dropped on save.
       </p>
@@ -410,7 +414,7 @@ function HighlightsTab({
       <div className="flex justify-between">
         <button
           type="button"
-          onClick={() => setItems([...items, { title: '', description: '' }])}
+          onClick={() => setItems([...items, { title: "", description: "" }])}
           className={secondaryBtn}
         >
           <span className="flex items-center gap-2">
@@ -440,7 +444,7 @@ function CollectionTab({
       (facility.metadata?.institute_libraries ?? []).map(
         (l: { college_id: string; book_count?: number }) => [
           l.college_id,
-          String(l.book_count ?? ''),
+          String(l.book_count ?? ""),
         ],
       ),
     ),
@@ -449,7 +453,7 @@ function CollectionTab({
 
   useEffect(() => {
     listColleges().then(setColleges, (e) =>
-      toast.error(errorMessage(e, 'Failed to load colleges')),
+      toast.error(errorMessage(e, "Failed to load colleges")),
     );
   }, []);
 
@@ -457,15 +461,15 @@ function CollectionTab({
 
   async function save() {
     const rows = Object.entries(counts)
-      .filter(([, v]) => v.trim() !== '' && Number(v) > 0)
+      .filter(([, v]) => v.trim() !== "" && Number(v) > 0)
       .map(([college_id, v]) => ({ college_id, book_count: Math.round(Number(v)) }));
     setSaving(true);
     try {
       await updateLibraryFacility(facility.id, {}, { institute_libraries: rows });
-      toast.success('Book counts saved');
+      toast.success("Book counts saved");
       onSaved();
     } catch (e) {
-      toast.error(errorMessage(e, 'Save failed'));
+      toast.error(errorMessage(e, "Save failed"));
     } finally {
       setSaving(false);
     }
@@ -473,10 +477,10 @@ function CollectionTab({
 
   if (!colleges) return <Spinner />;
   return (
-    <div className={card + ' space-y-4'}>
+    <div className={card + " space-y-4"}>
       <p className="text-sm text-slate-500">
         Books held for each college. Leave blank to leave a college out. The page shows the total (
-        {total.toLocaleString('en-IN')}) in the top strip and, with two or more colleges, a
+        {total.toLocaleString("en-IN")}) in the top strip and, with two or more colleges, a
         per-college list.
       </p>
       <div className="divide-y divide-slate-100 rounded-lg border border-slate-200">
@@ -486,8 +490,8 @@ function CollectionTab({
             <input
               type="number"
               min={0}
-              className={input + ' max-w-[160px] text-right'}
-              value={counts[c.id] ?? ''}
+              className={input + " max-w-[160px] text-right"}
+              value={counts[c.id] ?? ""}
               onChange={(e) => setCounts({ ...counts, [c.id]: e.target.value })}
             />
           </div>
@@ -514,12 +518,12 @@ function StaffTab({
   canManageStaff: boolean;
 }) {
   const [departments, setDepartments] = useState<(Option & { code: string | null })[] | null>(null);
-  const [deptId, setDeptId] = useState<string>(facility.metadata?.staff_department_id ?? '');
+  const [deptId, setDeptId] = useState<string>(facility.metadata?.staff_department_id ?? "");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     listDepartments().then(setDepartments, (e) =>
-      toast.error(errorMessage(e, 'Failed to load departments')),
+      toast.error(errorMessage(e, "Failed to load departments")),
     );
   }, []);
 
@@ -527,10 +531,10 @@ function StaffTab({
     setSaving(true);
     try {
       await updateLibraryFacility(facility.id, {}, { staff_department_id: deptId || null });
-      toast.success('Staff source saved');
+      toast.success("Staff source saved");
       onSaved();
     } catch (e) {
-      toast.error(errorMessage(e, 'Save failed'));
+      toast.error(errorMessage(e, "Save failed"));
     } finally {
       setSaving(false);
     }
@@ -538,20 +542,23 @@ function StaffTab({
 
   if (!departments) return <Spinner />;
   return (
-    <div className={card + ' space-y-4'}>
+    <div className={card + " space-y-4"}>
       <p className="text-sm text-slate-500">
         The “Library team” section lists every published staff member assigned to this department,
-        using their designation, photo and email from their staff profile.{' '}
+        using their designation, photo and email from their staff profile.{" "}
         {canManageStaff ? (
           <>
-            Add or edit people in{' '}
-            <Link href="/admin/staff-wizards" className="font-semibold text-crimson hover:underline">
+            Add or edit people in{" "}
+            <Link
+              href="/admin/staff-wizards"
+              className="font-semibold text-crimson hover:underline"
+            >
               Staff Profiles
             </Link>
             .
           </>
         ) : (
-          'To add or edit people, ask a site administrator.'
+          "To add or edit people, ask a site administrator."
         )}
       </p>
       <div className="max-w-md space-y-1">
@@ -561,7 +568,7 @@ function StaffTab({
           {departments.map((d) => (
             <option key={d.id} value={d.id}>
               {d.name}
-              {d.code ? ` (${d.code})` : ''}
+              {d.code ? ` (${d.code})` : ""}
             </option>
           ))}
         </select>
@@ -580,7 +587,7 @@ function StaffTab({
 type FieldDef = {
   key: string;
   label: string;
-  type?: 'text' | 'textarea' | 'select' | 'url';
+  type?: "text" | "textarea" | "select" | "url";
   options?: { value: string; label: string }[];
   required?: boolean;
   help?: string;
@@ -593,50 +600,50 @@ function ResourcesTab() {
       noun="e-resource"
       hint="E-journals, databases and digital libraries show as cards. Catalogue (OPAC) and Remote access portal entries show as buttons at the top of the page."
       blank={{
-        name: '',
-        category: 'e_journal',
+        name: "",
+        category: "e_journal",
         publisher: null,
         description: null,
         website_url: null,
         access_note: null,
         logo_url: null,
         sort_order: 0,
-        status: 'published',
+        status: "published",
       }}
       fields={[
-        { key: 'name', label: 'Name', required: true },
+        { key: "name", label: "Name", required: true },
         {
-          key: 'category',
-          label: 'Type',
-          type: 'select',
+          key: "category",
+          label: "Type",
+          type: "select",
           options: LIBRARY_RESOURCE_CATEGORY_OPTIONS,
         },
-        { key: 'publisher', label: 'Publisher' },
+        { key: "publisher", label: "Publisher" },
         {
-          key: 'website_url',
-          label: 'Link',
-          type: 'url',
-          help: 'Full link starting with https://',
+          key: "website_url",
+          label: "Link",
+          type: "url",
+          help: "Full link starting with https://",
         },
-        { key: 'description', label: 'Description', type: 'textarea' },
+        { key: "description", label: "Description", type: "textarea" },
         {
-          key: 'access_note',
-          label: 'Access note',
-          help: 'e.g. “Login with your college email when off campus”',
+          key: "access_note",
+          label: "Access note",
+          help: "e.g. “Login with your college email when off campus”",
         },
         {
-          key: 'logo_url',
-          label: 'Logo image URL',
-          type: 'url',
-          help: 'Optional; a book icon is shown otherwise',
+          key: "logo_url",
+          label: "Logo image URL",
+          type: "url",
+          help: "Optional; a book icon is shown otherwise",
         },
       ]}
       columns={(r) => [
         r.name,
         LIBRARY_RESOURCE_CATEGORY_OPTIONS.find((o) => o.value === r.category)?.label ?? r.category,
-        r.website_url ?? '—',
+        r.website_url ?? "—",
       ]}
-      headers={['Name', 'Type', 'Link']}
+      headers={["Name", "Type", "Link"]}
     />
   );
 }
@@ -646,7 +653,7 @@ function InfoTab({
 }: {
   kind: Exclude<
     TabKey,
-    'overview' | 'highlights' | 'collection' | 'staff' | 'resources' | 'downloads'
+    "overview" | "highlights" | "collection" | "staff" | "resources" | "downloads"
   >;
 }) {
   const copy = INFO_COPY[kind];
@@ -659,18 +666,18 @@ function InfoTab({
       hint={copy.hint}
       blank={{
         kind,
-        title: '',
+        title: "",
         value: null,
         description: null,
         sort_order: 0,
-        status: 'published',
+        status: "published",
       }}
       fields={[
-        { key: 'title', label: copy.titleLabel, required: true },
-        { key: 'value', label: copy.valueLabel },
-        { key: 'description', label: 'Details (optional)', type: 'textarea' },
+        { key: "title", label: copy.titleLabel, required: true },
+        { key: "value", label: copy.valueLabel },
+        { key: "description", label: "Details (optional)", type: "textarea" },
       ]}
-      columns={(r) => [r.title, r.value ?? '—']}
+      columns={(r) => [r.title, r.value ?? "—"]}
       headers={[copy.titleLabel, copy.valueLabel]}
     />
   );
@@ -705,7 +712,7 @@ function ListManager<T extends { id?: string; sort_order: number; status: string
       const all = await listLibraryRows<T>(table);
       setRows(filter ? all.filter(filter) : all);
     } catch (e) {
-      toast.error(errorMessage(e, 'Failed to load'));
+      toast.error(errorMessage(e, "Failed to load"));
       setRows([]);
     }
     // filter is a stable per-tab closure; table never changes for a mounted list.
@@ -725,24 +732,24 @@ function ListManager<T extends { id?: string; sort_order: number; status: string
     if (!editing) return;
     for (const f of fields) {
       const v = (editing as Record<string, unknown>)[f.key];
-      if (f.required && !String(v ?? '').trim()) return toast.error(`${f.label} is required`);
-      if (f.type === 'url' && v && !HTTP_URL_REGEX.test(String(v).trim()))
+      if (f.required && !String(v ?? "").trim()) return toast.error(`${f.label} is required`);
+      if (f.type === "url" && v && !HTTP_URL_REGEX.test(String(v).trim()))
         return toast.error(`${f.label} must start with https:// or http://`);
     }
     const cleaned = Object.fromEntries(
       Object.entries(editing as Record<string, unknown>).map(([k, v]) => [
         k,
-        typeof v === 'string' ? v.trim() || null : v,
+        typeof v === "string" ? v.trim() || null : v,
       ]),
     ) as T;
     setSaving(true);
     try {
       await upsertLibraryRow(table, cleaned as unknown as LibraryResourceRow | LibraryInfoRow);
-      toast.success(editing.id ? 'Saved' : 'Added');
+      toast.success(editing.id ? "Saved" : "Added");
       setEditing(null);
       await load();
     } catch (e) {
-      toast.error(errorMessage(e, 'Save failed'));
+      toast.error(errorMessage(e, "Save failed"));
     } finally {
       setSaving(false);
     }
@@ -753,10 +760,10 @@ function ListManager<T extends { id?: string; sort_order: number; status: string
     setBusy(true);
     try {
       await deleteLibraryRow(table, row.id);
-      toast.success('Moved to Trash');
+      toast.success("Moved to Trash");
       await load();
     } catch (e) {
-      toast.error(errorMessage(e, 'Delete failed'));
+      toast.error(errorMessage(e, "Delete failed"));
     } finally {
       setBusy(false);
     }
@@ -774,7 +781,7 @@ function ListManager<T extends { id?: string; sort_order: number; status: string
       );
       await load();
     } catch (e) {
-      toast.error(errorMessage(e, 'Reorder failed'));
+      toast.error(errorMessage(e, "Reorder failed"));
       await load();
     } finally {
       setBusy(false);
@@ -826,8 +833,8 @@ function ListManager<T extends { id?: string; sort_order: number; status: string
                     <td
                       key={j}
                       className={
-                        'max-w-[280px] truncate p-3 ' +
-                        (j === 0 ? 'font-medium text-navy' : 'text-slate-600')
+                        "max-w-[280px] truncate p-3 " +
+                        (j === 0 ? "font-medium text-navy" : "text-slate-600")
                       }
                     >
                       {c}
@@ -836,10 +843,10 @@ function ListManager<T extends { id?: string; sort_order: number; status: string
                   <td className="p-3">
                     <span
                       className={
-                        'rounded-full px-2 py-0.5 text-xs font-semibold ' +
-                        (r.status === 'published'
-                          ? 'bg-emerald-100 text-emerald-700'
-                          : 'bg-amber-100 text-amber-700')
+                        "rounded-full px-2 py-0.5 text-xs font-semibold " +
+                        (r.status === "published"
+                          ? "bg-emerald-100 text-emerald-700"
+                          : "bg-amber-100 text-amber-700")
                       }
                     >
                       {r.status}
@@ -896,27 +903,27 @@ function ListManager<T extends { id?: string; sort_order: number; status: string
           <div className="w-full max-w-lg overflow-hidden rounded-2xl bg-white shadow-2xl">
             <div className="border-b border-slate-100 px-6 py-4">
               <h2 className="text-base font-bold text-navy">
-                {editing.id ? 'Edit' : 'Add'} {noun}
+                {editing.id ? "Edit" : "Add"} {noun}
               </h2>
             </div>
             <div className="max-h-[70vh] space-y-4 overflow-y-auto p-6">
               {fields.map((f) => {
-                const val = String((editing as Record<string, unknown>)[f.key] ?? '');
+                const val = String((editing as Record<string, unknown>)[f.key] ?? "");
                 const set = (v: string) => setEditing((p) => ({ ...p!, [f.key]: v }));
                 return (
                   <div key={f.key} className="space-y-1">
                     <label className={label}>
                       {f.label}
-                      {f.required && ' *'}
+                      {f.required && " *"}
                     </label>
-                    {f.type === 'textarea' ? (
+                    {f.type === "textarea" ? (
                       <textarea
                         rows={3}
                         className={input}
                         value={val}
                         onChange={(e) => set(e.target.value)}
                       />
-                    ) : f.type === 'select' ? (
+                    ) : f.type === "select" ? (
                       <select className={input} value={val} onChange={(e) => set(e.target.value)}>
                         {f.options!.map((o) => (
                           <option key={o.value} value={o.value}>
@@ -927,7 +934,7 @@ function ListManager<T extends { id?: string; sort_order: number; status: string
                     ) : (
                       <input
                         className={input}
-                        type={f.type === 'url' ? 'url' : 'text'}
+                        type={f.type === "url" ? "url" : "text"}
                         value={val}
                         onChange={(e) => set(e.target.value)}
                       />
@@ -967,16 +974,16 @@ function ListManager<T extends { id?: string; sort_order: number; status: string
 
 function DownloadsTab() {
   return (
-    <div className={card + ' space-y-3 text-sm text-slate-600'}>
+    <div className={card + " space-y-3 text-sm text-slate-600"}>
       <p>
-        The “Forms &amp; documents” section lists every published download whose category is{' '}
+        The “Forms &amp; documents” section lists every published download whose category is{" "}
         <strong>Library</strong> — membership forms, new-arrival lists, question-paper banks.
       </p>
       <p>
-        Upload or edit them in{' '}
+        Upload or edit them in{" "}
         <Link href="/admin/tables/downloads" className="font-semibold text-crimson hover:underline">
           Downloads / Forms
-        </Link>{' '}
+        </Link>{" "}
         and pick the category “Library (shown on Central Library page)”.
       </p>
     </div>

@@ -38,10 +38,28 @@ const ACHIEVEMENT_LABELS: Record<string, string> = {
 
 // Order the accordion sections appear in, after the bio-driven "Profile" card
 // and the Work Experience timeline.
-const ACHIEVEMENT_ORDER = ["qualification", "research", "publication", "patent", "award", "activity"];
+const ACHIEVEMENT_ORDER = [
+  "qualification",
+  "research",
+  "publication",
+  "patent",
+  "award",
+  "activity",
+];
 
 const MONTH_LABELS = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
 ];
 
 function formatWorkExperienceRange(w: {
@@ -106,7 +124,10 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
         <ol className="space-y-5">
           {profile.workExperience.map((w) => (
             <li key={w.id} className="relative border-l-2 border-line pl-4.5">
-              <div className="absolute -left-[5px] top-1 h-2 w-2 rounded-full bg-crimson" aria-hidden />
+              <div
+                className="absolute -left-[5px] top-1 h-2 w-2 rounded-full bg-crimson"
+                aria-hidden
+              />
               <p className="text-sm font-medium text-navy">{w.position}</p>
               <p className="text-sm text-ink">{w.organization}</p>
               <p className="mt-0.5 text-xs text-ink-soft">
@@ -115,7 +136,11 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
                   {w.category === "teaching" ? "Teaching" : "Industry"}
                 </span>
               </p>
-              {w.description && <p className="mt-1 text-sm text-justify leading-relaxed text-ink-soft">{w.description}</p>}
+              {w.description && (
+                <p className="mt-1 text-sm text-justify leading-relaxed text-ink-soft">
+                  {w.description}
+                </p>
+              )}
             </li>
           ))}
         </ol>

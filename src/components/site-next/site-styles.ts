@@ -34,5 +34,4 @@ export const sectionH2 =
 export const fieldInput =
   "min-h-11 w-full border border-line bg-surface px-3.5 py-2.5 text-base text-ink placeholder:text-ink-mute transition-colors focus:border-navy focus:outline-none focus:ring-1 focus:ring-navy disabled:opacity-60 md:text-sm";
 
-export const fieldLabel =
-  "mb-1.5 block text-xs font-medium text-ink-soft";
+export const fieldLabel = "mb-1.5 block text-xs font-medium text-ink-soft";

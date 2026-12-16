@@ -1,7 +1,7 @@
 // Server functions for events from Supabase
-import { publicSupabase } from '@/lib/supabase-public';
-import type { EventType } from '@/lib/event-types';
-import { SEO_OVERRIDE_SELECT, type SeoOverride } from '@/lib/seo';
+import { publicSupabase } from "@/lib/supabase-public";
+import type { EventType } from "@/lib/event-types";
+import { SEO_OVERRIDE_SELECT, type SeoOverride } from "@/lib/seo";
 
 export interface CampusEvent {
   id: string;
@@ -27,8 +27,8 @@ export interface CampusEvent {
   event_type: EventType | null;
   club_id: string | null;
   sort_order: number;
-  status: 'draft' | 'published' | 'cancelled' | 'archived';
-  scope_type: 'global' | 'trust' | 'institute' | 'college' | 'department';
+  status: "draft" | "published" | "cancelled" | "archived";
+  scope_type: "global" | "trust" | "institute" | "college" | "department";
   is_featured: boolean;
   college: { name: string; slug: string } | null;
   department: { name: string; code: string } | null;
@@ -45,13 +45,13 @@ export interface CampusEvent {
 }
 
 const EVENT_WITH_SCOPE_SELECT = [
-  'id, title, slug, tag, description, start_date, end_date, location, map_url, registration_link',
-  'card_photo_url, has_detail_page, album_id, event_type, club_id',
-  'sort_order, status, scope_type, is_featured, subtitle, accent_color, metadata, created_at, updated_at',
-  'college:colleges(name, slug), department:departments(name, code)',
-  'club:student_clubs(name, slug, has_detail_page)',
+  "id, title, slug, tag, description, start_date, end_date, location, map_url, registration_link",
+  "card_photo_url, has_detail_page, album_id, event_type, club_id",
+  "sort_order, status, scope_type, is_featured, subtitle, accent_color, metadata, created_at, updated_at",
+  "college:colleges(name, slug), department:departments(name, code)",
+  "club:student_clubs(name, slug, has_detail_page)",
   SEO_OVERRIDE_SELECT,
-].join(', ');
+].join(", ");
 
 /**
  * Fetch all published events newest-first by start_date, across every scope
@@ -61,11 +61,11 @@ const EVENT_WITH_SCOPE_SELECT = [
 export async function getAllEvents() {
   const supabase = publicSupabase();
   const { data, error } = await supabase
-    .from('events')
+    .from("events")
     .select(EVENT_WITH_SCOPE_SELECT)
-    .eq('status', 'published')
-    .is('deleted_at', null)
-    .order('start_date', { ascending: false });
+    .eq("status", "published")
+    .is("deleted_at", null)
+    .order("start_date", { ascending: false });
 
   if (error) throw error;
   return data as unknown as CampusEvent[];
@@ -77,11 +77,11 @@ export async function getAllEvents() {
 export async function getEventBySlug(slug: string) {
   const supabase = publicSupabase();
   const { data, error } = await supabase
-    .from('events')
+    .from("events")
     .select(EVENT_WITH_SCOPE_SELECT)
-    .eq('slug', slug)
-    .eq('status', 'published')
-    .is('deleted_at', null)
+    .eq("slug", slug)
+    .eq("status", "published")
+    .is("deleted_at", null)
     .maybeSingle();
 
   if (error) throw error;

@@ -28,12 +28,7 @@ const NAV = [
   { href: "/mous", label: "MoUs", icon: Handshake, exact: false },
 ] as const;
 
-export function DepartmentLayout({
-  department,
-  college: collegeRow,
-  hasMous,
-  children,
-}: Props) {
+export function DepartmentLayout({ department, college: collegeRow, hasMous, children }: Props) {
   const college = collegeRow
     ? {
         shortCode: collegeRow.code,

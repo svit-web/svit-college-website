@@ -1,10 +1,21 @@
-'use client';
+"use client";
 
-import { useEffect, useMemo, useState } from 'react';
-import { createClient } from '@/app/lib/supabase/client';
-import { FileText, Download, Search, Plus, Trash2, Edit2, Loader2, Inbox, Settings, Calendar } from 'lucide-react';
-import { toast } from 'sonner';
-import type { AdminUser } from '@/app/lib/auth/admin';
+import { useEffect, useMemo, useState } from "react";
+import { createClient } from "@/app/lib/supabase/client";
+import {
+  FileText,
+  Download,
+  Search,
+  Plus,
+  Trash2,
+  Edit2,
+  Loader2,
+  Inbox,
+  Settings,
+  Calendar,
+} from "lucide-react";
+import { toast } from "sonner";
+import type { AdminUser } from "@/app/lib/auth/admin";
 
 const WHITESPACE_REGEX = /\s+/g;
 const DOUBLE_QUOTE_REGEX = /"/g;
@@ -32,23 +43,23 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
   const supabase = useMemo(() => createClient(), []);
   const userId = admin.id;
 
-  const [activeTab, setActiveTab] = useState<'submissions' | 'forms'>('submissions');
+  const [activeTab, setActiveTab] = useState<"submissions" | "forms">("submissions");
 
   const [formsList, setFormsList] = useState<InquiryFormNode[]>([]);
-  const [selectedFormId, setSelectedFormId] = useState<string>('');
+  const [selectedFormId, setSelectedFormId] = useState<string>("");
   const [loadingForms, setLoadingForms] = useState(true);
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [editingForm, setEditingForm] = useState<InquiryFormNode | null>(null);
   const [formConfigFields, setFormConfigFields] = useState({
-    form_name: '',
-    slug: '',
-    fields_config: '[]',
-    recipient_emails: '',
+    form_name: "",
+    slug: "",
+    fields_config: "[]",
+    recipient_emails: "",
   });
 
   const [submissions, setSubmissions] = useState<SubmissionNode[]>([]);
   const [loadingSubmissions, setLoadingSubmissions] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     loadForms();
@@ -67,7 +78,11 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
   async function loadForms() {
     setLoadingForms(true);
     try {
-      const { data, error } = await supabase.from('inquiry_forms').select('id, form_name, slug, fields_config, recipient_emails, status').is('deleted_at', null).order('form_name', { ascending: true });
+      const { data, error } = await supabase
+        .from("inquiry_forms")
+        .select("id, form_name, slug, fields_config, recipient_emails, status")
+        .is("deleted_at", null)
+        .order("form_name", { ascending: true });
 
       if (error) throw error;
       setFormsList((data as any) || []);
@@ -84,7 +99,12 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
   async function loadSubmissions(formId: string) {
     setLoadingSubmissions(true);
     try {
-      const { data, error } = await supabase.from('inquiry_submissions').select('id, form_id, submitted_data, status, notes, created_at').eq('form_id', formId).is('deleted_at', null).order('created_at', { ascending: false });
+      const { data, error } = await supabase
+        .from("inquiry_submissions")
+        .select("id, form_id, submitted_data, status, notes, created_at")
+        .eq("form_id", formId)
+        .is("deleted_at", null)
+        .order("created_at", { ascending: false });
 
       if (error) throw error;
       setSubmissions(data || []);
@@ -102,29 +122,35 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
       try {
         parsedFields = JSON.parse(formConfigFields.fields_config);
       } catch {
-        throw new Error('Invalid Configuration JSON content');
+        throw new Error("Invalid Configuration JSON content");
       }
 
       const emailsArray = formConfigFields.recipient_emails
-        ? formConfigFields.recipient_emails.split(',').map((em) => em.trim()).filter(Boolean)
+        ? formConfigFields.recipient_emails
+            .split(",")
+            .map((em) => em.trim())
+            .filter(Boolean)
         : [];
 
       const payload = {
         form_name: formConfigFields.form_name,
-        slug: formConfigFields.slug.trim().toLowerCase().replace(WHITESPACE_REGEX, '-'),
+        slug: formConfigFields.slug.trim().toLowerCase().replace(WHITESPACE_REGEX, "-"),
         fields_config: parsedFields,
         recipient_emails: emailsArray,
-        status: 'published',
+        status: "published",
       };
 
       if (editingForm) {
-        const { error } = await supabase.from('inquiry_forms').update(payload as any).eq('id', editingForm.id);
+        const { error } = await supabase
+          .from("inquiry_forms")
+          .update(payload as any)
+          .eq("id", editingForm.id);
         if (error) throw error;
-        toast.success('Form definition modified successfully!');
+        toast.success("Form definition modified successfully!");
       } else {
-        const { error } = await supabase.from('inquiry_forms').insert(payload as any);
+        const { error } = await supabase.from("inquiry_forms").insert(payload as any);
         if (error) throw error;
-        toast.success('New Form configuration created!');
+        toast.success("New Form configuration created!");
       }
 
       setIsFormModalOpen(false);
@@ -138,28 +164,30 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
   const handleOpenEditForm = (form: InquiryFormNode) => {
     setEditingForm(form);
     setFormConfigFields({
-      form_name: form.form_name || '',
-      slug: form.slug || '',
+      form_name: form.form_name || "",
+      slug: form.slug || "",
       fields_config: JSON.stringify(form.fields_config || [], null, 2),
-      recipient_emails: Array.isArray(form.recipient_emails) ? form.recipient_emails.join(', ') : '',
+      recipient_emails: Array.isArray(form.recipient_emails)
+        ? form.recipient_emails.join(", ")
+        : "",
     });
     setIsFormModalOpen(true);
   };
 
   const handleDeleteForm = async (form: InquiryFormNode) => {
     const confirmed = window.confirm(
-      'Are you sure you want to delete this form template? All submissions received through it will be permanently deleted too.'
+      "Are you sure you want to delete this form template? All submissions received through it will be permanently deleted too.",
     );
     if (!confirmed) return;
 
     try {
       const { error } = await supabase
-        .from('inquiry_forms')
+        .from("inquiry_forms")
         .update({ deleted_at: new Date().toISOString(), deleted_by: userId } as any)
-        .eq('id', form.id);
+        .eq("id", form.id);
 
       if (error) throw error;
-      toast.success('Form template deleted.');
+      toast.success("Form template deleted.");
       loadForms();
     } catch (err: any) {
       toast.error(err.message);
@@ -167,17 +195,17 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
   };
 
   const handleDeleteSubmission = async (id: string) => {
-    const confirmed = window.confirm('Delete this submission record?');
+    const confirmed = window.confirm("Delete this submission record?");
     if (!confirmed) return;
 
     try {
       const { error } = await supabase
-        .from('inquiry_submissions')
+        .from("inquiry_submissions")
         .update({ deleted_at: new Date().toISOString(), deleted_by: userId } as any)
-        .eq('id', id);
+        .eq("id", id);
 
       if (error) throw error;
-      toast.success('Submission record removed.');
+      toast.success("Submission record removed.");
       loadSubmissions(selectedFormId);
     } catch (err: any) {
       toast.error(err.message);
@@ -186,7 +214,10 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
 
   const handleUpdateSubmission = async (id: string, patch: { status?: string; notes?: string }) => {
     try {
-      const { error } = await supabase.from('inquiry_submissions').update(patch as any).eq('id', id);
+      const { error } = await supabase
+        .from("inquiry_submissions")
+        .update(patch as any)
+        .eq("id", id);
       if (error) throw error;
       setSubmissions((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
     } catch (err: any) {
@@ -197,7 +228,7 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
   const dataKeys = useMemo(() => {
     const keys = new Set<string>();
     submissions.forEach((sub) => {
-      if (sub.submitted_data && typeof sub.submitted_data === 'object') {
+      if (sub.submitted_data && typeof sub.submitted_data === "object") {
         Object.keys(sub.submitted_data).forEach((k) => keys.add(k));
       }
     });
@@ -206,30 +237,39 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
 
   const handleExportCSV = () => {
     if (submissions.length === 0) {
-      toast.error('No submissions found to export!');
+      toast.error("No submissions found to export!");
       return;
     }
 
-    const headers = ['Submission ID', 'Submitted Date', ...dataKeys, 'Notes'];
-    const rows = submissions.map((sub) => [sub.id, new Date(sub.created_at).toLocaleString(), ...dataKeys.map((key) => sub.submitted_data?.[key] || ''), sub.notes || '']);
+    const headers = ["Submission ID", "Submitted Date", ...dataKeys, "Notes"];
+    const rows = submissions.map((sub) => [
+      sub.id,
+      new Date(sub.created_at).toLocaleString(),
+      ...dataKeys.map((key) => sub.submitted_data?.[key] || ""),
+      sub.notes || "",
+    ]);
 
-    const csvContent = [headers, ...rows].map((row) => row.map((val) => `"${String(val).replace(DOUBLE_QUOTE_REGEX, '""')}"`).join(',')).join('\n');
+    const csvContent = [headers, ...rows]
+      .map((row) =>
+        row.map((val) => `"${String(val).replace(DOUBLE_QUOTE_REGEX, '""')}"`).join(","),
+      )
+      .join("\n");
 
-    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
     const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
+    const link = document.createElement("a");
     link.href = url;
 
     const activeForm = formsList.find((f) => f.id === selectedFormId);
-    const filename = `submissions_${activeForm?.form_name?.toLowerCase().replace(WHITESPACE_REGEX, '_') || 'form'}_${new Date().toISOString().slice(0, 10)}.csv`;
+    const filename = `submissions_${activeForm?.form_name?.toLowerCase().replace(WHITESPACE_REGEX, "_") || "form"}_${new Date().toISOString().slice(0, 10)}.csv`;
 
-    link.setAttribute('download', filename);
+    link.setAttribute("download", filename);
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
 
-    toast.success('CSV export download started!');
+    toast.success("CSV export download started!");
   };
 
   const filteredSubmissions = useMemo(() => {
@@ -239,8 +279,10 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
 
       if (sub.notes?.toLowerCase().includes(term)) return true;
 
-      if (sub.submitted_data && typeof sub.submitted_data === 'object') {
-        return Object.values(sub.submitted_data).some((val) => String(val).toLowerCase().includes(term));
+      if (sub.submitted_data && typeof sub.submitted_data === "object") {
+        return Object.values(sub.submitted_data).some((val) =>
+          String(val).toLowerCase().includes(term),
+        );
       }
       return false;
     });
@@ -254,13 +296,20 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
             <FileText className="h-8 w-8 text-rose-500" />
             Inquiry Submission Suite
           </h1>
-          <p className="text-sm text-slate-500">Export submissions to spreadsheet CSV logs and configure template dynamic fields.</p>
+          <p className="text-sm text-slate-500">
+            Export submissions to spreadsheet CSV logs and configure template dynamic fields.
+          </p>
         </div>
 
         <button
           onClick={() => {
             setEditingForm(null);
-            setFormConfigFields({ form_name: '', slug: '', fields_config: '[]', recipient_emails: '' });
+            setFormConfigFields({
+              form_name: "",
+              slug: "",
+              fields_config: "[]",
+              recipient_emails: "",
+            });
             setIsFormModalOpen(true);
           }}
           className="flex items-center gap-2 rounded bg-crimson px-4 py-2 text-sm font-semibold text-white hover:bg-crimson/90 shadow transition"
@@ -272,16 +321,16 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
 
       <div className="flex border-b border-slate-200">
         <button
-          onClick={() => setActiveTab('submissions')}
-          className={`flex items-center gap-2 px-6 py-3 text-sm font-semibold border-b-2 transition ${activeTab === 'submissions' ? 'border-crimson text-navy' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+          onClick={() => setActiveTab("submissions")}
+          className={`flex items-center gap-2 px-6 py-3 text-sm font-semibold border-b-2 transition ${activeTab === "submissions" ? "border-crimson text-navy" : "border-transparent text-slate-500 hover:text-slate-800"}`}
         >
           <Inbox className="h-4 w-4" />
           <span>Submissions Inbox</span>
         </button>
 
         <button
-          onClick={() => setActiveTab('forms')}
-          className={`flex items-center gap-2 px-6 py-3 text-sm font-semibold border-b-2 transition ${activeTab === 'forms' ? 'border-crimson text-navy' : 'border-transparent text-slate-500 hover:text-slate-800'}`}
+          onClick={() => setActiveTab("forms")}
+          className={`flex items-center gap-2 px-6 py-3 text-sm font-semibold border-b-2 transition ${activeTab === "forms" ? "border-crimson text-navy" : "border-transparent text-slate-500 hover:text-slate-800"}`}
         >
           <Settings className="h-4 w-4" />
           <span>Configure Template Fields</span>
@@ -289,12 +338,14 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
       </div>
 
       <div className="space-y-6">
-        {activeTab === 'submissions' && (
+        {activeTab === "submissions" && (
           <div className="space-y-4">
             <div className="flex flex-col gap-4 rounded-xl bg-white p-4 border border-slate-200 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4 flex-1">
                 <div className="space-y-1">
-                  <span className="text-xs font-semibold text-slate-500 uppercase block">Active Template</span>
+                  <span className="text-xs font-semibold text-slate-500 uppercase block">
+                    Active Template
+                  </span>
                   {loadingForms ? (
                     <Loader2 className="h-5 w-5 animate-spin text-crimson" />
                   ) : (
@@ -313,7 +364,9 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
                 </div>
 
                 <div className="space-y-1 flex-1 max-w-sm">
-                  <span className="text-xs font-semibold text-slate-500 uppercase block">Inbox Search</span>
+                  <span className="text-xs font-semibold text-slate-500 uppercase block">
+                    Inbox Search
+                  </span>
                   <div className="relative">
                     <Search className="absolute top-2.5 left-3 h-4 w-4 text-slate-500" />
                     <input
@@ -347,15 +400,26 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
                   <table className="w-full text-left border-collapse">
                     <thead>
                       <tr className="border-b border-slate-200 bg-slate-100">
-                        <th className="px-6 py-4 text-xs font-bold uppercase text-slate-500">Date Info</th>
+                        <th className="px-6 py-4 text-xs font-bold uppercase text-slate-500">
+                          Date Info
+                        </th>
                         {dataKeys.map((key) => (
-                          <th key={key} className="px-6 py-4 text-xs font-bold uppercase text-slate-500">
-                            {key.replace(UNDERSCORE_REGEX, ' ')}
+                          <th
+                            key={key}
+                            className="px-6 py-4 text-xs font-bold uppercase text-slate-500"
+                          >
+                            {key.replace(UNDERSCORE_REGEX, " ")}
                           </th>
                         ))}
-                        <th className="px-6 py-4 text-xs font-bold uppercase text-slate-500">Status</th>
-                        <th className="px-6 py-4 text-xs font-bold uppercase text-slate-500">Staff Notes</th>
-                        <th className="px-6 py-4 text-right text-xs font-bold uppercase text-slate-500">Actions</th>
+                        <th className="px-6 py-4 text-xs font-bold uppercase text-slate-500">
+                          Status
+                        </th>
+                        <th className="px-6 py-4 text-xs font-bold uppercase text-slate-500">
+                          Staff Notes
+                        </th>
+                        <th className="px-6 py-4 text-right text-xs font-bold uppercase text-slate-500">
+                          Actions
+                        </th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-200">
@@ -369,13 +433,19 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
                           </td>
                           {dataKeys.map((key) => (
                             <td key={key} className="px-6 py-4 text-xs text-slate-800">
-                              {sub.submitted_data?.[key] ? String(sub.submitted_data[key]) : <span className="text-slate-500">-</span>}
+                              {sub.submitted_data?.[key] ? (
+                                String(sub.submitted_data[key])
+                              ) : (
+                                <span className="text-slate-500">-</span>
+                              )}
                             </td>
                           ))}
                           <td className="px-6 py-4 text-xs">
                             <select
-                              value={sub.status || 'unread'}
-                              onChange={(e) => handleUpdateSubmission(sub.id, { status: e.target.value })}
+                              value={sub.status || "unread"}
+                              onChange={(e) =>
+                                handleUpdateSubmission(sub.id, { status: e.target.value })
+                              }
                               className="rounded border border-slate-200 bg-white px-2 py-1 text-xs text-slate-800 focus:outline-none"
                             >
                               <option value="unread">Unread</option>
@@ -386,18 +456,22 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
                           <td className="px-6 py-4 text-xs text-slate-500">
                             <input
                               type="text"
-                              defaultValue={sub.notes || ''}
+                              defaultValue={sub.notes || ""}
                               placeholder="(No notes added)"
                               aria-label="Staff notes"
                               onBlur={(e) => {
                                 const value = e.target.value;
-                                if (value !== (sub.notes || '')) handleUpdateSubmission(sub.id, { notes: value });
+                                if (value !== (sub.notes || ""))
+                                  handleUpdateSubmission(sub.id, { notes: value });
                               }}
                               className="w-full min-w-[10rem] rounded border border-transparent bg-transparent px-1 py-0.5 italic focus:border-slate-200 focus:bg-white focus:not-italic focus:outline-none"
                             />
                           </td>
                           <td className="px-6 py-4 text-right">
-                            <button onClick={() => handleDeleteSubmission(sub.id)} className="rounded p-1.5 text-slate-500 hover:bg-rose-500/10 hover:text-rose-450 transition">
+                            <button
+                              onClick={() => handleDeleteSubmission(sub.id)}
+                              className="rounded p-1.5 text-slate-500 hover:bg-rose-500/10 hover:text-rose-450 transition"
+                            >
                               <Trash2 className="h-4 w-4" />
                             </button>
                           </td>
@@ -410,29 +484,43 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
                 <div className="flex flex-col items-center justify-center p-16 text-center">
                   <Inbox className="h-14 w-14 text-slate-800" />
                   <h3 className="mt-4 text-base font-bold text-navy">No submissions found</h3>
-                  <p className="mt-2 max-w-sm text-xs text-slate-500">Submissions will display here once visitors submit forms on the college portal.</p>
+                  <p className="mt-2 max-w-sm text-xs text-slate-500">
+                    Submissions will display here once visitors submit forms on the college portal.
+                  </p>
                 </div>
               )}
             </div>
           </div>
         )}
 
-        {activeTab === 'forms' && (
+        {activeTab === "forms" && (
           <div className="space-y-4">
             <div className="rounded-xl border border-slate-200 bg-white font-mono overflow-hidden">
               <div className="divide-y divide-slate-200">
                 {formsList.map((form) => (
-                  <div key={form.id} className="flex items-center justify-between p-5 hover:bg-slate-50 transition">
+                  <div
+                    key={form.id}
+                    className="flex items-center justify-between p-5 hover:bg-slate-50 transition"
+                  >
                     <div>
                       <h4 className="text-sm font-semibold text-slate-800">{form.form_name}</h4>
-                      <p className="text-[10px] text-crimson font-mono mt-0.5">FieldsCount: {Array.isArray(form.fields_config) ? form.fields_config.length : 0}</p>
+                      <p className="text-[10px] text-crimson font-mono mt-0.5">
+                        FieldsCount:{" "}
+                        {Array.isArray(form.fields_config) ? form.fields_config.length : 0}
+                      </p>
                     </div>
 
                     <div className="flex items-center gap-2">
-                      <button onClick={() => handleOpenEditForm(form)} className="rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-navy">
+                      <button
+                        onClick={() => handleOpenEditForm(form)}
+                        className="rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-navy"
+                      >
                         <Edit2 className="h-4 w-4" />
                       </button>
-                      <button onClick={() => handleDeleteForm(form)} className="rounded p-1.5 text-slate-500 hover:bg-rose-500/15 hover:text-rose-400">
+                      <button
+                        onClick={() => handleDeleteForm(form)}
+                        className="rounded p-1.5 text-slate-500 hover:bg-rose-500/15 hover:text-rose-400"
+                      >
                         <Trash2 className="h-4 w-4" />
                       </button>
                     </div>
@@ -447,23 +535,31 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
       {isFormModalOpen && (
         <div className="fixed inset-0 flex items-center justify-center bg-slate-950/80 p-4 z-50">
           <div className="w-full max-w-lg rounded-lg border border-slate-200 bg-white p-6 shadow-2xl">
-            <h3 className="font-display text-lg font-bold text-navy mb-4">{editingForm ? 'Edit Form Template Details' : 'Create Inquiry Form Template'}</h3>
+            <h3 className="font-display text-lg font-bold text-navy mb-4">
+              {editingForm ? "Edit Form Template Details" : "Create Inquiry Form Template"}
+            </h3>
 
             <form onSubmit={handleSaveForm} className="space-y-4">
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-slate-500 uppercase">Form Template Name</label>
+                <label className="text-[11px] font-semibold text-slate-500 uppercase">
+                  Form Template Name
+                </label>
                 <input
                   type="text"
                   required
                   placeholder="e.g. Admission Inquiries Form"
                   value={formConfigFields.form_name}
-                  onChange={(e) => setFormConfigFields((p) => ({ ...p, form_name: e.target.value }))}
+                  onChange={(e) =>
+                    setFormConfigFields((p) => ({ ...p, form_name: e.target.value }))
+                  }
                   className="w-full rounded border border-slate-200 bg-white font-mono px-3 py-2 text-xs text-slate-800 focus:outline-none"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-slate-500 uppercase">URL Identifier (slug)</label>
+                <label className="text-[11px] font-semibold text-slate-500 uppercase">
+                  URL Identifier (slug)
+                </label>
                 <input
                   type="text"
                   required
@@ -475,12 +571,16 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-semibold text-slate-500 uppercase">Recipient Email Addresses (comma separated)</label>
+                <label className="text-[11px] font-semibold text-slate-500 uppercase">
+                  Recipient Email Addresses (comma separated)
+                </label>
                 <input
                   type="text"
                   placeholder="e.g. registrar@svit.ac.in, admissions@svit.ac.in"
                   value={formConfigFields.recipient_emails}
-                  onChange={(e) => setFormConfigFields((p) => ({ ...p, recipient_emails: e.target.value }))}
+                  onChange={(e) =>
+                    setFormConfigFields((p) => ({ ...p, recipient_emails: e.target.value }))
+                  }
                   className="w-full rounded border border-slate-200 bg-white font-mono px-3 py-2 text-xs text-slate-800 focus:outline-none"
                 />
               </div>
@@ -493,17 +593,26 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
                   required
                   rows={8}
                   value={formConfigFields.fields_config}
-                  onChange={(e) => setFormConfigFields((p) => ({ ...p, fields_config: e.target.value }))}
+                  onChange={(e) =>
+                    setFormConfigFields((p) => ({ ...p, fields_config: e.target.value }))
+                  }
                   className="w-full rounded border border-slate-200 bg-white font-mono px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none"
                 />
               </div>
 
               <div className="flex justify-end gap-3 pt-4 border-t border-slate-200">
-                <button type="button" onClick={() => setIsFormModalOpen(false)} className="rounded border border-slate-200 px-4 py-2 text-xs text-slate-500 hover:text-navy">
+                <button
+                  type="button"
+                  onClick={() => setIsFormModalOpen(false)}
+                  className="rounded border border-slate-200 px-4 py-2 text-xs text-slate-500 hover:text-navy"
+                >
                   Cancel
                 </button>
-                <button type="submit" className="rounded bg-crimson px-4 py-2 text-xs font-semibold text-white hover:bg-crimson/90">
-                  {editingForm ? 'Save Changes' : 'Create Form'}
+                <button
+                  type="submit"
+                  className="rounded bg-crimson px-4 py-2 text-xs font-semibold text-white hover:bg-crimson/90"
+                >
+                  {editingForm ? "Save Changes" : "Create Form"}
                 </button>
               </div>
             </form>

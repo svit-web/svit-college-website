@@ -1,12 +1,12 @@
-'use client';
+"use client";
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { createClient } from '@/app/lib/supabase/client';
-import { EntryPhotosEditor } from '@/components/admin-next/EntryPhotosEditor';
-import { FlaskConical, Plus, Trash2, Save, Loader2, X, Search } from 'lucide-react';
-import { toast } from 'sonner';
-import { cn } from '@/lib/utils';
-import type { AdminUser } from '@/app/lib/auth/admin';
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createClient } from "@/app/lib/supabase/client";
+import { EntryPhotosEditor } from "@/components/admin-next/EntryPhotosEditor";
+import { FlaskConical, Plus, Trash2, Save, Loader2, X, Search } from "lucide-react";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
+import type { AdminUser } from "@/app/lib/auth/admin";
 
 interface Highlight {
   title: string;
@@ -36,21 +36,21 @@ const LEADING_TRAILING_HYPHEN_REGEX = /(^-|-$)/g;
 function slugify(s: string) {
   return s
     .toLowerCase()
-    .replace(NON_ALPHANUMERIC_REGEX, '-')
-    .replace(LEADING_TRAILING_HYPHEN_REGEX, '');
+    .replace(NON_ALPHANUMERIC_REGEX, "-")
+    .replace(LEADING_TRAILING_HYPHEN_REGEX, "");
 }
 
 export function AdminLabsPage({ admin }: { admin: AdminUser }) {
   const supabase = useMemo(() => createClient(), []);
-  const isGlobal = admin.roles.some((r) => r.code === 'admin' || r.code === 'editor');
-  const deptAdminRole = admin.roles.find((r) => r.code === 'department_admin' && r.department_id);
-  const lockedDeptId: string | null = isGlobal ? null : deptAdminRole?.department_id ?? null;
+  const isGlobal = admin.roles.some((r) => r.code === "admin" || r.code === "editor");
+  const deptAdminRole = admin.roles.find((r) => r.code === "department_admin" && r.department_id);
+  const lockedDeptId: string | null = isGlobal ? null : (deptAdminRole?.department_id ?? null);
 
   const [departments, setDepartments] = useState<{ id: string; name: string; code: string }[]>([]);
-  const [selectedDeptId, setSelectedDeptId] = useState<string>(lockedDeptId ?? '');
+  const [selectedDeptId, setSelectedDeptId] = useState<string>(lockedDeptId ?? "");
   const [labs, setLabs] = useState<Lab[]>([]);
   const [listLoading, setListLoading] = useState(false);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
 
   const [panelOpen, setPanelOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -70,32 +70,32 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
     has_detail_page: boolean;
     status: string;
   }>({
-    name: '',
-    slug: '',
-    department_id: lockedDeptId ?? '',
-    subtitle: '',
-    accent: '',
-    description: '',
+    name: "",
+    slug: "",
+    department_id: lockedDeptId ?? "",
+    subtitle: "",
+    accent: "",
+    description: "",
     highlights: [],
-    card_photo_url: '',
+    card_photo_url: "",
     album_id: null,
     has_detail_page: true,
-    status: 'published',
+    status: "published",
   });
 
   useEffect(() => {
     if (isGlobal) {
       supabase
-        .from('departments')
-        .select('id, name, code')
-        .is('deleted_at', null)
-        .order('name')
+        .from("departments")
+        .select("id, name, code")
+        .is("deleted_at", null)
+        .order("name")
         .then(({ data }) => setDepartments(data ?? []));
     } else if (deptAdminRole?.department_id) {
       supabase
-        .from('departments')
-        .select('id, name, code')
-        .eq('id', deptAdminRole.department_id)
+        .from("departments")
+        .select("id, name, code")
+        .eq("id", deptAdminRole.department_id)
         .then(({ data }) => setDepartments(data ?? []));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -110,12 +110,14 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
   async function fetchLabs(deptId: string) {
     setListLoading(true);
     const { data, error } = await supabase
-      .from('facilities')
-      .select('id, name, slug, department_id, status, subtitle, accent_color, description, card_photo_url, has_detail_page, album_id, metadata')
-      .eq('department_id', deptId)
-      .eq('facility_type', 'laboratory')
-      .is('deleted_at', null)
-      .order('name');
+      .from("facilities")
+      .select(
+        "id, name, slug, department_id, status, subtitle, accent_color, description, card_photo_url, has_detail_page, album_id, metadata",
+      )
+      .eq("department_id", deptId)
+      .eq("facility_type", "laboratory")
+      .is("deleted_at", null)
+      .order("name");
     if (error) toast.error(error.message);
     else setLabs((data ?? []) as unknown as Lab[]);
     setListLoading(false);
@@ -124,17 +126,17 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
   function openNew() {
     setEditingId(null);
     setForm({
-      name: '',
-      slug: '',
+      name: "",
+      slug: "",
       department_id: lockedDeptId ?? selectedDeptId,
-      subtitle: '',
-      accent: '',
-      description: '',
+      subtitle: "",
+      accent: "",
+      description: "",
       highlights: [],
-      card_photo_url: '',
+      card_photo_url: "",
       album_id: null,
       has_detail_page: true,
-      status: 'published',
+      status: "published",
     });
     setPanelOpen(true);
   }
@@ -144,12 +146,12 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
     setForm({
       name: lab.name,
       slug: lab.slug,
-      department_id: lab.department_id ?? '',
-      subtitle: lab.subtitle ?? '',
-      accent: lab.accent_color ?? '',
-      description: lab.description ?? '',
+      department_id: lab.department_id ?? "",
+      subtitle: lab.subtitle ?? "",
+      accent: lab.accent_color ?? "",
+      description: lab.description ?? "",
       highlights: lab.metadata.highlights ?? [],
-      card_photo_url: lab.card_photo_url ?? '',
+      card_photo_url: lab.card_photo_url ?? "",
       album_id: lab.album_id ?? null,
       has_detail_page: lab.has_detail_page ?? false,
       status: lab.status,
@@ -167,10 +169,10 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
   }
 
   function addHighlight() {
-    setForm((p) => ({ ...p, highlights: [...p.highlights, { title: '', description: '' }] }));
+    setForm((p) => ({ ...p, highlights: [...p.highlights, { title: "", description: "" }] }));
   }
 
-  function updateHighlight(i: number, key: 'title' | 'description', val: string) {
+  function updateHighlight(i: number, key: "title" | "description", val: string) {
     setForm((p) => {
       const hl = [...p.highlights];
       hl[i] = { ...hl[i], [key]: val };
@@ -193,7 +195,7 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
       name: form.name.trim(),
       slug: form.slug.trim() || slugify(form.name),
       department_id: form.department_id,
-      facility_type: 'laboratory' as const,
+      facility_type: "laboratory" as const,
       status: form.status,
       subtitle: form.subtitle.trim() || null,
       accent_color: form.accent.trim() || null,
@@ -212,7 +214,7 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     if (!form.department_id) {
-      toast.error('Select a department first.');
+      toast.error("Select a department first.");
       return;
     }
     setSaving(true);
@@ -220,13 +222,18 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
       const payload = buildPayload();
 
       if (editingId) {
-        const { error } = await supabase.from('facilities').update(payload as any).eq('id', editingId);
+        const { error } = await supabase
+          .from("facilities")
+          .update(payload as any)
+          .eq("id", editingId);
         if (error) throw error;
-        toast.success('Lab updated!');
+        toast.success("Lab updated!");
       } else {
-        const { error } = await supabase.from('facilities').insert({ ...payload, created_by: admin.id } as any);
+        const { error } = await supabase
+          .from("facilities")
+          .insert({ ...payload, created_by: admin.id } as any);
         if (error) throw error;
-        toast.success('Lab created!');
+        toast.success("Lab created!");
       }
       closePanel();
       if (form.department_id) fetchLabs(form.department_id);
@@ -243,13 +250,13 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
   async function ensureSaved(): Promise<string> {
     if (editingId) return editingId;
     if (formRef.current && !formRef.current.reportValidity()) {
-      throw new Error('Fill in the required fields above first.');
+      throw new Error("Fill in the required fields above first.");
     }
     const payload = buildPayload();
     const { data, error } = await supabase
-      .from('facilities')
+      .from("facilities")
       .insert({ ...payload, created_by: admin.id } as any)
-      .select('id')
+      .select("id")
       .single();
     if (error) throw error;
     setEditingId(data.id);
@@ -260,12 +267,12 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
   async function handleDelete(lab: Lab) {
     if (!confirm(`Move "${lab.name}" to trash?`)) return;
     const { error } = await supabase
-      .from('facilities')
+      .from("facilities")
       .update({ deleted_at: new Date().toISOString(), deleted_by: admin.id })
-      .eq('id', lab.id);
+      .eq("id", lab.id);
     if (error) toast.error(error.message);
     else {
-      toast.success('Moved to trash.');
+      toast.success("Moved to trash.");
       fetchLabs(selectedDeptId);
     }
   }
@@ -285,7 +292,9 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
             Labs &amp; Facilities
           </h1>
           <p className="mt-0.5 text-xs text-slate-500">
-            {lockedDeptId ? `Showing labs for your department` : 'Manage labs across all departments'}
+            {lockedDeptId
+              ? `Showing labs for your department`
+              : "Manage labs across all departments"}
           </p>
         </div>
         <button
@@ -299,7 +308,9 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
 
       {isGlobal && (
         <div className="flex items-center gap-3">
-          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Department</label>
+          <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+            Department
+          </label>
           <select
             value={selectedDeptId}
             onChange={(e) => setSelectedDeptId(e.target.value)}
@@ -315,7 +326,9 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
         </div>
       )}
 
-      {!isGlobal && departments.length > 0 && <div className="text-sm font-semibold text-navy">{departments[0]?.name}</div>}
+      {!isGlobal && departments.length > 0 && (
+        <div className="text-sm font-semibold text-navy">{departments[0]?.name}</div>
+      )}
 
       {selectedDeptId && (
         <div className="relative max-w-xs">
@@ -355,20 +368,28 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
               onClick={() => openEdit(lab)}
             >
               {lab.card_photo_url && (
-                <img src={lab.card_photo_url} alt="" className="mb-3 h-28 w-full rounded-lg object-cover" />
+                <img
+                  src={lab.card_photo_url}
+                  alt=""
+                  className="mb-3 h-28 w-full rounded-lg object-cover"
+                />
               )}
               {lab.accent_color && (
-                <div className="mb-1 text-[10px] font-bold uppercase tracking-widest text-crimson">{lab.accent_color}</div>
+                <div className="mb-1 text-[10px] font-bold uppercase tracking-widest text-crimson">
+                  {lab.accent_color}
+                </div>
               )}
               <p className="font-semibold text-slate-900 text-sm leading-snug">{lab.name}</p>
-              {lab.subtitle && <p className="mt-0.5 text-xs text-slate-500 truncate">{lab.subtitle}</p>}
+              {lab.subtitle && (
+                <p className="mt-0.5 text-xs text-slate-500 truncate">{lab.subtitle}</p>
+              )}
               <div className="mt-3 flex items-center justify-between">
                 <span
                   className={cn(
-                    'rounded-full px-2 py-0.5 text-[10px] font-semibold border',
-                    lab.status === 'published'
-                      ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                      : 'bg-slate-100 text-slate-500 border-slate-200'
+                    "rounded-full px-2 py-0.5 text-[10px] font-semibold border",
+                    lab.status === "published"
+                      ? "bg-emerald-50 text-emerald-700 border-emerald-200"
+                      : "bg-slate-100 text-slate-500 border-slate-200",
                   )}
                 >
                   {lab.status}
@@ -393,20 +414,29 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
           <div className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm" onClick={closePanel} />
           <div className="fixed inset-y-0 right-0 z-50 flex w-full max-w-lg flex-col bg-[#16181d] shadow-2xl border-l border-zinc-800 overflow-hidden">
             <div className="flex items-center justify-between border-b border-zinc-800 px-5 py-4 shrink-0">
-              <h2 className="font-semibold text-white text-sm">{editingId ? 'Edit Lab' : 'New Lab'}</h2>
-              <button onClick={closePanel} className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white transition">
+              <h2 className="font-semibold text-white text-sm">
+                {editingId ? "Edit Lab" : "New Lab"}
+              </h2>
+              <button
+                onClick={closePanel}
+                className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white transition"
+              >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
-            <form ref={formRef} onSubmit={handleSave} className="flex-1 overflow-y-auto p-5 space-y-4 admin-scroll">
+            <form
+              ref={formRef}
+              onSubmit={handleSave}
+              className="flex-1 overflow-y-auto p-5 space-y-4 admin-scroll"
+            >
               {isGlobal ? (
                 <div className="space-y-1">
                   <label className="field-label">Department</label>
                   <select
                     required
                     value={form.department_id}
-                    onChange={(e) => setField('department_id', e.target.value)}
+                    onChange={(e) => setField("department_id", e.target.value)}
                     className="field-input"
                   >
                     <option value="">Select department…</option>
@@ -419,14 +449,19 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
                 </div>
               ) : (
                 <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 px-3 py-2 text-sm text-zinc-400">
-                  Department: <span className="font-semibold text-white">{departments[0]?.name}</span>
+                  Department:{" "}
+                  <span className="font-semibold text-white">{departments[0]?.name}</span>
                 </div>
               )}
 
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <label className="field-label">Status</label>
-                  <select value={form.status} onChange={(e) => setField('status', e.target.value)} className="field-input">
+                  <select
+                    value={form.status}
+                    onChange={(e) => setField("status", e.target.value)}
+                    className="field-input"
+                  >
                     <option value="published">Published</option>
                     <option value="draft">Draft</option>
                   </select>
@@ -436,7 +471,7 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
                   <input
                     type="text"
                     value={form.accent}
-                    onChange={(e) => setField('accent', e.target.value)}
+                    onChange={(e) => setField("accent", e.target.value)}
                     placeholder="e.g. AI Lab"
                     className="field-input"
                   />
@@ -450,8 +485,8 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
                   type="text"
                   value={form.name}
                   onChange={(e) => {
-                    setField('name', e.target.value);
-                    if (!editingId) setField('slug', slugify(e.target.value));
+                    setField("name", e.target.value);
+                    if (!editingId) setField("slug", slugify(e.target.value));
                   }}
                   className="field-input"
                 />
@@ -462,7 +497,7 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
                 <input
                   type="text"
                   value={form.slug}
-                  onChange={(e) => setField('slug', slugify(e.target.value))}
+                  onChange={(e) => setField("slug", slugify(e.target.value))}
                   className="field-input"
                 />
               </div>
@@ -472,7 +507,7 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
                 <input
                   type="text"
                   value={form.subtitle}
-                  onChange={(e) => setField('subtitle', e.target.value)}
+                  onChange={(e) => setField("subtitle", e.target.value)}
                   placeholder="Brief one-liner"
                   className="field-input"
                 />
@@ -483,7 +518,7 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
                 <textarea
                   rows={3}
                   value={form.description}
-                  onChange={(e) => setField('description', e.target.value)}
+                  onChange={(e) => setField("description", e.target.value)}
                   className="field-input resize-none"
                 />
               </div>
@@ -501,25 +536,34 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <label className="field-label">Highlights</label>
-                  <button type="button" onClick={addHighlight} className="flex items-center gap-1 text-xs text-crimson hover:underline">
+                  <button
+                    type="button"
+                    onClick={addHighlight}
+                    className="flex items-center gap-1 text-xs text-crimson hover:underline"
+                  >
                     <Plus className="h-3 w-3" /> Add
                   </button>
                 </div>
-                {form.highlights.length === 0 && <p className="text-xs text-zinc-600">No highlights yet.</p>}
+                {form.highlights.length === 0 && (
+                  <p className="text-xs text-zinc-600">No highlights yet.</p>
+                )}
                 {form.highlights.map((hl, i) => (
-                  <div key={i} className="flex gap-2 items-start rounded-lg border border-zinc-800 bg-zinc-900/50 p-3">
+                  <div
+                    key={i}
+                    className="flex gap-2 items-start rounded-lg border border-zinc-800 bg-zinc-900/50 p-3"
+                  >
                     <div className="flex-1 space-y-2">
                       <input
                         type="text"
                         value={hl.title}
-                        onChange={(e) => updateHighlight(i, 'title', e.target.value)}
+                        onChange={(e) => updateHighlight(i, "title", e.target.value)}
                         placeholder="Title"
                         className="field-input text-xs"
                       />
                       <input
                         type="text"
                         value={hl.description}
-                        onChange={(e) => updateHighlight(i, 'description', e.target.value)}
+                        onChange={(e) => updateHighlight(i, "description", e.target.value)}
                         placeholder="Description"
                         className="field-input text-xs"
                       />
@@ -541,8 +585,12 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
                   disabled={saving}
                   className="flex items-center gap-2 rounded-lg bg-crimson px-4 py-2 text-sm font-semibold text-white hover:bg-crimson/90 disabled:opacity-50 transition"
                 >
-                  {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
-                  {editingId ? 'Save Changes' : 'Create Lab'}
+                  {saving ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Save className="h-4 w-4" />
+                  )}
+                  {editingId ? "Save Changes" : "Create Lab"}
                 </button>
               </div>
             </form>

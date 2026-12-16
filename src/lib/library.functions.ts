@@ -12,12 +12,7 @@ import { LIBRARY_FACILITY_SLUG } from "@/lib/library-paths";
 export { LIBRARY_FACILITY_SLUG, LIBRARY_PATH } from "@/lib/library-paths";
 
 export type LibraryResourceCategory =
-  | "e_journal"
-  | "database"
-  | "opac"
-  | "remote_access"
-  | "digital_library"
-  | "other";
+  "e_journal" | "database" | "opac" | "remote_access" | "digital_library" | "other";
 
 export interface LibraryResource {
   id: string;

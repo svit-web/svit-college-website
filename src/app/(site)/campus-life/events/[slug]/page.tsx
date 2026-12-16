@@ -105,9 +105,7 @@ export default async function EventLeaf({ params }: { params: Promise<{ slug: st
           <div className="flex items-start gap-3">
             <Calendar className="mt-0.5 h-5 w-5 shrink-0 text-crimson" />
             <div>
-              <div className="text-xs font-medium text-ink-mute">
-                Date
-              </div>
+              <div className="text-xs font-medium text-ink-mute">Date</div>
               <div className="font-medium text-navy">
                 {formatEventDates(event.start_date, event.end_date)}
               </div>
@@ -118,12 +116,15 @@ export default async function EventLeaf({ params }: { params: Promise<{ slug: st
             <div className="flex items-start gap-3">
               <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-crimson" />
               <div>
-                <div className="text-xs font-medium text-ink-mute">
-                  Location
-                </div>
+                <div className="text-xs font-medium text-ink-mute">Location</div>
                 <div className="font-medium text-navy">
                   {event.map_url ? (
-                    <a href={event.map_url} target="_blank" rel="noreferrer" className="hover:text-crimson">
+                    <a
+                      href={event.map_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="hover:text-crimson"
+                    >
                       {event.location}
                     </a>
                   ) : (
@@ -138,9 +139,7 @@ export default async function EventLeaf({ params }: { params: Promise<{ slug: st
             <div className="flex items-start gap-3">
               <Ticket className="mt-0.5 h-5 w-5 shrink-0 text-crimson" />
               <div>
-                <div className="text-xs font-medium text-ink-mute">
-                  Registration
-                </div>
+                <div className="text-xs font-medium text-ink-mute">Registration</div>
                 <a
                   href={event.registration_link}
                   target="_blank"
@@ -155,9 +154,7 @@ export default async function EventLeaf({ params }: { params: Promise<{ slug: st
 
           {event.club && (
             <div>
-              <div className="text-xs font-medium text-ink-mute">
-                Organised by
-              </div>
+              <div className="text-xs font-medium text-ink-mute">Organised by</div>
               {event.club.has_detail_page ? (
                 <Link
                   href={`/campus-life/clubs/${event.club.slug}`}
@@ -173,9 +170,7 @@ export default async function EventLeaf({ params }: { params: Promise<{ slug: st
 
           {!event.club && event.department && (
             <div>
-              <div className="text-xs font-medium text-ink-mute">
-                Department
-              </div>
+              <div className="text-xs font-medium text-ink-mute">Department</div>
               <span className="font-medium text-navy">{event.department.name}</span>
             </div>
           )}

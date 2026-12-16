@@ -1,14 +1,14 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState } from "react";
 import {
   getAllCourseAdmissionsDetails,
   type CourseAdmissionsDetails,
-} from '@/lib/admissions-details.functions';
-import { updateCourseAdmissionsDetails } from '@/lib/admissions-details-next';
-import { MediaUploader } from '@/components/admin-next/MediaUploader';
-import { toast } from 'sonner';
-import { Edit2, Loader2, GraduationCap } from 'lucide-react';
+} from "@/lib/admissions-details.functions";
+import { updateCourseAdmissionsDetails } from "@/lib/admissions-details-next";
+import { MediaUploader } from "@/components/admin-next/MediaUploader";
+import { toast } from "sonner";
+import { Edit2, Loader2, GraduationCap } from "lucide-react";
 
 type EditState = {
   id: string;
@@ -22,11 +22,11 @@ type EditState = {
 function toEditState(course: CourseAdmissionsDetails): EditState {
   return {
     id: course.id,
-    intake: course.intake?.toString() ?? '',
-    fees_per_semester: course.fees_per_semester ?? '',
-    duration: course.duration ?? '',
-    eligibility: course.eligibility ?? '',
-    brochure_file_url: course.brochure_file_url ?? '',
+    intake: course.intake?.toString() ?? "",
+    fees_per_semester: course.fees_per_semester ?? "",
+    duration: course.duration ?? "",
+    eligibility: course.eligibility ?? "",
+    brochure_file_url: course.brochure_file_url ?? "",
   };
 }
 
@@ -42,7 +42,7 @@ export function AdminAdmissionsDetailsPage() {
       const data = await getAllCourseAdmissionsDetails();
       setCourses(data);
     } catch {
-      toast.error('Failed to load courses');
+      toast.error("Failed to load courses");
     } finally {
       setFetching(false);
     }
@@ -64,11 +64,11 @@ export function AdminAdmissionsDetailsPage() {
         eligibility: editing.eligibility.trim() || null,
         brochure_file_url: editing.brochure_file_url.trim() || null,
       });
-      toast.success('Admissions details updated');
+      toast.success("Admissions details updated");
       setEditing(null);
       await load();
     } catch (e: any) {
-      toast.error(e.message ?? 'Save failed');
+      toast.error(e.message ?? "Save failed");
     } finally {
       setSaving(false);
     }
@@ -207,18 +207,18 @@ export function AdminAdmissionsDetailsPage() {
               {courses.map((c, i) => (
                 <tr
                   key={c.id}
-                  className={`border-t border-slate-100 ${i % 2 === 1 ? 'bg-slate-50/50' : ''}`}
+                  className={`border-t border-slate-100 ${i % 2 === 1 ? "bg-slate-50/50" : ""}`}
                 >
                   <td className="p-3 font-semibold text-navy">
                     {c.name}
                     <span className="ml-1.5 text-xs font-normal text-slate-400">{c.code}</span>
                   </td>
                   <td className="p-3 text-slate-500 text-xs">
-                    {c.department?.college?.name ?? '—'} / {c.department?.name ?? '—'}
+                    {c.department?.college?.name ?? "—"} / {c.department?.name ?? "—"}
                   </td>
-                  <td className="p-3 text-slate-500">{c.intake ?? '—'}</td>
-                  <td className="p-3 text-slate-500">{c.fees_per_semester || '—'}</td>
-                  <td className="p-3 text-slate-500">{c.duration || '—'}</td>
+                  <td className="p-3 text-slate-500">{c.intake ?? "—"}</td>
+                  <td className="p-3 text-slate-500">{c.fees_per_semester || "—"}</td>
+                  <td className="p-3 text-slate-500">{c.duration || "—"}</td>
                   <td className="p-3 text-slate-500">
                     {c.brochure_file_url ? (
                       <a
@@ -230,7 +230,7 @@ export function AdminAdmissionsDetailsPage() {
                         View
                       </a>
                     ) : (
-                      '—'
+                      "—"
                     )}
                   </td>
                   <td className="p-3">

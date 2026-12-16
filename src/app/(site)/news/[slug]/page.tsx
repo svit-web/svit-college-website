@@ -70,11 +70,7 @@ export async function generateMetadata({
   };
 }
 
-export default async function NewsDetailPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+export default async function NewsDetailPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   const loaded = await loadPost(slug);
   if (!loaded) notFound();
@@ -101,11 +97,16 @@ export default async function NewsDetailPage({
           Home
         </Link>
         <ChevronRight aria-hidden className="h-3 w-3" />
-        <Link href="/news" className="-my-1.5 inline-block py-1.5 transition-colors hover:text-crimson">
+        <Link
+          href="/news"
+          className="-my-1.5 inline-block py-1.5 transition-colors hover:text-crimson"
+        >
           News
         </Link>
         <ChevronRight aria-hidden className="h-3 w-3" />
-        <span aria-current="page" className="truncate text-ink-soft">{post.title}</span>
+        <span aria-current="page" className="truncate text-ink-soft">
+          {post.title}
+        </span>
       </nav>
 
       <div className="container-page max-w-4xl pb-16 pt-6">

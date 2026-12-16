@@ -8,7 +8,8 @@ import { getAllMOUs } from "@/lib/mous.functions";
 
 export const metadata: Metadata = {
   title: "AICTE & Accreditation - SVIT Vasad",
-  description: "SVIT Vasad's accreditations, approvals, academic regulations, mandatory disclosures and industry MOUs.",
+  description:
+    "SVIT Vasad's accreditations, approvals, academic regulations, mandatory disclosures and industry MOUs.",
   alternates: { canonical: "/about/accreditation" },
 };
 
@@ -105,9 +106,7 @@ export default async function AccreditationPage() {
 
           {/* Related documents */}
           <div className="mt-8">
-            <h3 className="text-sm font-medium text-navy">
-              Related Documents
-            </h3>
+            <h3 className="text-sm font-medium text-navy">Related Documents</h3>
             <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {(c?.accreditation?.relatedDocuments ?? []).map((d) => (
                 <li key={d.label}>
@@ -131,9 +130,15 @@ export default async function AccreditationPage() {
       {/* The full list lives with Placement; reviewers still get here from this page. */}
       <section className="py-16 md:py-20">
         <div className="container-page">
-          <SectionHeading eyebrow="Industry Partnerships" title="Memoranda of Understanding" variant="eyebrow" />
+          <SectionHeading
+            eyebrow="Industry Partnerships"
+            title="Memoranda of Understanding"
+            variant="eyebrow"
+          />
           <p className="mt-4 max-w-3xl text-ink-soft">
-            SVIT has signed {mous.length > 0 ? `${mous.length} ` : ""}MOUs with leading industries and organizations to provide students with internships, expert lectures, and hands-on training opportunities.
+            SVIT has signed {mous.length > 0 ? `${mous.length} ` : ""}MOUs with leading industries
+            and organizations to provide students with internships, expert lectures, and hands-on
+            training opportunities.
           </p>
           <Link
             href="/placement/mous"

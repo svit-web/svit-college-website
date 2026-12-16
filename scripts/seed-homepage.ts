@@ -7,7 +7,8 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "../src/integrations/supabase/types";
 
 const supabaseUrl = "https://mzlvjgtsrepzxynntbtt.supabase.co";
-const supabaseKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im16bHZqZ3RzcmVwenh5bm50YnR0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQzNTY4ODEsImV4cCI6MjA5OTkzMjg4MX0.X4z09Gkbn7rt1akC33bW6RxPVbmOpqCNq9EWd6tOmwo";
+const supabaseKey =
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im16bHZqZ3RzcmVwenh5bm50YnR0Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODQzNTY4ODEsImV4cCI6MjA5OTkzMjg4MX0.X4z09Gkbn7rt1akC33bW6RxPVbmOpqCNq9EWd6tOmwo";
 
 if (!supabaseUrl || !supabaseKey) {
   console.error("Missing Supabase credentials");
@@ -27,47 +28,70 @@ const stats = [
 ];
 
 const whyChoose = [
-  { title: "AICTE-approved programmes", desc: "Nationally recognised curriculum aligned with industry standards.", icon: "BadgeCheck" },
-  { title: "Experienced faculty", desc: "100+ senior mentors with academic and industry backgrounds.", icon: "GraduationCap" },
-  { title: "Strong placement record", desc: "95%+ placement across engineering, MBA and MCA programmes.", icon: "Briefcase" },
-  { title: "Modern infrastructure", desc: "Well-equipped labs, digital library and innovation centres.", icon: "Building2" },
-  { title: "Vibrant campus life", desc: "50+ clubs, sports and cultural fests all year round.", icon: "Users" },
-  { title: "Research & innovation", desc: "Funded projects, patents and startup incubation support.", icon: "Lightbulb" },
+  {
+    title: "AICTE-approved programmes",
+    desc: "Nationally recognised curriculum aligned with industry standards.",
+    icon: "BadgeCheck",
+  },
+  {
+    title: "Experienced faculty",
+    desc: "100+ senior mentors with academic and industry backgrounds.",
+    icon: "GraduationCap",
+  },
+  {
+    title: "Strong placement record",
+    desc: "95%+ placement across engineering, MBA and MCA programmes.",
+    icon: "Briefcase",
+  },
+  {
+    title: "Modern infrastructure",
+    desc: "Well-equipped labs, digital library and innovation centres.",
+    icon: "Building2",
+  },
+  {
+    title: "Vibrant campus life",
+    desc: "50+ clubs, sports and cultural fests all year round.",
+    icon: "Users",
+  },
+  {
+    title: "Research & innovation",
+    desc: "Funded projects, patents and startup incubation support.",
+    icon: "Lightbulb",
+  },
 ];
 
-const trustBadges = [
-  "AICTE Approved",
-  "NAAC Accredited",
-  "5000+ Students",
-  "15+ Acre Campus"
-];
+const trustBadges = ["AICTE Approved", "NAAC Accredited", "5000+ Students", "15+ Acre Campus"];
 
 // From src/data/heroHighlights.ts
 const heroHighlights = [
   {
-    image: "https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1200&q=80",
+    image:
+      "https://images.unsplash.com/photo-1562774053-701939374585?auto=format&fit=crop&w=1200&q=80",
     eyebrow: "Campus",
     title: "15+ Acre Green Campus",
-    subtitle: "Modern academic blocks & landscaped grounds"
+    subtitle: "Modern academic blocks & landscaped grounds",
   },
   {
-    image: "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=1200&q=80",
+    image:
+      "https://images.unsplash.com/photo-1581091226825-a6a2a5aee158?auto=format&fit=crop&w=1200&q=80",
     eyebrow: "Facilities",
     title: "Advanced Labs & Workshops",
-    subtitle: "Industry-grade equipment across departments"
+    subtitle: "Industry-grade equipment across departments",
   },
   {
-    image: "https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=1200&q=80",
+    image:
+      "https://images.unsplash.com/photo-1521587760476-6c12a4b040da?auto=format&fit=crop&w=1200&q=80",
     eyebrow: "Learning",
     title: "Digital Library",
-    subtitle: "50,000+ books and online journals"
+    subtitle: "50,000+ books and online journals",
   },
   {
-    image: "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=80",
+    image:
+      "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=80",
     eyebrow: "Student Life",
     title: "Events, Clubs & Sports",
-    subtitle: "A vibrant campus culture"
-  }
+    subtitle: "A vibrant campus culture",
+  },
 ];
 
 const quickLinks = [
@@ -91,7 +115,8 @@ async function seedHomepage() {
     eyebrow: "Est. 2005 · Vasad, Gujarat",
     title: "Build Your Future.",
     title_accent: "Shape The World.",
-    subtitle: "SVIT Vasad is a premier institute offering AICTE-approved programmes in engineering, management and applied sciences with 95%+ placement across 200+ recruiting partners.",
+    subtitle:
+      "SVIT Vasad is a premier institute offering AICTE-approved programmes in engineering, management and applied sciences with 95%+ placement across 200+ recruiting partners.",
     image_url: "/assets/campus-hero.jpg",
     link_label: "Apply Now",
     link_href: "/admissions/inquiry",

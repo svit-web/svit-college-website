@@ -51,9 +51,7 @@ export function CollegesMegaPanel({
                   className="h-8 w-8 shrink-0 border border-line bg-surface p-0.5 text-navy"
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-medium">
-                    {c.shortCode}
-                  </span>
+                  <span className="block text-xs font-medium">{c.shortCode}</span>
                   <span className="block truncate text-[12.5px] text-ink-mute">{c.name}</span>
                 </span>
                 <ChevronRight
@@ -92,11 +90,7 @@ export function CollegesMegaPanel({
                   className="flex items-center gap-2.5 py-1.5 text-[14px] text-ink/85 transition-colors hover:text-crimson"
                 >
                   {d.logo_url ? (
-                    <img
-                      src={d.logo_url}
-                      alt=""
-                      className="h-5 w-5 shrink-0 object-contain"
-                    />
+                    <img src={d.logo_url} alt="" className="h-5 w-5 shrink-0 object-contain" />
                   ) : (
                     <span className="h-5 w-5 shrink-0" aria-hidden />
                   )}

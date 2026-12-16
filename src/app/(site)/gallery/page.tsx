@@ -59,9 +59,7 @@ export default async function GalleryIndex() {
                       {album.title}
                     </h3>
                     {album.description && (
-                      <p className="mt-1 text-sm text-ink-soft line-clamp-2">
-                        {album.description}
-                      </p>
+                      <p className="mt-1 text-sm text-ink-soft line-clamp-2">{album.description}</p>
                     )}
                   </div>
                 </Link>

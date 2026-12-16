@@ -1,9 +1,9 @@
-'use client';
+"use client";
 
-import { useEffect, useMemo, useState } from 'react';
-import { ChevronRight, Folder, Loader2, Search, X } from 'lucide-react';
-import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
-import { createClient } from '@/app/lib/supabase/client';
+import { useEffect, useMemo, useState } from "react";
+import { ChevronRight, Folder, Loader2, Search, X } from "lucide-react";
+import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
+import { createClient } from "@/app/lib/supabase/client";
 
 interface MediaFolderRow {
   id: string;
@@ -34,14 +34,14 @@ export function MediaLibraryPicker({ open, onClose, onSelect }: MediaLibraryPick
   const [folderPath, setFolderPath] = useState<MediaFolderRow[]>([]);
   const [folders, setFolders] = useState<MediaFolderRow[]>([]);
   const [files, setFiles] = useState<MediaFileRow[]>([]);
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setCurrentFolderId(null);
     setFolderPath([]);
-    setSearch('');
+    setSearch("");
   }, [open]);
 
   useEffect(() => {
@@ -57,19 +57,28 @@ export function MediaLibraryPicker({ open, onClose, onSelect }: MediaLibraryPick
       // stays scoped to the current folder, folders included.
       let folderRows: MediaFolderRow[] = [];
       if (!trimmed) {
-        let folderQuery = supabase.from('media_folders').select('id, name, parent_id').is('deleted_at', null);
-        folderQuery = currentFolderId ? folderQuery.eq('parent_id', currentFolderId) : folderQuery.is('parent_id', null);
-        const { data } = await folderQuery.order('name', { ascending: true });
+        let folderQuery = supabase
+          .from("media_folders")
+          .select("id, name, parent_id")
+          .is("deleted_at", null);
+        folderQuery = currentFolderId
+          ? folderQuery.eq("parent_id", currentFolderId)
+          : folderQuery.is("parent_id", null);
+        const { data } = await folderQuery.order("name", { ascending: true });
         folderRows = data || [];
       }
 
       let fileQuery = supabase
-        .from('media_files')
-        .select('id, filename, file_path, folder_id')
-        .is('deleted_at', null)
-        .ilike('mime_type', 'image/%');
-      fileQuery = trimmed ? fileQuery.ilike('filename', `%${trimmed}%`) : fileQuery.eq('folder_id', currentFolderId);
-      const { data: fileRows } = await fileQuery.order('created_at', { ascending: false }).limit(200);
+        .from("media_files")
+        .select("id, filename, file_path, folder_id")
+        .is("deleted_at", null)
+        .ilike("mime_type", "image/%");
+      fileQuery = trimmed
+        ? fileQuery.ilike("filename", `%${trimmed}%`)
+        : fileQuery.eq("folder_id", currentFolderId);
+      const { data: fileRows } = await fileQuery
+        .order("created_at", { ascending: false })
+        .limit(200);
 
       if (cancelled) return;
       setFolders(folderRows);
@@ -86,7 +95,7 @@ export function MediaLibraryPicker({ open, onClose, onSelect }: MediaLibraryPick
   const openFolder = (folder: MediaFolderRow) => {
     setFolderPath((p) => [...p, folder]);
     setCurrentFolderId(folder.id);
-    setSearch('');
+    setSearch("");
   };
 
   const goToCrumb = (index: number) => {
@@ -97,7 +106,7 @@ export function MediaLibraryPicker({ open, onClose, onSelect }: MediaLibraryPick
       setFolderPath((p) => p.slice(0, index + 1));
       setCurrentFolderId(folderPath[index].id);
     }
-    setSearch('');
+    setSearch("");
   };
 
   return (
@@ -115,7 +124,11 @@ export function MediaLibraryPicker({ open, onClose, onSelect }: MediaLibraryPick
             className="w-full border-0 bg-transparent text-sm text-slate-700 placeholder:text-slate-400 focus:outline-none"
           />
           {search && (
-            <button type="button" onClick={() => setSearch('')} className="rounded-full p-1 text-slate-400 hover:bg-slate-100">
+            <button
+              type="button"
+              onClick={() => setSearch("")}
+              className="rounded-full p-1 text-slate-400 hover:bg-slate-100"
+            >
               <X className="h-3.5 w-3.5" />
             </button>
           )}
@@ -144,7 +157,7 @@ export function MediaLibraryPicker({ open, onClose, onSelect }: MediaLibraryPick
             </div>
           ) : folders.length === 0 && files.length === 0 ? (
             <p className="py-12 text-center text-sm text-slate-500">
-              {search ? 'No images match that search.' : 'This folder is empty.'}
+              {search ? "No images match that search." : "This folder is empty."}
             </p>
           ) : (
             <div className="grid grid-cols-3 gap-3 py-2 sm:grid-cols-4">
@@ -156,7 +169,9 @@ export function MediaLibraryPicker({ open, onClose, onSelect }: MediaLibraryPick
                   className="flex flex-col items-center gap-1 rounded-lg border border-slate-200 p-3 text-center hover:border-crimson hover:bg-crimson/5"
                 >
                   <Folder className="h-8 w-8 text-slate-400" />
-                  <span className="truncate w-full text-xs font-semibold text-navy">{folder.name}</span>
+                  <span className="truncate w-full text-xs font-semibold text-navy">
+                    {folder.name}
+                  </span>
                 </button>
               ))}
               {files.map((file) => (
@@ -167,7 +182,11 @@ export function MediaLibraryPicker({ open, onClose, onSelect }: MediaLibraryPick
                   className="group relative aspect-square overflow-hidden rounded-lg border border-slate-200 hover:border-crimson"
                   title={file.filename}
                 >
-                  <img src={file.file_path} alt={file.filename} className="h-full w-full object-cover" />
+                  <img
+                    src={file.file_path}
+                    alt={file.filename}
+                    className="h-full w-full object-cover"
+                  />
                   <span className="absolute inset-x-0 bottom-0 truncate bg-black/60 px-1.5 py-1 text-[10px] text-white opacity-0 group-hover:opacity-100">
                     {file.filename}
                   </span>
