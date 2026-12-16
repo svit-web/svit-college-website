@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { createClient } from "../supabase/server";
 import { FULL_ACCESS_ROLE_CODES } from "@/lib/admin-sections";
 
@@ -43,8 +44,12 @@ const AUTHORIZED_ROLE_CODES = [...FULL_ACCESS_ROLE_CODES, "sports_secretary", "l
 /**
  * Get the current admin user with roles from server-side session.
  * Returns null if not authenticated or not authorized.
+ *
+ * Wrapped in React cache() so the layout, page and any nested server
+ * component share one lookup per request instead of repeating the auth
+ * round-trip and three queries each.
  */
-export async function getAdminUser(): Promise<AdminUser | null> {
+export const getAdminUser = cache(async (): Promise<AdminUser | null> => {
   const supabase = await createClient();
 
   const {
@@ -136,7 +141,7 @@ export async function getAdminUser(): Promise<AdminUser | null> {
     roles,
     sections,
   };
-}
+});
 
 /**
  * Require admin access. Throws redirect to login if not authenticated.
