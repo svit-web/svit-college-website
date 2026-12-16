@@ -178,6 +178,8 @@ export async function getCollegeHomepageItems(collegeSlug: string) {
     .from("colleges")
     .select("id")
     .eq("slug", collegeSlug)
+    .eq("status", "published")
+    .is("deleted_at", null)
     .maybeSingle();
   if (!college) return [];
 

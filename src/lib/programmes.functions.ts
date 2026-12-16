@@ -34,6 +34,7 @@ export async function getAllProgrammes() {
       "code, name, tagline, short_name, full_name, duration, eligibility, intake, color, degree_level, description",
     )
     .eq("status", "published")
+    .is("deleted_at", null)
     .eq("is_programme", true)
     .is("department_id", null);
 
@@ -49,6 +50,7 @@ export async function getProgrammeBySlug(slug: string) {
     .from("courses")
     .select("code, name, tagline, full_name, duration, eligibility, intake, description, metadata")
     .eq("status", "published")
+    .is("deleted_at", null)
     .eq("code", slug)
     .eq("is_programme", true)
     .is("department_id", null)

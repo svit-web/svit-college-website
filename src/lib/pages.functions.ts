@@ -68,6 +68,7 @@ export async function getAboutPage() {
     .select("metadata")
     .eq("slug", "about")
     .eq("status", "published")
+    .is("deleted_at", null)
     .maybeSingle();
 
   if (error) throw error;
@@ -90,6 +91,7 @@ export async function getAdmissionsPage() {
     .select("metadata")
     .eq("slug", "admissions")
     .eq("status", "published")
+    .is("deleted_at", null)
     .maybeSingle();
 
   if (error) throw error;
