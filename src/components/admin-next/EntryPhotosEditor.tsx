@@ -364,7 +364,11 @@ export function EntryPhotosEditor({
     if (!window.confirm("Remove this photo from the album?")) return;
     const prev = photos;
     setPhotos((p) => p.filter((x) => x.id !== photo.id));
-    const { error } = await supabase.from("gallery_media").delete().eq("id", photo.id);
+    // Soft delete so the photo lands in Trash and can be restored.
+    const { error } = await supabase
+      .from("gallery_media")
+      .update({ deleted_at: new Date().toISOString() })
+      .eq("id", photo.id);
     if (error) {
       toast.error(`Could not remove photo: ${error.message}`);
       setPhotos(prev);
