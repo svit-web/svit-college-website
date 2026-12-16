@@ -30,5 +30,5 @@ export async function getAllCourseAdmissionsDetails() {
     .is("deleted_at", null)
     .order("name", { ascending: true });
 
-  return unwrap<CourseAdmissionsDetails[]>(result as any, "courses");
+  return unwrap<CourseAdmissionsDetails[]>(result, "courses");
 }

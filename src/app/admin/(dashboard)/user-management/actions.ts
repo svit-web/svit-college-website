@@ -7,6 +7,7 @@
 // anything — never trust a client-supplied isAdmin flag for these.
 import { requireAdmin, isAdmin as isGlobalAdmin } from "@/app/lib/auth/admin";
 import { FULL_ACCESS_ROLE_CODES } from "@/lib/admin-sections";
+import type { Json } from "@/integrations/supabase/types";
 
 export interface PortalUserRole {
   userRoleId: string;
@@ -196,23 +197,26 @@ export async function listPortalUsers(): Promise<PortalUser[]> {
   if (disabledSectionErr) throw new Error(disabledSectionErr.message);
 
   const disabledUserIds = new Set(
-    [...(disabledRoleRows ?? []), ...(disabledSectionRows ?? [])].map(
-      (r: any) => r.user_id as string,
-    ),
+    [...(disabledRoleRows ?? []), ...(disabledSectionRows ?? [])].map((r) => r.user_id as string),
   );
 
-  const trustNames = new Map((trusts ?? []).map((t: any) => [t.id, t.name]));
-  const collegeNames = new Map((colleges ?? []).map((c: any) => [c.id, c.name]));
-  const departmentNames = new Map((departments ?? []).map((d: any) => [d.id, d.name]));
-  const profileById = new Map((profiles ?? []).map((p: any) => [p.id, p]));
+  const trustNames = new Map((trusts ?? []).map((t) => [t.id, t.name]));
+  const collegeNames = new Map((colleges ?? []).map((c) => [c.id, c.name]));
+  const departmentNames = new Map((departments ?? []).map((d) => [d.id, d.name]));
+  const profileById = new Map((profiles ?? []).map((p) => [p.id, p]));
 
-  const scopeLabel = (r: any) => {
+  const scopeLabel = (r: {
+    scope_type: string;
+    trust_id: string | null;
+    college_id: string | null;
+    department_id: string | null;
+  }) => {
     if (r.scope_type === "global") return "Global";
-    if (r.scope_type === "trust") return `Trust: ${trustNames.get(r.trust_id) ?? "Unknown"}`;
+    if (r.scope_type === "trust") return `Trust: ${trustNames.get(r.trust_id ?? "") ?? "Unknown"}`;
     if (r.scope_type === "college")
-      return `College: ${collegeNames.get(r.college_id) ?? "Unknown"}`;
+      return `College: ${collegeNames.get(r.college_id ?? "") ?? "Unknown"}`;
     if (r.scope_type === "department")
-      return `Department: ${departmentNames.get(r.department_id) ?? "Unknown"}`;
+      return `Department: ${departmentNames.get(r.department_id ?? "") ?? "Unknown"}`;
     return r.scope_type;
   };
 
@@ -233,7 +237,7 @@ export async function listPortalUsers(): Promise<PortalUser[]> {
   }
 
   const sectionsByUser = new Map<string, PortalUserSectionGrant[]>();
-  for (const sg of (sectionGrantRows ?? []) as any[]) {
+  for (const sg of sectionGrantRows ?? []) {
     const list = sectionsByUser.get(sg.user_id) ?? [];
     list.push({
       userSectionGrantId: sg.id,
@@ -244,7 +248,7 @@ export async function listPortalUsers(): Promise<PortalUser[]> {
     sectionsByUser.set(sg.user_id, list);
   }
 
-  return (authList?.users ?? []).map((u: any) => {
+  return (authList?.users ?? []).map((u) => {
     const profile = profileById.get(u.id);
     return {
       id: u.id,
@@ -528,7 +532,7 @@ export async function setPortalUserAccessEnabled(
             deleted_at: null,
             deleted_by: null,
             updated_by: admin.id,
-            metadata: metadata as any,
+            metadata: metadata as Json,
           })
           .eq("id", row.id);
         if (updateErr) throw new Error(updateErr.message);
@@ -558,7 +562,7 @@ export async function setPortalUserAccessEnabled(
           metadata: {
             ...((row.metadata as Record<string, unknown> | null) ?? {}),
             access_disabled: true,
-          } as any,
+          } as Json,
         })
         .eq("id", row.id);
       if (updateErr) throw new Error(updateErr.message);

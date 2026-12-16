@@ -58,7 +58,7 @@ export async function getAllCenters() {
     .is("deleted_at", null)
     .order("name", { ascending: true });
 
-  return unwrap<CenterListItem[]>(result as any, "centers");
+  return unwrap<CenterListItem[]>(result, "centers");
 }
 
 // Centers with their own top-level nav entry/page are excluded from the

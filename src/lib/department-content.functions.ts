@@ -73,7 +73,7 @@ export async function getStaffByDepartmentId(departmentId: string) {
     throw error;
   }
 
-  const staffIds = [...new Set((data ?? []).map((a: any) => a.staff_profiles?.id).filter(Boolean))];
+  const staffIds = [...new Set((data ?? []).map((a) => a.staff_profiles?.id).filter(Boolean))];
   const { data: workExp } = staffIds.length
     ? await supabase
         .from("staff_work_experience")
@@ -91,8 +91,8 @@ export async function getStaffByDepartmentId(departmentId: string) {
   }
 
   const members = (data ?? [])
-    .filter((a: any) => a.staff_profiles?.status === "published" && !a.staff_profiles?.deleted_at)
-    .map((a: any): DeptStaffMember => {
+    .filter((a) => a.staff_profiles?.status === "published" && !a.staff_profiles?.deleted_at)
+    .map((a): DeptStaffMember => {
       const s = a.staff_profiles;
       const designationTitle = a.designations?.title ?? "Faculty";
       const heldPosts = postsForIds(a.post_ids, posts ?? []);
@@ -282,11 +282,11 @@ async function toDeptActivities(query: ReturnType<typeof activitiesQuery>) {
   }
 
   const rows = [...(data ?? [])].sort(compareEventsBySortOrder);
-  const albums = await getEntryAlbums(rows.map((r: any) => r.album_id)).catch(
+  const albums = await getEntryAlbums(rows.map((r) => r.album_id)).catch(
     () => new Map<string, EntryAlbum>(),
   );
 
-  return rows.map((a: any): DeptActivity => ({
+  return rows.map((a): DeptActivity => ({
     id: a.id,
     slug: a.slug,
     type: a.event_type,
