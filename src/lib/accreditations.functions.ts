@@ -23,13 +23,16 @@ export async function getAllAccreditations() {
   const supabase = publicSupabase();
   const result = await supabase
     .from("accreditations")
-    .select("id, organization, value, accreditation_body, description")
+    .select("id, organization, value, accreditation_body, description, document_url")
     .eq("status", "published")
     .is("deleted_at", null)
     .order("organization", { ascending: true });
 
   return unwrap<
-    Pick<Accreditation, "id" | "organization" | "value" | "accreditation_body" | "description">[]
+    Pick<
+      Accreditation,
+      "id" | "organization" | "value" | "accreditation_body" | "description" | "document_url"
+    >[]
   >(result as any, "accreditations");
 }
 
