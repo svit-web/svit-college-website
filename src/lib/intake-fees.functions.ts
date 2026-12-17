@@ -31,6 +31,7 @@ export async function getAllCoursesWithIntakeFees() {
     `,
     )
     .eq("status", "published")
+    .order("sort_order", { ascending: true })
     .order("name", { ascending: true });
 
   if (error) {

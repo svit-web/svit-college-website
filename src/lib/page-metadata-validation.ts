@@ -33,6 +33,9 @@ export function validateAboutPageMetadata(value: unknown): string | null {
       return `metadata.leadership.${person} must be a single object, not an array`;
     }
   }
+  if (leadership?.trustees !== undefined && !Array.isArray(leadership.trustees)) {
+    return "metadata.leadership.trustees must be an array";
+  }
   return null;
 }
 

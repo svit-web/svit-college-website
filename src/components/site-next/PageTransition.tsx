@@ -33,9 +33,9 @@ const SLIDE_PX = 120;
  */
 export function PageTransition({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const reduce = useReducedMotion();
+  const reduce = Boolean(useReducedMotion());
   const navigating = useSyncExternalStore(subscribeToNavigation, isNavigating, () => false);
-  const leaving = navigating && getNavigationOrigin() === pathname;
+  const leaving = !reduce && navigating && getNavigationOrigin() === pathname;
   const offset = getNavigationDirection() === "back" ? -SLIDE_PX : SLIDE_PX;
 
   useEffect(() => {
@@ -43,18 +43,20 @@ export function PageTransition({ children }: { children: ReactNode }) {
     return () => cancelAnimationFrame(id);
   }, [pathname]);
 
-  if (reduce) return <>{children}</>;
-
   // overflow-x-clip: the sliding page mustn't add a horizontal scrollbar. Unlike
   // overflow-hidden it leaves position: sticky working.
+  // Keep the wrapper and motion.div mounted even under prefers-reduced-motion
+  // (suppressing motion props instead of returning <>{children}</> early):
+  // useReducedMotion() is null on the server and true on the client, so an
+  // early return changes the DOM tree during hydration.
   return (
     <div className="overflow-x-clip">
       <AnimatePresence initial={false}>
         <motion.div
           key={pathname}
-          initial={{ opacity: 0, x: offset }}
+          initial={reduce ? false : { opacity: 0, x: offset }}
           animate={leaving ? { opacity: 0, x: -offset } : { opacity: 1, x: 0 }}
-          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+          transition={reduce ? { duration: 0 } : { duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
         >
           {children}
         </motion.div>

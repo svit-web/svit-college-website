@@ -17,6 +17,7 @@ export interface Programme {
   color: string;
   accent: string;
   description: string;
+  sort_order: number;
   metadata: {
     outcomes: string[];
     highlights: string[];
@@ -31,11 +32,13 @@ export async function getAllProgrammes() {
   const result = await supabase
     .from("courses")
     .select(
-      "code, name, tagline, short_name, full_name, duration, eligibility, intake, color, degree_level, description",
+      "code, name, tagline, short_name, full_name, duration, eligibility, intake, color, degree_level, description, sort_order",
     )
     .eq("status", "published")
     .eq("is_programme", true)
-    .is("department_id", null);
+    .is("department_id", null)
+    .order("sort_order", { ascending: true })
+    .order("name", { ascending: true });
 
   return unwrap<Programme[]>(result as any, "programmes");
 }

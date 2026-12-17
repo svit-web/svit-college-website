@@ -27,6 +27,7 @@ export async function getAllCourseAdmissionsDetails() {
     .eq("is_programme", false)
     .not("department_id", "is", null)
     .is("deleted_at", null)
+    .order("sort_order", { ascending: true })
     .order("name", { ascending: true });
 
   return unwrap<CourseAdmissionsDetails[]>(result as any, "courses");

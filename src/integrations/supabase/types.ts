@@ -1126,6 +1126,7 @@ export type Database = {
           metadata: Json
           name: string
           short_name: string | null
+          sort_order: number
           status: Database["public"]["Enums"]["content_status"]
           tagline: string | null
           updated_at: string
@@ -1155,6 +1156,7 @@ export type Database = {
           metadata?: Json
           name: string
           short_name?: string | null
+          sort_order?: number
           status?: Database["public"]["Enums"]["content_status"]
           tagline?: string | null
           updated_at?: string
@@ -1184,6 +1186,7 @@ export type Database = {
           metadata?: Json
           name?: string
           short_name?: string | null
+          sort_order?: number
           status?: Database["public"]["Enums"]["content_status"]
           tagline?: string | null
           updated_at?: string

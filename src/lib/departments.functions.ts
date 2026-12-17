@@ -134,6 +134,7 @@ export interface DeptCourse {
   year_started: number | null;
   duration_years: number | null;
   intake: number | null;
+  sort_order: number;
   metadata: { [key: string]: any };
 }
 
@@ -144,11 +145,13 @@ export async function getCoursesByDepartmentId(departmentId: string) {
   const supabase = publicSupabase();
   const { data, error } = await supabase
     .from('courses')
-    .select('id, name, code, degree_level, metadata, short_name, year_started, duration_years, intake')
+    .select('id, name, code, degree_level, metadata, short_name, year_started, duration_years, intake, sort_order')
     .eq('department_id', departmentId)
     .eq('status', 'published')
     .is('deleted_at', null)
-    .order('degree_level', { ascending: true });
+    .order('degree_level', { ascending: true })
+    .order('sort_order', { ascending: true })
+    .order('name', { ascending: true });
 
   if (error) throw error;
   return (data ?? []) as DeptCourse[];
