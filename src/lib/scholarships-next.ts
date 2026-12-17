@@ -4,6 +4,21 @@
 import { createClient } from "@/app/lib/supabase/client";
 import type { Scholarship } from "@/lib/scholarships.functions";
 
+/**
+ * Every non-deleted scholarship, drafts included. Reads with the admin's
+ * session: the anon SELECT policy only returns published rows.
+ */
+export async function getAllScholarshipsAdmin(): Promise<Scholarship[]> {
+  const { data, error } = await createClient()
+    .from("scholarships")
+    .select("*")
+    .is("deleted_at", null)
+    .order("sort_order", { ascending: true })
+    .order("created_at", { ascending: true });
+  if (error) throw error;
+  return (data ?? []) as unknown as Scholarship[];
+}
+
 export async function upsertScholarship(
   input: Partial<Scholarship> & { name: string; type: string },
 ): Promise<Scholarship> {

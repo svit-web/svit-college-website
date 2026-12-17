@@ -30,15 +30,3 @@ export async function getAllScholarships() {
 
   return unwrapAs<Scholarship[]>(result, "scholarships");
 }
-
-export async function getAllScholarshipsAdmin() {
-  const supabase = publicSupabase();
-  const result = await supabase
-    .from("scholarships")
-    .select("*")
-    .is("deleted_at", null)
-    .order("sort_order", { ascending: true })
-    .order("created_at", { ascending: true });
-
-  return unwrapAs<Scholarship[]>(result, "scholarships");
-}
