@@ -76,7 +76,6 @@ const DEFAULT_COLUMNS: FooterColumn[] = [
     links: [
       { label: "Anti-Ragging", to: "/anti-ragging" },
       { label: "Grievance Redressal", to: "/grievance" },
-      { label: "Downloads", to: "/downloads" },
       { label: "Careers", to: "/careers" },
     ],
     externalLinks: [{ label: "Alumni", href: "https://alumni.svitvasad.ac.in" }],

@@ -69,7 +69,8 @@ export function defaultHomePopup(admissionYear: string): HomePopup {
     title_accent: "engineering journey",
     body: "AICTE-approved programmes on a 15-acre campus in Vasad, Gujarat. Talk to our admissions team today.",
     primary: { label: "Enquire Now", href: "/admissions" },
-    secondary: { label: "Download Brochure", href: "/downloads" },
+    // No second button by default (the Downloads page is hidden).
+    secondary: { label: "", href: "" },
     image_url: null,
     image_alt: "",
     image_shape: "portrait",

@@ -23,8 +23,8 @@ export function CTABanner({
   subtitle,
   primaryActionLabel = DEFAULT_MISC.cta_button_label,
   primaryActionTo = "/admissions",
-  secondaryActionLabel = "Download Brochure",
-  secondaryActionTo = "/downloads",
+  secondaryActionLabel,
+  secondaryActionTo,
 }: CTABannerProps) {
   const resolvedEyebrow =
     eyebrow ?? (misc?.admission_year ? `Admissions Open ${misc.admission_year}` : undefined);
@@ -56,10 +56,12 @@ export function CTABanner({
               <span>{primaryActionLabel}</span>
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
-            <Link href={secondaryActionTo} className={pillOutline}>
-              <Download className="h-4 w-4" />
-              <span>{secondaryActionLabel}</span>
-            </Link>
+            {secondaryActionLabel && secondaryActionTo && (
+              <Link href={secondaryActionTo} className={pillOutline}>
+                <Download className="h-4 w-4" />
+                <span>{secondaryActionLabel}</span>
+              </Link>
+            )}
           </div>
         </Reveal>
       </div>

@@ -49,7 +49,6 @@ const STATIC_ROUTES: Array<[path: string, priority: number, changeFrequency: Cha
   ["/campus-life/centre-of-excellence", 0.5, "monthly"],
   ["/campus-life/central-library", 0.5, "monthly"],
   ["/campus-life/sports-and-athletics", 0.5, "monthly"],
-  ["/downloads", 0.5, "weekly"],
   ["/careers", 0.5, "weekly"],
   ["/parents", 0.4, "monthly"],
   ["/anti-ragging", 0.4, "yearly"],

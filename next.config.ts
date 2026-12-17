@@ -81,6 +81,9 @@ const nextConfig: NextConfig = {
   // Pages that moved or were merged away — keep the old URLs reachable.
   async redirects() {
     return [
+      // The public Downloads page is hidden (FR-06). Temporary, so it can come
+      // back; the Central Library page keeps its own downloads.
+      { source: "/downloads", destination: "/admissions", permanent: false },
       // Clubs and Societies were combined into one Campus Life section.
       { source: "/campus-life/clubs", destination: "/campus-life/student-groups", permanent: true },
       { source: "/student-corner", destination: "/campus-life/student-groups", permanent: true },

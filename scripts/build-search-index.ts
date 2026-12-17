@@ -213,13 +213,6 @@ const staticEntries = (fullName: string): SearchEntry[] => [
     description: "Programmes offered at SVIT Vasad.",
   },
   {
-    url: "/downloads",
-    type: "Page",
-    college: null,
-    title: "Downloads",
-    description: "Downloadable forms, circulars and documents.",
-  },
-  {
     url: "/gallery",
     type: "Page",
     college: null,

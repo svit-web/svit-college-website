@@ -126,14 +126,14 @@ export default async function Admissions() {
           <div className="border border-line bg-surface p-8">
             <h3 className="font-display text-2xl font-medium text-navy">Fees</h3>
             <p className="mt-2 text-sm text-ink-soft">
-              Programme-wise fee structure is available in the Downloads section. Fees are payable
-              annually or per semester.
+              Programme-wise intake and fees are listed on the Intake &amp; Fees page. Fees are
+              payable annually or per semester.
             </p>
             <Link
-              href="/downloads"
+              href="/admissions/intake-fees"
               className="mt-3 inline-block py-1.5 text-sm font-medium text-navy hover:text-crimson link-underline"
             >
-              Download fee structure →
+              View intake and fees →
             </Link>
           </div>
           <div className="border border-line bg-paper-deep p-8">

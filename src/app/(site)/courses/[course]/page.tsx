@@ -7,7 +7,7 @@ import { getAllProgrammes, getProgrammeBySlug } from "@/lib/programmes.functions
 import { getAllRecruiters, type Recruiter } from "@/lib/placement.functions";
 import { DEFAULT_MISC, getMiscSettings } from "@/lib/site-settings.functions";
 import { pillPrimary } from "@/components/site-next/site-styles";
-import { Check, FileText, ClipboardList, Calendar } from "lucide-react";
+import { Check, ClipboardList, Calendar } from "lucide-react";
 import { metaDescription } from "@/lib/seo";
 
 // ISR: this page reads from Supabase (not Next's fetch()), so without this
@@ -141,14 +141,6 @@ export default async function CoursePage({ params }: { params: Promise<{ course:
             <div className="border border-line bg-surface p-6">
               <h4 className="font-display font-medium text-navy">Quick Links</h4>
               <ul className="mt-3 space-y-2 text-sm">
-                <li>
-                  <Link
-                    href="/downloads"
-                    className="flex items-center gap-2 py-1 text-navy hover:text-crimson"
-                  >
-                    <FileText className="h-4 w-4" /> Syllabus
-                  </Link>
-                </li>
                 <li>
                   <Link
                     href="/admissions"

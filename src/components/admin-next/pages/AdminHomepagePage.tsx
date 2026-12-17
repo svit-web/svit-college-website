@@ -738,7 +738,7 @@ function HomepageItemsManager({ userId }: { userId: string | undefined }) {
                     <input
                       value={form.secondary_link_href}
                       onChange={(e) => f("secondary_link_href", e.target.value)}
-                      placeholder="/downloads"
+                      placeholder="/admissions/intake-fees"
                       className="w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-crimson focus:outline-none"
                     />
                   </div>
