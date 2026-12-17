@@ -55,7 +55,7 @@ export function PageTransition({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const reduce = usePrefersReducedMotion();
   const navigating = useSyncExternalStore(subscribeToNavigation, isNavigating, () => false);
-  const leaving = navigating && getNavigationOrigin() === pathname;
+  const leaving = !reduce && navigating && getNavigationOrigin() === pathname;
   const offset = getNavigationDirection() === "back" ? -SLIDE_PX : SLIDE_PX;
 
   useEffect(() => {
@@ -75,7 +75,7 @@ export function PageTransition({ children }: { children: ReactNode }) {
         <motion.div
           key={pathname}
           initial={reduce ? false : { opacity: 0, x }}
-          animate={leaving && !reduce ? { opacity: 0, x: -x } : { opacity: 1, x: 0 }}
+          animate={leaving ? { opacity: 0, x: -x } : { opacity: 1, x: 0 }}
           transition={reduce ? { duration: 0 } : { duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
         >
           {children}

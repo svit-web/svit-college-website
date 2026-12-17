@@ -154,7 +154,7 @@ export function SportsSection({
 
         {sports.length > 0 && (
           <section>
-            <SectionHeading eyebrow="Our Sports" title="Disciplines We Offer" />
+            <SectionHeading eyebrow="Our Sports" title="Sports We Offer" />
             <div className="mt-6">
               <SportsGrid sports={sports} albums={albums} />
             </div>
@@ -185,7 +185,7 @@ export function SportsSection({
 
       {sports.length > 0 && (
         <section className={`container-page ${sectionSpacing}`}>
-          <SectionHeading center eyebrow="Our Sports" title="Disciplines We Offer" />
+          <SectionHeading center eyebrow="Our Sports" title="Sports We Offer" />
           <div className="mt-12">
             <SportsGrid sports={sports} albums={albums} />
           </div>

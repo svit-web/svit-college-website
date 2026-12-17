@@ -30,6 +30,7 @@ export interface AboutPageData {
       bodyText?: string;
     };
     boardOfManagement: { srNo: number; name: string; designation: string }[];
+    trustees?: { srNo: number; name: string; designation: string; photoUrl?: string }[];
   };
   accreditation: {
     recognitions: { body: string; status: string }[];

@@ -6,9 +6,10 @@
 // See CONTEXT.md "Leadership message": this is the single trust-wide pair,
 // not the (separate, unused-by-this-screen) per-college principal fields.
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Plus, X } from "lucide-react";
 import { MediaUploader } from "@/components/admin-next/MediaUploader";
+import { AdminAccordionSection, shiftOpenIndexes } from "@/components/admin-next/MetadataEditor";
 
 export interface LeadershipPerson {
   quote: string;
@@ -20,11 +21,19 @@ export interface LeadershipPerson {
   bodyText?: string;
 }
 
+export interface LeadershipMember {
+  srNo: number;
+  name: string;
+  designation: string;
+  photoUrl?: string;
+}
+
 export interface LeadershipValue {
   intro: string;
   chairman: LeadershipPerson;
   principal?: LeadershipPerson;
-  boardOfManagement: { srNo: number; name: string; designation: string }[];
+  boardOfManagement: LeadershipMember[];
+  trustees?: LeadershipMember[];
 }
 
 const inputClass =
@@ -87,12 +96,10 @@ function StringListEditor({
 }
 
 function PersonCard({
-  title,
   person,
   onChange,
   extra,
 }: {
-  title: string;
   person: LeadershipPerson;
   onChange: (next: LeadershipPerson) => void;
   extra?: ReactNode;
@@ -100,9 +107,7 @@ function PersonCard({
   const patch = (p: Partial<LeadershipPerson>) => onChange({ ...person, ...p });
 
   return (
-    <div className="space-y-3 rounded border border-slate-200 bg-slate-50/50 p-3">
-      <h5 className="text-[11px] font-bold uppercase tracking-wide text-crimson">{title}</h5>
-
+    <div className="space-y-3">
       <Field label="Photo">
         <MediaUploader value={person.photoUrl ?? ""} onChange={(url) => patch({ photoUrl: url })} />
       </Field>
@@ -140,6 +145,145 @@ function PersonCard({
   );
 }
 
+function NumberedMemberListEditor({
+  addLabel,
+  members,
+  onChange,
+  allowPhoto = false,
+}: {
+  addLabel: string;
+  members: LeadershipMember[];
+  onChange: (next: LeadershipMember[]) => void;
+  allowPhoto?: boolean;
+}) {
+  const [openRows, setOpenRows] = useState<Record<number, boolean>>({});
+
+  const updateMember = (index: number, patch: Partial<LeadershipMember>) => {
+    const copy = [...members];
+    copy[index] = { ...copy[index], ...patch };
+    onChange(copy);
+  };
+
+  const removeButton = (index: number) => (
+    <button
+      type="button"
+      title="Remove member"
+      onClick={() => {
+        if (allowPhoto) setOpenRows((prev) => shiftOpenIndexes(prev, index));
+        onChange(members.filter((_, j) => j !== index));
+      }}
+      className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-500"
+    >
+      <X className="h-3.5 w-3.5" />
+    </button>
+  );
+
+  return (
+    <div className="space-y-2">
+      {members.map((member, i) => {
+        if (allowPhoto) {
+          const title = member.name.trim()
+            ? `#${member.srNo} — ${member.name.trim()}`
+            : `Trustee #${member.srNo || i + 1}`;
+          return (
+            <AdminAccordionSection
+              key={i}
+              variant="subsection"
+              title={title}
+              badge={member.photoUrl ? "Photo set" : "No photo"}
+              open={!!openRows[i]}
+              onToggle={() => setOpenRows((prev) => ({ ...prev, [i]: !prev[i] }))}
+              headerRight={removeButton(i)}
+            >
+              <div className="grid gap-3 sm:grid-cols-[80px_1fr_1fr]">
+                <Field label="Sr.">
+                  <input
+                    type="number"
+                    value={member.srNo}
+                    placeholder="Sr."
+                    onChange={(e) => updateMember(i, { srNo: Number(e.target.value) || 0 })}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="Name">
+                  <input
+                    type="text"
+                    value={member.name}
+                    placeholder="Name"
+                    onChange={(e) => updateMember(i, { name: e.target.value })}
+                    className={inputClass}
+                  />
+                </Field>
+                <Field label="Designation">
+                  <input
+                    type="text"
+                    value={member.designation}
+                    placeholder="Designation"
+                    onChange={(e) => updateMember(i, { designation: e.target.value })}
+                    className={inputClass}
+                  />
+                </Field>
+              </div>
+              <Field label="Photo">
+                <MediaUploader
+                  value={member.photoUrl ?? ""}
+                  onChange={(url) => updateMember(i, { photoUrl: url })}
+                />
+              </Field>
+            </AdminAccordionSection>
+          );
+        }
+
+        return (
+          <div
+            key={i}
+            className="flex items-start gap-1.5 rounded border border-slate-200 bg-slate-50/60 p-2"
+          >
+            <div className="grid flex-1 grid-cols-[64px_1fr_1fr] gap-1.5">
+              <input
+                type="number"
+                value={member.srNo}
+                placeholder="Sr."
+                onChange={(e) => updateMember(i, { srNo: Number(e.target.value) || 0 })}
+                className={inputClass}
+              />
+              <input
+                type="text"
+                value={member.name}
+                placeholder="Name"
+                onChange={(e) => updateMember(i, { name: e.target.value })}
+                className={inputClass}
+              />
+              <input
+                type="text"
+                value={member.designation}
+                placeholder="Designation"
+                onChange={(e) => updateMember(i, { designation: e.target.value })}
+                className={inputClass}
+              />
+            </div>
+            <div className="mt-1">{removeButton(i)}</div>
+          </div>
+        );
+      })}
+      <button
+        type="button"
+        onClick={() => {
+          if (allowPhoto) setOpenRows((prev) => ({ ...prev, [members.length]: true }));
+          onChange([
+            ...members,
+            { srNo: members.length + 1, name: "", designation: "", ...(allowPhoto ? { photoUrl: "" } : {}) },
+          ]);
+        }}
+        className="flex items-center gap-1.5 rounded border border-dashed border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-500 transition hover:border-crimson hover:text-crimson"
+      >
+        <Plus className="h-3 w-3" />
+        {addLabel}
+      </button>
+    </div>
+  );
+}
+
 export function LeadershipMessagesEditor({
   value,
   onChange,
@@ -147,23 +291,25 @@ export function LeadershipMessagesEditor({
   value: LeadershipValue;
   onChange: (next: LeadershipValue) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const [openSubs, setOpenSubs] = useState<Record<string, boolean>>({});
+  const toggleSub = (key: string) => setOpenSubs((prev) => ({ ...prev, [key]: !prev[key] }));
   const board = value.boardOfManagement ?? [];
+  const trustees = value.trustees ?? [];
   const patchChairman = (next: LeadershipPerson) => onChange({ ...value, chairman: next });
-  const patchBoard = (next: LeadershipValue["boardOfManagement"]) =>
+  const patchBoard = (next: LeadershipMember[]) =>
     onChange({ ...value, boardOfManagement: next });
+  const patchTrustees = (next: LeadershipMember[]) =>
+    onChange({ ...value, trustees: next });
 
   return (
-    <section className="space-y-3 rounded border border-slate-200 bg-white p-3">
-      <div>
-        <h4 className="text-xs font-bold uppercase tracking-wider text-navy">
-          Leadership Messages
-        </h4>
-        <p className="mt-0.5 text-[11px] text-slate-500">
-          Chairman message, plus the Board of Management list. Principal messages are managed under
-          Principal Messages.
-        </p>
-      </div>
-
+    <AdminAccordionSection
+      title="Leadership Messages"
+      description="Chairman message, Board of Management list, and Trustee list. Principal messages are managed under Principal Messages."
+      badge={`${board.length} board · ${trustees.length} trustees`}
+      open={open}
+      onToggle={() => setOpen((o) => !o)}
+    >
       <Field label="Intro">
         <textarea
           rows={2}
@@ -173,9 +319,14 @@ export function LeadershipMessagesEditor({
         />
       </Field>
 
-      <div className="grid gap-3">
+      <AdminAccordionSection
+        variant="subsection"
+        title="Chairman"
+        badge={value.chairman?.name || undefined}
+        open={!!openSubs.chairman}
+        onToggle={() => toggleSub("chairman")}
+      >
         <PersonCard
-          title="Chairman"
           person={value.chairman}
           onChange={patchChairman}
           extra={
@@ -200,73 +351,36 @@ export function LeadershipMessagesEditor({
             </>
           }
         />
-      </div>
+      </AdminAccordionSection>
 
-      <div className="space-y-1.5">
-        <span className={labelClass}>Board of Management</span>
-        <div className="space-y-2">
-          {board.map((member, i) => (
-            <div
-              key={i}
-              className="flex items-start gap-1.5 rounded border border-slate-200 bg-slate-50/60 p-2"
-            >
-              <div className="grid flex-1 grid-cols-[64px_1fr_1fr] gap-1.5">
-                <input
-                  type="number"
-                  value={member.srNo}
-                  placeholder="Sr."
-                  onChange={(e) => {
-                    const copy = [...board];
-                    copy[i] = { ...copy[i], srNo: Number(e.target.value) || 0 };
-                    patchBoard(copy);
-                  }}
-                  className={inputClass}
-                />
-                <input
-                  type="text"
-                  value={member.name}
-                  placeholder="Name"
-                  onChange={(e) => {
-                    const copy = [...board];
-                    copy[i] = { ...copy[i], name: e.target.value };
-                    patchBoard(copy);
-                  }}
-                  className={inputClass}
-                />
-                <input
-                  type="text"
-                  value={member.designation}
-                  placeholder="Designation"
-                  onChange={(e) => {
-                    const copy = [...board];
-                    copy[i] = { ...copy[i], designation: e.target.value };
-                    patchBoard(copy);
-                  }}
-                  className={inputClass}
-                />
-              </div>
-              <button
-                type="button"
-                title="Remove member"
-                onClick={() => patchBoard(board.filter((_, j) => j !== i))}
-                className="mt-1 rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-500"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            </div>
-          ))}
-          <button
-            type="button"
-            onClick={() =>
-              patchBoard([...board, { srNo: board.length + 1, name: "", designation: "" }])
-            }
-            className="flex items-center gap-1.5 rounded border border-dashed border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-500 transition hover:border-crimson hover:text-crimson"
-          >
-            <Plus className="h-3 w-3" />
-            Add member
-          </button>
-        </div>
-      </div>
-    </section>
+      <AdminAccordionSection
+        variant="subsection"
+        title="Board of Management"
+        badge={`${board.length} ${board.length === 1 ? "member" : "members"}`}
+        open={!!openSubs.board}
+        onToggle={() => toggleSub("board")}
+      >
+        <NumberedMemberListEditor
+          addLabel="Add member"
+          members={board}
+          onChange={patchBoard}
+        />
+      </AdminAccordionSection>
+
+      <AdminAccordionSection
+        variant="subsection"
+        title="Trustee List"
+        badge={`${trustees.length} ${trustees.length === 1 ? "trustee" : "trustees"}`}
+        open={!!openSubs.trustees}
+        onToggle={() => toggleSub("trustees")}
+      >
+        <NumberedMemberListEditor
+          addLabel="Add trustee"
+          members={trustees}
+          onChange={patchTrustees}
+          allowPhoto
+        />
+      </AdminAccordionSection>
+    </AdminAccordionSection>
   );
 }

@@ -278,10 +278,14 @@ const TABLE_CONFIGS: Record<string, TableConfig> = {
         helpText: "Shown on this course's page. Leave empty to hide the section.",
       },
     ],
+    filters: ['degree_level', 'department_id'],
     fields: {
       code: { autoGenerateFrom: { source: "name", variant: "code" } },
       // Set automatically from the department in buildPayload.
       is_programme: { hidden: true },
+      sort_order: {
+        helpText: 'Lower numbers appear first on /courses, /admissions, and department pages.',
+      },
       department_id: {
         helpText:
           "A course belongs to a department. Leave empty only for a Programme: a broad heading such as B.E. Engineering, listed on the Programmes page.",

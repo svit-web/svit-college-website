@@ -34,6 +34,7 @@ export async function getAllCoursesWithIntakeFees() {
     .is("deleted_at", null)
     .is("departments.deleted_at", null)
     .is("departments.colleges.deleted_at", null)
+    .order("sort_order", { ascending: true })
     .order("name", { ascending: true });
 
   if (error) {

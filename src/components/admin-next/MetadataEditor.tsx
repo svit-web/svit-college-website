@@ -62,6 +62,92 @@ export interface MetadataEditorGroup {
   keys: string[];
 }
 
+export function shiftOpenIndexes(
+  prev: Record<number, boolean>,
+  removedIndex: number,
+): Record<number, boolean> {
+  const next: Record<number, boolean> = {};
+  for (const [k, v] of Object.entries(prev)) {
+    const idx = Number(k);
+    if (!v || idx === removedIndex) continue;
+    next[idx > removedIndex ? idx - 1 : idx] = true;
+  }
+  return next;
+}
+
+export function AdminAccordionSection({
+  title,
+  description,
+  badge,
+  open,
+  onToggle,
+  headerRight,
+  variant = "section",
+  children,
+}: {
+  title: string;
+  description?: string;
+  badge?: string;
+  open: boolean;
+  onToggle: () => void;
+  headerRight?: React.ReactNode;
+  variant?: "section" | "subsection";
+  children: React.ReactNode;
+}) {
+  const isSub = variant === "subsection";
+  return (
+    <section
+      className={`overflow-hidden rounded-lg border border-slate-200 ${isSub ? "bg-slate-50/40" : "bg-white"}`}
+    >
+      <div
+        className={`flex items-center gap-2 transition ${
+          isSub ? "bg-slate-50/70 hover:bg-slate-100/70" : "hover:bg-slate-50/80"
+        }`}
+      >
+        <button
+          type="button"
+          aria-expanded={open}
+          onClick={onToggle}
+          className={`flex min-w-0 flex-1 items-center justify-between gap-3 text-left ${
+            isSub ? "px-3 py-2" : "px-4 py-3"
+          }`}
+        >
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h4
+                className={`font-bold uppercase tracking-wider text-navy ${
+                  isSub ? "text-[11px]" : "text-xs"
+                }`}
+              >
+                {title}
+              </h4>
+              {badge && (
+                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                  {badge}
+                </span>
+              )}
+            </div>
+            {description && <p className="mt-0.5 text-[11px] text-slate-500">{description}</p>}
+          </div>
+          <ChevronDown
+            className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+          />
+        </button>
+        {headerRight && <div className="pr-2.5">{headerRight}</div>}
+      </div>
+      {open && (
+        <div
+          className={`border-t border-slate-200 bg-white ${
+            isSub ? "space-y-2.5 p-3" : "space-y-3 p-4"
+          }`}
+        >
+          {children}
+        </div>
+      )}
+    </section>
+  );
+}
+
 // A blank value shaped like `sample` (object → object of blanks, else "").
 function blankLike(sample: JsonValue): JsonValue {
   if (isJsonObject(sample)) {
@@ -115,6 +201,28 @@ function MiniJsonEditor({
   );
 }
 
+function valueBadge(val: JsonValue): string | undefined {
+  if (Array.isArray(val)) return `${val.length} ${val.length === 1 ? "item" : "items"}`;
+  if (isJsonObject(val)) {
+    const count = Object.keys(val).length;
+    return `${count} ${count === 1 ? "field" : "fields"}`;
+  }
+  return undefined;
+}
+
+const PREVIEW_KEYS = ["title", "name", "label", "year", "platform", "body", "q", "n"];
+
+function itemPreviewTitle(item: JsonObject, index: number): string {
+  for (const key of PREVIEW_KEYS) {
+    const v = item[key];
+    if (typeof v === "string" && v.trim()) {
+      const clean = v.trim();
+      return `Item ${index + 1} — ${clean.length > 42 ? `${clean.slice(0, 42)}…` : clean}`;
+    }
+  }
+  return `Item ${index + 1}`;
+}
+
 function ObjectEditor({
   value,
   onChange,
@@ -125,6 +233,7 @@ function ObjectEditor({
   depth: number;
 }) {
   const [newKey, setNewKey] = useState("");
+  const [openSubs, setOpenSubs] = useState<Record<string, boolean>>({});
 
   const addKey = () => {
     const key = newKey.trim();
@@ -135,32 +244,59 @@ function ObjectEditor({
 
   return (
     <div className="space-y-3">
-      {Object.keys(value).map((key) => (
-        <div key={key} className="space-y-1">
-          <div className="flex items-center justify-between gap-2">
-            <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-              {humanizeKey(key)}
-            </label>
-            <button
-              type="button"
-              title={`Remove ${key}`}
-              onClick={() => {
-                const copy = { ...value };
-                delete copy[key];
-                onChange(copy);
-              }}
-              className="text-slate-300 hover:text-rose-500"
+      {Object.keys(value).map((key) => {
+        const fieldValue = value[key];
+        const removeBtn = (
+          <button
+            type="button"
+            title={`Remove ${key}`}
+            onClick={() => {
+              const copy = { ...value };
+              delete copy[key];
+              onChange(copy);
+            }}
+            className="text-slate-300 hover:text-rose-500"
+          >
+            <X className="h-3 w-3" />
+          </button>
+        );
+
+        if (isJsonObject(fieldValue) || Array.isArray(fieldValue)) {
+          return (
+            <AdminAccordionSection
+              key={key}
+              variant="subsection"
+              title={humanizeKey(key)}
+              badge={valueBadge(fieldValue)}
+              open={!!openSubs[key]}
+              onToggle={() => setOpenSubs((prev) => ({ ...prev, [key]: !prev[key] }))}
+              headerRight={removeBtn}
             >
-              <X className="h-3 w-3" />
-            </button>
+              <ValueEditor
+                value={fieldValue}
+                onChange={(next) => onChange({ ...value, [key]: next })}
+                depth={depth}
+              />
+            </AdminAccordionSection>
+          );
+        }
+
+        return (
+          <div key={key} className="space-y-1">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                {humanizeKey(key)}
+              </label>
+              {removeBtn}
+            </div>
+            <ValueEditor
+              value={fieldValue}
+              onChange={(next) => onChange({ ...value, [key]: next })}
+              depth={depth}
+            />
           </div>
-          <ValueEditor
-            value={value[key]}
-            onChange={(next) => onChange({ ...value, [key]: next })}
-            depth={depth}
-          />
-        </div>
-      ))}
+        );
+      })}
 
       <div className="flex gap-1.5">
         <input
@@ -198,30 +334,53 @@ function ArrayEditor({
   onChange: (next: JsonValue[]) => void;
   depth: number;
 }) {
+  const [openItems, setOpenItems] = useState<Record<number, boolean>>({});
   const objectSample = value.find((v) => isJsonObject(v));
   const sample: JsonValue = objectSample ?? value[0] ?? "";
 
   return (
     <div className="space-y-2">
-      {value.map((item, i) => (
-        <div key={i} className="flex items-start gap-1.5">
-          <div className="min-w-0 flex-1">
-            {isJsonObject(item) ? (
-              <div className="space-y-2 rounded border border-slate-200 bg-slate-50/60 p-2.5">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Item {i + 1}
-                </p>
-                <ObjectEditor
-                  value={item}
-                  onChange={(next) => {
-                    const copy = [...value];
-                    copy[i] = next;
-                    onChange(copy);
-                  }}
-                  depth={depth + 1}
-                />
-              </div>
-            ) : (
+      {value.map((item, i) => {
+        const removeBtn = (
+          <button
+            type="button"
+            title="Remove item"
+            onClick={() => {
+              setOpenItems((prev) => shiftOpenIndexes(prev, i));
+              onChange(value.filter((_, j) => j !== i));
+            }}
+            className="rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-500"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        );
+
+        if (isJsonObject(item)) {
+          return (
+            <AdminAccordionSection
+              key={i}
+              variant="subsection"
+              title={itemPreviewTitle(item, i)}
+              open={!!openItems[i]}
+              onToggle={() => setOpenItems((prev) => ({ ...prev, [i]: !prev[i] }))}
+              headerRight={removeBtn}
+            >
+              <ObjectEditor
+                value={item}
+                onChange={(next) => {
+                  const copy = [...value];
+                  copy[i] = next;
+                  onChange(copy);
+                }}
+                depth={depth + 1}
+              />
+            </AdminAccordionSection>
+          );
+        }
+
+        return (
+          <div key={i} className="flex items-start gap-1.5">
+            <div className="min-w-0 flex-1">
               <ValueEditor
                 value={item}
                 onChange={(next) => {
@@ -231,22 +390,18 @@ function ArrayEditor({
                 }}
                 depth={depth}
               />
-            )}
+            </div>
+            <div className="mt-0.5">{removeBtn}</div>
           </div>
-          <button
-            type="button"
-            title="Remove item"
-            onClick={() => onChange(value.filter((_, j) => j !== i))}
-            className="mt-1 rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-500"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        </div>
-      ))}
+        );
+      })}
 
       <button
         type="button"
-        onClick={() => onChange([...value, blankLike(sample)])}
+        onClick={() => {
+          setOpenItems((prev) => ({ ...prev, [value.length]: true }));
+          onChange([...value, blankLike(sample)]);
+        }}
         className="flex items-center gap-1.5 rounded border border-dashed border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-500 hover:border-crimson hover:text-crimson transition"
       >
         <Plus className="h-3 w-3" />
@@ -386,6 +541,7 @@ export function MetadataEditor({
       : {};
 
   const [open, setOpen] = useState(defaultOpen);
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({});
   const [mode, setMode] = useState<"form" | "json">(
     parsedFromString && !parsedFromString.ok ? "json" : "form",
   );
@@ -401,7 +557,24 @@ export function MetadataEditor({
   }
   const keyCount = Object.keys(formValue).length;
 
-  // Renders one titled section for a subset of keys. Removing a key inside
+  const groupedKeys = new Set((groups ?? []).flatMap((g) => g.keys));
+  const ungroupedKeys = Object.keys(objectValue).filter((k) => !groupedKeys.has(k));
+
+  const sectionBadge = (keys: string[]): string | undefined => {
+    if (keys.length === 1 && keys[0] in objectValue) {
+      const val = objectValue[keys[0]];
+      if (Array.isArray(val)) return `${val.length} ${val.length === 1 ? "item" : "items"}`;
+      if (isJsonObject(val)) {
+        const count = Object.keys(val).length;
+        return `${count} ${count === 1 ? "field" : "fields"}`;
+      }
+      return undefined;
+    }
+    const present = keys.filter((k) => k in objectValue).length;
+    return `${present} ${present === 1 ? "field" : "fields"}`;
+  };
+
+  // Renders one titled accordion section for a subset of keys. Removing a key inside
   // the subset must remove it from the whole object, so the merge deletes
   // every key of the subset before re-adding what the section now holds.
   const renderSection = (title: string, description: string | undefined, keys: string[]) => {
@@ -412,12 +585,16 @@ export function MetadataEditor({
       for (const [k, v] of Object.entries(objectValue)) if (!keys.includes(k)) merged[k] = v;
       onChange({ ...merged, ...next });
     };
+    const isSectionOpen = !!openSections[title];
     return (
-      <section key={title} className="space-y-2.5 rounded border border-slate-200 bg-white p-3">
-        <div>
-          <h4 className="text-xs font-bold uppercase tracking-wider text-navy">{title}</h4>
-          {description && <p className="mt-0.5 text-[11px] text-slate-500">{description}</p>}
-        </div>
+      <AdminAccordionSection
+        key={title}
+        title={title}
+        description={description}
+        badge={sectionBadge(keys)}
+        open={isSectionOpen}
+        onToggle={() => setOpenSections((prev) => ({ ...prev, [title]: !prev[title] }))}
+      >
         {keys.length === 1 && keys[0] in objectValue ? (
           // One-key section: the heading already names the key, so edit its
           // value directly instead of repeating the key as a nested row.
@@ -429,12 +606,9 @@ export function MetadataEditor({
         ) : (
           <ObjectEditor value={subset} onChange={mergeSection} depth={0} />
         )}
-      </section>
+      </AdminAccordionSection>
     );
   };
-
-  const groupedKeys = new Set((groups ?? []).flatMap((g) => g.keys));
-  const ungroupedKeys = Object.keys(objectValue).filter((k) => !groupedKeys.has(k));
 
   const handleRawChange = (text: string) => {
     setRawText(text);
@@ -462,6 +636,93 @@ export function MetadataEditor({
     }
   };
 
+  const allSectionTitles = [
+    ...(groups ?? []).map((g) => g.title),
+    ...(ungroupedKeys.length > 0 ? ["Other Fields"] : []),
+  ];
+  const allSectionsOpen =
+    allSectionTitles.length > 0 && allSectionTitles.every((t) => !!openSections[t]);
+  const toggleAllSections = () => {
+    const next = !allSectionsOpen;
+    setOpenSections(Object.fromEntries(allSectionTitles.map((t) => [t, next])));
+  };
+
+  const modeSwitcher = (
+    <div className="inline-flex shrink-0 rounded border border-slate-200 bg-white p-0.5">
+      <button
+        type="button"
+        onClick={() => switchMode("form")}
+        disabled={mode === "json" && !!parseError}
+        title={mode === "json" && parseError ? "Fix the JSON error first" : undefined}
+        className={`rounded px-2 py-1 text-[11px] font-semibold transition ${
+          mode === "form" ? "bg-crimson text-white" : "text-slate-600 hover:text-navy"
+        } disabled:cursor-not-allowed disabled:opacity-40`}
+      >
+        Form
+      </button>
+      <button
+        type="button"
+        onClick={() => switchMode("json")}
+        className={`flex items-center gap-1 rounded px-2 py-1 text-[11px] font-semibold transition ${
+          mode === "json" ? "bg-crimson text-white" : "text-slate-600 hover:text-navy"
+        }`}
+      >
+        <Braces className="h-3 w-3" />
+        JSON
+      </button>
+    </div>
+  );
+
+  const jsonView = (
+    <div className="space-y-1">
+      <textarea
+        value={rawText}
+        spellCheck={false}
+        rows={Math.min(14, Math.max(6, rawText.split("\n").length + 1))}
+        onChange={(e) => handleRawChange(e.target.value)}
+        className="w-full rounded border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-crimson focus:outline-none"
+      />
+      {parseError && (
+        <p className="text-[11px] font-medium text-rose-600">Invalid JSON — {parseError}</p>
+      )}
+    </div>
+  );
+
+  // Sectioned page editor mode: render each group directly as a collapsible accordion
+  // without an extra outer "Additional Fields" wrapper.
+  if (groups && groups.length > 0) {
+    return (
+      <div className="space-y-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
+          <p className="text-xs text-slate-500">
+            Click any section below to expand and edit its content.
+          </p>
+          <div className="flex items-center gap-2">
+            {mode === "form" && allSectionTitles.length > 0 && (
+              <button
+                type="button"
+                onClick={toggleAllSections}
+                className="rounded border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-600 transition hover:border-slate-300 hover:text-navy"
+              >
+                {allSectionsOpen ? "Collapse all" : "Expand all"}
+              </button>
+            )}
+            {modeSwitcher}
+          </div>
+        </div>
+
+        {mode === "form" ? (
+          <div className="space-y-2.5">
+            {groups.map((g) => renderSection(g.title, g.description, g.keys))}
+            {ungroupedKeys.length > 0 && renderSection("Other Fields", undefined, ungroupedKeys)}
+          </div>
+        ) : (
+          <div className="rounded-lg border border-slate-200 bg-white p-3">{jsonView}</div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="rounded-lg border border-slate-200 bg-slate-50/60">
       <button
@@ -486,58 +747,17 @@ export function MetadataEditor({
             <p className="text-[11px] text-slate-500">
               Extra content for this record, shown on the website.
             </p>
-            <div className="inline-flex shrink-0 rounded border border-slate-200 bg-white p-0.5">
-              <button
-                type="button"
-                onClick={() => switchMode("form")}
-                disabled={mode === "json" && !!parseError}
-                title={mode === "json" && parseError ? "Fix the JSON error first" : undefined}
-                className={`rounded px-2 py-1 text-[11px] font-semibold transition ${
-                  mode === "form" ? "bg-crimson text-white" : "text-slate-600 hover:text-navy"
-                } disabled:cursor-not-allowed disabled:opacity-40`}
-              >
-                Form
-              </button>
-              <button
-                type="button"
-                onClick={() => switchMode("json")}
-                className={`flex items-center gap-1 rounded px-2 py-1 text-[11px] font-semibold transition ${
-                  mode === "json" ? "bg-crimson text-white" : "text-slate-600 hover:text-navy"
-                }`}
-              >
-                <Braces className="h-3 w-3" />
-                JSON
-              </button>
-            </div>
+            {modeSwitcher}
           </div>
 
           {mode === "form" ? (
-            groups && groups.length > 0 ? (
-              <div className="space-y-3">
-                {groups.map((g) => renderSection(g.title, g.description, g.keys))}
-                {ungroupedKeys.length > 0 &&
-                  renderSection("Other Fields", undefined, ungroupedKeys)}
-              </div>
-            ) : (
-              <ObjectEditor
-                value={formValue}
-                onChange={(next) => onChange({ ...next, ...omitted })}
-                depth={0}
-              />
-            )
+            <ObjectEditor
+              value={formValue}
+              onChange={(next) => onChange({ ...next, ...omitted })}
+              depth={0}
+            />
           ) : (
-            <div className="space-y-1">
-              <textarea
-                value={rawText}
-                spellCheck={false}
-                rows={Math.min(14, Math.max(6, rawText.split("\n").length + 1))}
-                onChange={(e) => handleRawChange(e.target.value)}
-                className="w-full rounded border border-slate-200 bg-white px-2.5 py-1.5 font-mono text-xs text-slate-900 focus:border-crimson focus:outline-none"
-              />
-              {parseError && (
-                <p className="text-[11px] font-medium text-rose-600">Invalid JSON — {parseError}</p>
-              )}
-            </div>
+            jsonView
           )}
         </div>
       )}
