@@ -7,6 +7,7 @@
 
 import { useState } from "react";
 import { Braces, ChevronDown, Plus, X } from "lucide-react";
+import { MediaUploader } from "./MediaUploader";
 
 type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 type JsonObject = { [key: string]: JsonValue };
@@ -293,6 +294,7 @@ function ObjectEditor({
               value={fieldValue}
               onChange={(next) => onChange({ ...value, [key]: next })}
               depth={depth}
+              fieldKey={key}
             />
           </div>
         );
@@ -411,15 +413,35 @@ function ArrayEditor({
   );
 }
 
+// Keys that hold a document link (e.g. accreditation.relatedDocuments[].fileUrl)
+// get a file uploader instead of a bare text box, so admins can attach a PDF.
+const FILE_URL_KEY_REGEX = /(file|document|pdf)Url$/i;
+
 function ValueEditor({
   value,
   onChange,
   depth,
+  fieldKey,
 }: {
   value: JsonValue;
   onChange: (next: JsonValue) => void;
   depth: number;
+  fieldKey?: string;
 }) {
+  if (
+    fieldKey &&
+    FILE_URL_KEY_REGEX.test(fieldKey) &&
+    (typeof value === "string" || value === null)
+  ) {
+    return (
+      <MediaUploader
+        type="file"
+        value={typeof value === "string" ? value : ""}
+        onChange={(url) => onChange(url || null)}
+      />
+    );
+  }
+
   if (isJsonObject(value) && depth >= 3) {
     return <MiniJsonEditor value={value} onChange={onChange} />;
   }
