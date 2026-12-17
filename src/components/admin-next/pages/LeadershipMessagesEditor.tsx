@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 // Dedicated form for the About page's `leadership` block — replaces the
 // generic JSON/MetadataEditor rendering for just this key so Chairman and
 // Principal get plain text fields plus a photo uploader instead of raw JSON.
@@ -272,7 +274,12 @@ function NumberedMemberListEditor({
           if (allowPhoto) setOpenRows((prev) => ({ ...prev, [members.length]: true }));
           onChange([
             ...members,
-            { srNo: members.length + 1, name: "", designation: "", ...(allowPhoto ? { photoUrl: "" } : {}) },
+            {
+              srNo: members.length + 1,
+              name: "",
+              designation: "",
+              ...(allowPhoto ? { photoUrl: "" } : {}),
+            },
           ]);
         }}
         className="flex items-center gap-1.5 rounded border border-dashed border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-500 transition hover:border-crimson hover:text-crimson"
@@ -294,19 +301,15 @@ export function LeadershipMessagesEditor({
   const [open, setOpen] = useState(false);
   const [openSubs, setOpenSubs] = useState<Record<string, boolean>>({});
   const toggleSub = (key: string) => setOpenSubs((prev) => ({ ...prev, [key]: !prev[key] }));
-  const board = value.boardOfManagement ?? [];
   const trustees = value.trustees ?? [];
   const patchChairman = (next: LeadershipPerson) => onChange({ ...value, chairman: next });
-  const patchBoard = (next: LeadershipMember[]) =>
-    onChange({ ...value, boardOfManagement: next });
-  const patchTrustees = (next: LeadershipMember[]) =>
-    onChange({ ...value, trustees: next });
+  const patchTrustees = (next: LeadershipMember[]) => onChange({ ...value, trustees: next });
 
   return (
     <AdminAccordionSection
       title="Leadership Messages"
-      description="Chairman message, Board of Management list, and Trustee list. Principal messages are managed under Principal Messages."
-      badge={`${board.length} board · ${trustees.length} trustees`}
+      description="Chairman message and Trustee list. Board of Management members are managed under Board Members; principal messages under Principal Messages."
+      badge={`${trustees.length} ${trustees.length === 1 ? "trustee" : "trustees"}`}
       open={open}
       onToggle={() => setOpen((o) => !o)}
     >
@@ -353,19 +356,19 @@ export function LeadershipMessagesEditor({
         />
       </AdminAccordionSection>
 
-      <AdminAccordionSection
-        variant="subsection"
-        title="Board of Management"
-        badge={`${board.length} ${board.length === 1 ? "member" : "members"}`}
-        open={!!openSubs.board}
-        onToggle={() => toggleSub("board")}
-      >
-        <NumberedMemberListEditor
-          addLabel="Add member"
-          members={board}
-          onChange={patchBoard}
-        />
-      </AdminAccordionSection>
+      {/* The public Board of Management page reads the board_members table, so
+          the old leadership.boardOfManagement list here was never shown. It is
+          left in the saved data but no longer edited (FR-15). */}
+      <p className="rounded border border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-600">
+        Board of Management members, with photos and order, are edited in{" "}
+        <Link
+          href="/admin/tables/board_members"
+          className="font-semibold text-crimson hover:underline"
+        >
+          Board Members
+        </Link>
+        .
+      </p>
 
       <AdminAccordionSection
         variant="subsection"
