@@ -25,13 +25,17 @@ changed, the files touched, any migration to apply, and how to verify.
 | 16 | [MoUs by department, Placement MoUs page, department MoUs tab](2026-11-02-16-mous-by-department.md) (2026-11-02) | `20261102120000_mous_department_scope.sql` |
 | 17 | [Programmes page, course fields, department scope, college content on departments](2026-11-02-17-programmes-scope-college-content.md) (2026-11-02) | `20261103120000_programme_entries.sql`, `20261103130000_achievements_college_backfill.sql` |
 | 18 | [Academics menu, enquiry form removed, accreditation rename](2026-11-02-18-academics-menu-enquiry-removal.md) (2026-11-02) | — |
+| 19 | [Code review fixes and per-department event URLs](2026-12-17-19-review-fixes-event-urls.md) (2026-12-17) | — |
+| 20 | [Build reliability and faster CI](2026-12-17-20-build-reliability.md) (2026-12-17) | — |
+| 21 | [Website requirements: Downloads, Twitter, accreditation PDFs, search](2026-12-17-21-website-requirements-batch.md) (2026-12-17) | completes `20261029130000` (03) |
 
 **Apply migrations in the order above** on the self-hosted (production) Supabase,
 then run `NOTIFY pgrst, 'reload schema';` (see `docs/infra/SELF_HOSTED_SUPABASE.md`).
 Status at time of writing: 02's migration applied by the site owner; 03–06 pending.
+Checked on production 2026-12-17: 03–06 are applied (03's `downloads` category check was missing
+`'library'` and was completed that day, see 21), as are `20261217110000` and `20261217132000`.
 On production as of 2026-11-02: 10–11, 16 and 17. For 16 the columns and backfill are confirmed;
 its write policy can only be confirmed by testing as a department or Placement user.
 The 2026-11-03 prefix on 17's migrations is a filename date only; they ran on 2026-11-02.
 
-`src/integrations/supabase/types.ts` was hand-edited to match the new tables and
-columns; regenerate it from the live schema when convenient.
+`src/integrations/supabase/types.ts` was regenerated from the production schema on 2026-12-17.

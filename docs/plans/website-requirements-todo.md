@@ -2,7 +2,7 @@
 
 > **Source analysis:** [`website-requirements-changes-analysis.md`](./website-requirements-changes-analysis.md)  
 > **Summary status list:** [`website-requirements-status.md`](./website-requirements-status.md)  
-> **Status:** In progress — Trustee List & About Page editor accordions completed; remaining items pending Phase 0 confirmations.
+> **Status (2026-12-17):** All items that needed no college input are done (see the status list). The rest wait on Phase 0 decisions or content from the college.
 
 ---
 
@@ -11,8 +11,10 @@
 - [x] **0.1** Confirm **FR-01 / ISS-01**: Confirmed — refers to `"Disciplines We Offer"` heading in `SportsSection.tsx` (changed to `"Sports We Offer"`).
 - [ ] **0.2** Confirm **FR-03 / ISS-03**: Exact fields for the `/careers` form, whether CV/PDF upload is required, and Dr. Thaker Sir's email/notification workflow.
 - [ ] **0.3** Confirm **FR-04 / ISS-04**: Confirm `"unwanted query"` means the already-removed `/admissions/inquiry` references (step 1 text, homepage buttons, popup), and check if `/admissions/intake-fees` needs any removals.
-- [ ] **0.4** Confirm **FR-06 / ISS-06**: Should `/downloads` be hidden from navigation/links only, or also redirect/`notFound()`, and confirm Central Library downloads remain visible.
-- [ ] **0.5** Confirm **FR-07 / ISS-07**: Check live DB (`menu_items`, `homepage_items`, `downloads`, `pages`) for any `"Academic Calendar"` entry to replace with `/courses`.
+- [x] **0.4** Confirm **FR-06 / ISS-06**: Should `/downloads` be hidden from navigation/links only, or also redirect/`notFound()`, and confirm Central Library downloads remain visible.
+  - *Decided 2026-12-17: hide all links, `/downloads` redirects (temporarily) to `/admissions`; Central Library downloads stay.*
+- [x] **0.5** Confirm **FR-07 / ISS-07**: Check live DB (`menu_items`, `homepage_items`, `downloads`, `pages`) for any `"Academic Calendar"` entry to replace with `/courses`.
+  - *Checked 2026-12-17: only a `downloads` notice ("Academic Calendar 2026-27", link `#`). Decision: remove it entirely (soft-deleted).*
 - [x] **0.6** Confirm **FR-27 / FR-28 / ISS-19**: Course `sort_order` hierarchy applied (`20261217132000_courses_sort_order.sql`); remaining **Confirm** rows in `course-content-suggestions.md` tracked under **1.5**.
 - [ ] **0.7** Confirm **FR-14 / ISS-10**: Should the Food Court Vendor List be structured (`metadata.vendors` table/cards) or plain facility `description`/`highlights`?
 - [ ] **0.8** Confirm **FR-23 / FR-24 / ISS-17**: Should `/about/media` embed student gallery albums inline or just link to `/gallery` with `show_in_public_gallery = true` albums enabled?
@@ -30,8 +32,10 @@
   - Update `homepage_items` (hero/promo buttons) and `app_settings` (`home_popup`) links pointing to `/admissions/inquiry`.
   - Check `menu_items` (`"Admissions 2026-27"` or similar quick links).
 - [ ] **1.2** (`FR-05 / ISS-05`) Update scholarship entries in `/admin/scholarships` (`scholarships` table: amounts, eligibility, descriptions, status, `sort_order`).
-- [ ] **1.3** (`FR-06 / ISS-06`) Soft-delete / set `status = 'draft'` on `Downloads` links in `menu_items` (`/admin/menus` → `main_navigation` and `footer_navigation`).
-- [ ] **1.4** (`FR-07 / ISS-07`) Audit `menu_items`, `homepage_items`, and `downloads` for any `"Academic Calendar"` item and replace/point to `/courses`.
+- [x] **1.3** (`FR-06 / ISS-06`) Soft-delete / set `status = 'draft'` on `Downloads` links in `menu_items` (`/admin/menus` → `main_navigation` and `footer_navigation`).
+  - *Done 2026-12-17: main-menu item soft-deleted; footer item already was.*
+- [x] **1.4** (`FR-07 / ISS-07`) Audit `menu_items`, `homepage_items`, and `downloads` for any `"Academic Calendar"` item and replace/point to `/courses`.
+  - *Done 2026-12-17: the one entry was soft-deleted (see 0.5).*
 - [ ] **1.5** (`FR-08 / ISS-08`) Finalize all **Confirm** items in `courses` via `/admin/tables/courses` (set `GNM` `degree_level` to `certificate` / Diploma, rename `M.E. Engineering` → `Master of Engineering (M.E.)`, verify eligibility/intake/taglines).
 
 ### B. Campus Life & Facilities
@@ -57,7 +61,8 @@
   - Principal message(s) and photo(s) in `/admin/tables/principal_messages` (and per-college principals in `/admin/colleges`).
 - [ ] **1.12** (`FR-21, 22 / ISS-16`) Update committees and add `email` + `phone` for every member in `/admin/tables/committees` and `/admin/tables/committee_members`.
 - [ ] **1.13** (`FR-23, 24 / ISS-17`) Update Student Media intro/publications in `/admin/page-editors/about` (`media` section) and enable `show_in_public_gallery = true` (`status = 'published'`) on student media albums in `/admin/tables/gallery_albums`.
-- [ ] **1.14** (`FR-25 / ISS-18`) Clear any `Twitter` URL from Admin → Settings (`contact_info.social_links`) and from `pages.about.metadata.media.socialMedia`.
+- [x] **1.14** (`FR-25 / ISS-18`) Clear any `Twitter` URL from Admin → Settings (`contact_info.social_links`) and from `pages.about.metadata.media.socialMedia`.
+  - *Done 2026-12-17: removed from `contact_info.social_links` and `pages.about.metadata.media.socialMedia` (old value recorded in change log 21).*
 
 ---
 
@@ -71,7 +76,8 @@
   - Migration: `ALTER TABLE ... ADD COLUMN sort_order integer NOT NULL DEFAULT 0;` so Campus Life facility and society grids are not forced into alphabetical order.
 - [ ] **2.3** (`FR-03 / ISS-03`, *if not reusing `inquiry_forms`*) **Careers submissions / resume storage:**
   - Either seed a `'careers'` row in `inquiry_forms` (reusing existing `inquiry_submissions` RLS & `/admin/inquiries` inbox) or add a dedicated `career_applications` table + RLS, and configure storage bucket/policy if public CV uploads are enabled.
-- [ ] **2.4** Regenerate `src/integrations/supabase/types.ts` from the updated live schema and verify `pending` migrations (`03–06` in `change_log/README.md`) are reconciled.
+- [x] **2.4** Regenerate `src/integrations/supabase/types.ts` from the updated live schema and verify `pending` migrations (`03–06` in `change_log/README.md`) are reconciled.
+  - *Done 2026-12-17: types regenerated; 03–06 verified on production, 03 completed (`downloads` category check now includes `library`).*
 
 ---
 
@@ -80,25 +86,32 @@
 ### A. Public Site & Navigation
 - [x] **3.1** (`FR-01 / ISS-01`) Updated `SportsSection.tsx` section heading from `"Disciplines We Offer"` to `"Sports We Offer"`.
 - [ ] **3.2** (`FR-03 / ISS-03`) Build `src/components/site-next/CareerApplicationForm.tsx` and mount it on `src/app/(site)/careers/page.tsx` (with validation, honeypot/rate-limit protection, optional CV upload, and submission handler).
-- [ ] **3.3** (`FR-04 / ISS-04`) Update `fallbackContent.steps` in `src/app/(site)/admissions/page.tsx` to remove `"Fill Inquiry Form"` wording.
-- [ ] **3.4** (`FR-06 / ISS-06`) Hide Download section in code:
+- [x] **3.3** (`FR-04 / ISS-04`) Update `fallbackContent.steps` in `src/app/(site)/admissions/page.tsx` to remove `"Fill Inquiry Form"` wording.
+  - *Done 2026-12-17 (code fallback). The live step is 1.1.*
+- [x] **3.4** (`FR-06 / ISS-06`) Hide Download section in code:
+  - *Done 2026-12-17 (change log 21).*
   - Remove hardcoded `/downloads` links from `src/components/site-next/Footer.tsx` (`DEFAULT_COLUMNS`), `src/app/(site)/admissions/page.tsx`, and `src/app/(site)/courses/[course]/page.tsx`.
   - Remove `/downloads` from `src/app/sitemap.ts` and `scripts/build-search-index.ts`.
   - Redirect `/downloads` in `next.config.ts` or return `notFound()` in `src/app/(site)/downloads/page.tsx` (per Phase 0.4).
 - [x] **3.5** (`FR-08, 26–28 / ISS-19`) Updated course queries to sort by `sort_order, name` in `programmes.functions.ts`, `intake-fees.functions.ts`, `departments.functions.ts`, and `admissions-details.functions.ts` (plus `src/integrations/supabase/types.ts`).
 - [ ] **3.6** (`FR-14 / ISS-10`, *pending Phase 0.7*) Add structured Vendor List rendering (`metadata.vendors`) in `src/app/(site)/campus-life/facilities/[...slug]/page.tsx` and `src/lib/facilities.functions.ts`.
 - [ ] **3.7** (`FR-11 / ISS-11`) Update Campus Life ordering in `CampusLifeNav.tsx`, `CampusMegaPanel.tsx`, `campus-life/page.tsx`, `facilities.functions.ts`, and `centers.functions.ts` to match the approved logical order / `sort_order`.
-- [ ] **3.8** (`FR-17, 18 / ISS-14`) Update `src/lib/accreditations.functions.ts` (`getAllAccreditations` to select `document_url`) and render PDF view/download links on `src/app/(site)/about/accreditation/page.tsx`.
+- [x] **3.8** (`FR-17, 18 / ISS-14`) Update `src/lib/accreditations.functions.ts` (`getAllAccreditations` to select `document_url`) and render PDF view/download links on `src/app/(site)/about/accreditation/page.tsx`.
+  - *Done 2026-12-17.*
 - [ ] **3.9** (`FR-23, 24 / ISS-17`, *pending Phase 0.8*) If inline student gallery albums are desired on `/about/media`, fetch tagged/public `gallery_albums` in `src/app/(site)/about/media/page.tsx` and render album cards.
-- [ ] **3.10** (`FR-25 / ISS-18`) Remove `Twitter` from `socialIconMap` in `src/components/site-next/Footer.tsx` and `socialIcons` in `src/app/(site)/about/media/page.tsx`.
+- [x] **3.10** (`FR-25 / ISS-18`) Remove `Twitter` from `socialIconMap` in `src/components/site-next/Footer.tsx` and `socialIcons` in `src/app/(site)/about/media/page.tsx`.
+  - *Done 2026-12-17; `/about/media` also filters out saved Twitter/X entries.*
 - [ ] **3.11** (`ISS-20 / Section 3`) Sitemap & search alignment:
-  - Sync `scripts/build-search-index.ts` with `src/app/sitemap.ts` (add `/news/[slug]`, `/programs/[program]`, `/campus-life/central-library`, `/campus-life/centre-of-excellence`, `/campus-life/nss-ncc`; drop redirected `/campus` and duplicate `CENTERS_WITH_OWN_PAGE` entries).
-  - Add an HTML `/sitemap` page (`src/app/(site)/sitemap/page.tsx`) if confirmed in Phase 0.9.
+  - [x] *(Done 2026-12-17)* Sync `scripts/build-search-index.ts` with `src/app/sitemap.ts` (add `/news/[slug]`, `/programs/[program]`, `/campus-life/central-library`, `/campus-life/centre-of-excellence`, `/campus-life/nss-ncc`; drop redirected `/campus` and duplicate `CENTERS_WITH_OWN_PAGE` entries).
+  - [ ] Add an HTML `/sitemap` page (`src/app/(site)/sitemap/page.tsx`) if confirmed in Phase 0.9.
 
 ### B. Admin Panel UX Improvements
-- [ ] **3.12** (`FR-18 / ISS-14`) Add a PDF/file uploader (`MediaUploader type="file"`) for `accreditation.relatedDocuments` in `AdminPageEditor` (or document clearly that accreditation PDFs belong in `/admin/tables/accreditations`).
-- [ ] **3.13** (`FR-15 / ISS-13`) Remove or hide the legacy unused `boardOfManagement` array from `src/components/admin-next/pages/LeadershipMessagesEditor.tsx` so admins always edit `/admin/tables/board_members`.
-- [ ] **3.14** (`FR-25 / ISS-18`) Remove `'Twitter'` from the Social Links field list in `src/components/admin-next/pages/AdminSettingsPage.tsx`.
+- [x] **3.12** (`FR-18 / ISS-14`) Add a PDF/file uploader (`MediaUploader type="file"`) for `accreditation.relatedDocuments` in `AdminPageEditor` (or document clearly that accreditation PDFs belong in `/admin/tables/accreditations`).
+  - *Done 2026-12-17: generic uploader for `fileUrl`/`documentUrl`/`pdfUrl` keys in `MetadataEditor`.*
+- [x] **3.13** (`FR-15 / ISS-13`) Remove or hide the legacy unused `boardOfManagement` array from `src/components/admin-next/pages/LeadershipMessagesEditor.tsx` so admins always edit `/admin/tables/board_members`.
+  - *Done 2026-12-17: replaced by a pointer to Admin > Board Members; saved data untouched.*
+- [x] **3.14** (`FR-25 / ISS-18`) Remove `'Twitter'` from the Social Links field list in `src/components/admin-next/pages/AdminSettingsPage.tsx`.
+  - *Done 2026-12-17.*
 - [x] **3.15** (`FR-27 / ISS-19`) Configured `sort_order` help text and `degree_level`/`department_id` filters for `courses` in `AdminCrudManager.tsx` (`sort_order` is auto-detected for grid sorting & editing).
 - [x] **3.16** *(UI organization — About & Admissions page editors)* Organize `/admin/page-editors/about` (`MetadataEditor.tsx` and `LeadershipMessagesEditor.tsx`) into collapsed-by-default accordion sections and nested subsection accordions (`Leadership Messages → Chairman / Board of Management / Trustee List`, `Hero`, `Quick Facts`, `History`, `Facilities`, etc.).
 - [x] **3.17** *(Bugfix)* Fix `PageTransition.tsx` SSR/client hydration mismatch under `prefers-reduced-motion: reduce`.
@@ -108,5 +121,6 @@
 ## Phase 4: Verification & Rollout
 
 - [ ] **4.1** Run `npx tsc --noEmit`, `npm run lint`, and `npm run build` (including `scripts/build-search-index.ts`).
-- [ ] **4.2** Verify each public route locally (desktop + mobile) and test admin CRUD + upload flows (without regressing scoped roles or `revalidatePublicSite()`).
-- [ ] **4.3** Document applied migrations and changes in `change_log/` per repository convention, commit cleanly without rewriting pushed history, and deploy.
+  - *2026-12-17: `tsc` clean and `build` passes; `lint` still fails on 346 pre-existing `no-explicit-any` errors.*
+- [ ] **4.2** *(Public routes checked 2026-12-17; admin flows still need a logged-in check.)* Verify each public route locally (desktop + mobile) and test admin CRUD + upload flows (without regressing scoped roles or `revalidatePublicSite()`).
+- [ ] **4.3** *(Change log 19–21 written 2026-12-17; entry 21 still needs deploying.)* Document applied migrations and changes in `change_log/` per repository convention, commit cleanly without rewriting pushed history, and deploy.
