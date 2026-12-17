@@ -178,12 +178,46 @@ export function isPersistedId(id: string): boolean {
  * editable there (marked with a badge) instead of vanishing until someone
  * re-publishes them from the generic table editor.
  */
+const STUDENT_COLUMNS =
+  "id, student_name, company_name, batch_year, photo_url, status, colleges(slug)";
+const STUDENT_PAGE = 1000;
+
+/**
+ * All non-deleted placed students with the given statuses, read page by page.
+ * The hub editor saves the whole list back and the save soft-deletes any
+ * draft/published row missing from it, so a list cut short by the API's row
+ * limit would trash the rest.
+ */
+async function getPlacedStudents(
+  sb: ReturnType<typeof serverClient> | ReturnType<typeof createNextBrowserClient>,
+  statuses: string[],
+) {
+  const rows = [];
+  for (let from = 0; ; from += STUDENT_PAGE) {
+    const { data, error } = await sb
+      .from("placed_students")
+      .select(STUDENT_COLUMNS)
+      .in("status", statuses)
+      .is("deleted_at", null)
+      .order("batch_year", { ascending: false })
+      .order("student_name", { ascending: true })
+      .order("id", { ascending: true })
+      .range(from, from + STUDENT_PAGE - 1);
+    if (error) throw new Error(error.message);
+    rows.push(...(data ?? []));
+    if (!data || data.length < STUDENT_PAGE) return rows;
+  }
+}
+
 export async function getPlacementContent(opts?: {
   includeDrafts?: boolean;
 }): Promise<FullPlacementData> {
-  const sb = serverClient();
+  // Drafts are for the admin editor only, which runs in the browser. Anon can
+  // read published rows only, so drafts need the admin's session (RLS policy
+  // "Admins read placed_students").
+  const sb = opts?.includeDrafts ? createNextBrowserClient() : serverClient();
 
-  const [cellRes, studentsRes, recruitersRes] = await Promise.all([
+  const [cellRes, students, recruitersRes] = await Promise.all([
     sb
       .from("placement_cells")
       .select(
@@ -191,13 +225,7 @@ export async function getPlacementContent(opts?: {
       )
       .eq("college_code", OVERVIEW_CODE)
       .maybeSingle(),
-    sb
-      .from("placed_students")
-      .select("id, student_name, company_name, batch_year, photo_url, status, colleges(slug)")
-      .in("status", opts?.includeDrafts ? ["published", "draft"] : ["published"])
-      .is("deleted_at", null)
-      .order("batch_year", { ascending: false })
-      .order("student_name", { ascending: true }),
+    getPlacedStudents(sb, opts?.includeDrafts ? ["published", "draft"] : ["published"]),
     sb
       .from("recruiters")
       .select("id, company_name, logo_url, sort_order")
@@ -207,7 +235,6 @@ export async function getPlacementContent(opts?: {
   ]);
 
   if (cellRes.error) throw new Error(cellRes.error.message);
-  if (studentsRes.error) throw new Error(studentsRes.error.message);
   if (recruitersRes.error) throw new Error(recruitersRes.error.message);
 
   const cell = cellRes.data;
@@ -231,7 +258,7 @@ export async function getPlacementContent(opts?: {
       email: cell?.officer_email || "",
       photo: cell?.officer_photo_url || null,
     },
-    placedStudents: (studentsRes.data ?? []).map((s) => ({
+    placedStudents: students.map((s) => ({
       id: s.id,
       studentName: s.student_name,
       companyName: s.company_name,
