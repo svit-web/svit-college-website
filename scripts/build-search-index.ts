@@ -37,7 +37,8 @@ import { getAllStudentClubs, type StudentClub } from "../src/lib/clubs.functions
 import { getAllEvents, type CampusEvent } from "../src/lib/events.functions";
 import { eventHref } from "../src/lib/event-links";
 import { getAllAchievements, type AchievementSummary } from "../src/lib/achievements.functions";
-import { getAllCenters, type Center } from "../src/lib/centers.functions";
+import { CENTERS_WITH_OWN_PAGE, getAllCenters, type Center } from "../src/lib/centers.functions";
+import { getAllPosts, type Post } from "../src/lib/posts.functions";
 import { getAllFacilities, type Facility } from "../src/lib/facilities.functions";
 import type { SearchEntry } from "../src/lib/search-index";
 
@@ -150,18 +151,32 @@ const staticEntries = (fullName: string): SearchEntry[] => [
     description: "Anti-ragging policy and helpline information.",
   },
   {
-    url: "/campus",
-    type: "Page",
-    college: null,
-    title: "Campus",
-    description: "SVIT Vasad's 15-acre campus.",
-  },
-  {
     url: "/campus-life",
     type: "Page",
     college: null,
     title: "Campus Life",
     description: "Student life, clubs, events and facilities.",
+  },
+  {
+    url: "/campus-life/central-library",
+    type: "Page",
+    college: null,
+    title: "Central Library",
+    description: "Central Library: collections, timings and resources.",
+  },
+  {
+    url: "/campus-life/centre-of-excellence",
+    type: "Page",
+    college: null,
+    title: "Centre of Excellence",
+    description: "Centre of Excellence at SVIT Vasad.",
+  },
+  {
+    url: "/campus-life/nss-ncc",
+    type: "Page",
+    college: null,
+    title: "NSS / NCC",
+    description: "National Service Scheme and National Cadet Corps at SVIT Vasad.",
   },
   {
     url: "/campus-life/events",
@@ -256,6 +271,24 @@ const staticEntries = (fullName: string): SearchEntry[] => [
   },
 ];
 
+interface DeptCourseRow {
+  id: string;
+  name: string;
+  department: { id: string; name: string } | null;
+}
+
+// Department-level courses (/programs/[id]); programme-level ones are /courses/[code].
+async function getDepartmentCourses(): Promise<DeptCourseRow[]> {
+  const { data, error } = await publicSupabase()
+    .from("courses")
+    .select("id, name, department:departments(id, name)")
+    .not("department_id", "is", null)
+    .eq("status", "published")
+    .is("deleted_at", null);
+  if (error) throw new Error(`[search-index] department courses query failed: ${error.message}`);
+  return (data ?? []) as DeptCourseRow[];
+}
+
 async function getStaffEntries(
   collegeNameByDeptId: Map<string, string | null>,
 ): Promise<SearchEntry[]> {
@@ -324,6 +357,8 @@ async function buildContentEntries(): Promise<SearchEntry[]> {
     achievements,
     centers,
     facilities,
+    posts,
+    deptCourses,
   ]: [
     College[],
     Department[],
@@ -334,6 +369,8 @@ async function buildContentEntries(): Promise<SearchEntry[]> {
     AchievementSummary[],
     Center[],
     Facility[],
+    Post[],
+    DeptCourseRow[],
   ] = await Promise.all([
     getAllColleges(),
     getAllDepartments(),
@@ -344,6 +381,8 @@ async function buildContentEntries(): Promise<SearchEntry[]> {
     getAllAchievements(),
     getAllCenters(),
     getAllFacilities(),
+    getAllPosts(),
+    getDepartmentCourses(),
   ]);
 
   const collegeNameBySlug = new Map(colleges.map((c) => [c.slug, c.name] as const));
@@ -421,7 +460,8 @@ async function buildContentEntries(): Promise<SearchEntry[]> {
       description: a.description ?? "",
     });
   }
-  for (const c of centers) {
+  // CoE and NSS / NCC have their own Campus Life pages (static entries above).
+  for (const c of centers.filter((ce) => !CENTERS_WITH_OWN_PAGE.has(ce.slug))) {
     entries.push({
       url: `/student-corner/${c.slug}`,
       type: "Centre",
@@ -437,6 +477,25 @@ async function buildContentEntries(): Promise<SearchEntry[]> {
       college: null,
       title: f.name,
       description: f.description ?? "",
+    });
+  }
+
+  for (const p of posts) {
+    entries.push({
+      url: `/news/${p.slug}`,
+      type: "News",
+      college: null,
+      title: p.title,
+      description: p.summary ?? "",
+    });
+  }
+  for (const c of deptCourses) {
+    entries.push({
+      url: `/programs/${c.id}`,
+      type: "Course",
+      college: c.department ? (collegeNameByDeptId.get(c.department.id) ?? null) : null,
+      title: c.name,
+      description: c.department ? `Department of ${c.department.name}` : "",
     });
   }
 
