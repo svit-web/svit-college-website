@@ -13,7 +13,6 @@ import {
   Phone,
   Printer,
   Smartphone,
-  Twitter,
   Youtube,
   ChevronDown,
 } from "lucide-react";
@@ -31,13 +30,12 @@ import type {
 import type { MenuTopItem } from "@/lib/menus.functions";
 
 // Keep this in sync with the platform list in AdminSettingsPage's social
-// links form (Facebook, Instagram, LinkedIn, Twitter, Youtube) — a platform
-// missing here silently drops the admin's saved link instead of rendering it.
+// links form (Facebook, Instagram, LinkedIn, Youtube). A platform missing here
+// is not rendered, which is how Twitter was retired (FR-25).
 const socialIconMap: Record<string, typeof Facebook> = {
   Facebook,
   Instagram,
   LinkedIn: Linkedin,
-  Twitter,
   Youtube,
 };
 

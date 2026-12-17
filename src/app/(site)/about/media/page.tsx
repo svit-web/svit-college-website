@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SectionHeading } from "@/components/site-next/SectionHeading";
-import { Facebook, Instagram, Linkedin, Twitter, ExternalLink } from "lucide-react";
+import { Facebook, Instagram, Linkedin, ExternalLink } from "lucide-react";
 import type { ComponentType } from "react";
 import { pillOutline } from "@/components/site-next/site-styles";
 import { getAboutPage } from "@/lib/pages.functions";
@@ -11,9 +11,10 @@ const socialIcons: Record<string, ComponentType<{ className?: string }>> = {
   Instagram,
   LinkedIn: Linkedin,
   Linkedin,
-  Twitter,
-  X: Twitter,
 };
+
+// Twitter / X is no longer listed (FR-25), even if an old entry is saved.
+const RETIRED_PLATFORMS = new Set(["twitter", "x"]);
 
 export const metadata: Metadata = {
   title: "SVIT Media - SVIT Vasad",
@@ -53,20 +54,22 @@ export default async function MediaPage() {
       <div className="mt-8">
         <div className="text-xs font-medium uppercase tracking-wider text-crimson">Follow us</div>
         <div className="mt-4 flex flex-wrap gap-3">
-          {(c?.media?.socialMedia ?? []).map((s) => {
-            const Icon = socialIcons[s.platform] ?? ExternalLink;
-            return (
-              <a
-                key={s.platform}
-                href={s.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={pillOutline}
-              >
-                <Icon className="h-4 w-4" /> {s.platform}
-              </a>
-            );
-          })}
+          {(c?.media?.socialMedia ?? [])
+            .filter((s) => !RETIRED_PLATFORMS.has(s.platform.toLowerCase()))
+            .map((s) => {
+              const Icon = socialIcons[s.platform] ?? ExternalLink;
+              return (
+                <a
+                  key={s.platform}
+                  href={s.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={pillOutline}
+                >
+                  <Icon className="h-4 w-4" /> {s.platform}
+                </a>
+              );
+            })}
         </div>
       </div>
     </section>

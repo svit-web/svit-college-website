@@ -193,7 +193,7 @@ export function AdminSettingsPage({
             <Share2 className="h-3.5 w-3.5" /> Social Links
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
-            {["Facebook", "Instagram", "LinkedIn", "Twitter", "Youtube"].map((platform) => (
+            {["Facebook", "Instagram", "LinkedIn", "Youtube"].map((platform) => (
               <Field key={platform} label={platform}>
                 <input
                   type="url"
