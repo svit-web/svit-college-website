@@ -5,6 +5,8 @@ import { ArrowLeft, ArrowRight, ImagePlus, Loader2, Star, X } from "lucide-react
 import { toast } from "sonner";
 import { createClient } from "@/app/lib/supabase/client";
 import { uploadMediaFile } from "@/lib/upload-media-next";
+import { errorMessage } from "@/lib/errors";
+import type { Database } from "@/integrations/supabase/types";
 
 // The "Photos" section of an Entry's edit form (see CONTEXT.md: Entry, Cover
 // photo, Entry album, Detail page). One grid, one dropzone: every photo is a
@@ -31,13 +33,40 @@ interface AlbumPhoto {
   isCover: boolean;
 }
 
+type PublicTables = Database["public"]["Tables"];
+
+// Entry tables: every table whose row carries an optional album_id.
+type EntryTable = {
+  [K in keyof PublicTables]: PublicTables[K]["Row"] extends { album_id: string | null }
+    ? null extends PublicTables[K]["Row"]["album_id"]
+      ? K
+      : never
+    : never;
+}[keyof PublicTables];
+
+// A Record keyed by the type above, so adding an Entry table without listing
+// it here (or listing a non-Entry table) fails to compile.
+const ENTRY_TABLES: Record<EntryTable, true> = {
+  achievements: true,
+  centers: true,
+  events: true,
+  facilities: true,
+  posts: true,
+  sports: true,
+  student_clubs: true,
+};
+
+function isEntryTable(tableId: string): tableId is EntryTable {
+  return Object.hasOwn(ENTRY_TABLES, tableId);
+}
+
 interface EntryPhotosEditorProps {
   tableId: string;
   // Primary key of the Entry being edited; null for a new, unsaved Entry.
   recordId: string | null;
   primaryKey: string;
-  values: Record<string, any>;
-  onChange: (name: string, value: any) => void;
+  values: Record<string, unknown>;
+  onChange: (name: string, value: unknown) => void;
   hasDetailPageField: boolean;
   // Only the club / news / achievement tables carry image_fit.
   hasImageFitField?: boolean;
@@ -89,10 +118,11 @@ export function EntryPhotosEditor({
   hasImageFitField,
   onRequireSave,
 }: EntryPhotosEditorProps) {
-  const supabase = useMemo(() => createClient() as any, []);
+  const supabase = useMemo(() => createClient(), []);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const albumId: string | null = values.album_id || null;
+  const albumId: string | null =
+    typeof values.album_id === "string" && values.album_id ? values.album_id : null;
   // Mirrors albumId synchronously so a second drop mid-upload never creates a second album.
   const albumIdRef = useRef<string | null>(albumId);
   albumIdRef.current = albumId || albumIdRef.current;
@@ -135,7 +165,7 @@ export function EntryPhotosEditor({
       else
         setPhotos(
           sortCoverFirst(
-            (mediaResult.data ?? []).map((p: any) => ({
+            (mediaResult.data ?? []).map((p) => ({
               id: p.id,
               url: p.url,
               sort_order: p.sort_order,
@@ -196,6 +226,7 @@ export function EntryPhotosEditor({
       .single();
     if (albumError) throw new Error(`Could not create album: ${albumError.message}`);
 
+    if (!isEntryTable(tableId)) throw new Error(`Could not link album: ${tableId} has no album`);
     // RLS turns a denied UPDATE into "0 rows", not an error — select back to detect it.
     const { data: linked, error: linkError } = await supabase
       .from(tableId)
@@ -244,8 +275,8 @@ export function EntryPhotosEditor({
           savingRef.current = null;
         });
         entryId = await savingRef.current;
-      } catch (err: any) {
-        toast.error(err.message);
+      } catch (err) {
+        toast.error(errorMessage(err));
         return;
       }
     }
@@ -300,15 +331,15 @@ export function EntryPhotosEditor({
               },
             ]),
           );
-        } catch (err: any) {
-          toast.error(`${file.name}: ${err.message}`);
+        } catch (err) {
+          toast.error(`${file.name}: ${errorMessage(err)}`);
         } finally {
           setUploadingCount((n) => n - 1);
         }
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error("Entry album upload failed:", err);
-      toast.error(err.message);
+      toast.error(errorMessage(err));
       // Only album creation/linking throws out here, before any file was counted down.
       setUploadingCount((n) => n - accepted.length);
     } finally {
@@ -338,8 +369,8 @@ export function EntryPhotosEditor({
         .eq("id", photo.id);
       if (error) throw error;
       setPhotos((prev) => sortCoverFirst(prev.map((p) => ({ ...p, isCover: p.id === photo.id }))));
-    } catch (err: any) {
-      toast.error(`Could not set cover: ${err.message}`);
+    } catch (err) {
+      toast.error(`Could not set cover: ${errorMessage(err)}`);
     } finally {
       setSettingCoverId(null);
     }
@@ -393,9 +424,9 @@ export function EntryPhotosEditor({
         supabase.from("gallery_media").update({ sort_order: p.sort_order }).eq("id", p.id),
       ),
     );
-    const failed = results.find((r: any) => r.error);
+    const failed = results.find((r) => r.error)?.error;
     if (failed) {
-      toast.error(`Could not save the new order: ${failed.error.message}`);
+      toast.error(`Could not save the new order: ${failed.message}`);
       setPhotos(prev);
     }
   };

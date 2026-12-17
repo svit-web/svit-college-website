@@ -5,6 +5,8 @@ import { createClient } from "@/app/lib/supabase/client";
 import { MediaUploader } from "./MediaUploader";
 import { Globe, Settings2, Image as ImageIcon, Loader2, Sparkles, Save } from "lucide-react";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errors";
+import type { TablesInsert } from "@/integrations/supabase/types";
 
 interface SeoEditorProps {
   seoId: string | null;
@@ -68,7 +70,7 @@ export function SeoEditor({ seoId, onChange }: SeoEditorProps) {
             robots_directives: data.robots_directives || "index, follow",
           });
         }
-      } catch (err: any) {
+      } catch (err) {
         console.error("Failed to load SEO metadata:", err);
       } finally {
         setLoading(false);
@@ -92,7 +94,7 @@ export function SeoEditor({ seoId, onChange }: SeoEditorProps) {
             .filter(Boolean)
         : [];
 
-      const payload = {
+      const payload: TablesInsert<"seo_metadata"> = {
         meta_title: formValues.meta_title || null,
         meta_description: formValues.meta_description || null,
         meta_keywords: keywordsArray,
@@ -107,16 +109,13 @@ export function SeoEditor({ seoId, onChange }: SeoEditorProps) {
 
       const supabase = createClient();
       if (seoId) {
-        const { error } = await supabase
-          .from("seo_metadata")
-          .update(payload as any)
-          .eq("id", seoId);
+        const { error } = await supabase.from("seo_metadata").update(payload).eq("id", seoId);
         if (error) throw error;
         toast.success("SEO headers updated!");
       } else {
         const { data, error } = await supabase
           .from("seo_metadata")
-          .insert(payload as any)
+          .insert(payload)
           .select("id")
           .single();
         if (error) throw error;
@@ -125,9 +124,9 @@ export function SeoEditor({ seoId, onChange }: SeoEditorProps) {
           toast.success("SEO metadata configured and linked!");
         }
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error("SEO save failed:", err);
-      toast.error(`SEO save failed: ${err.message}`);
+      toast.error(`SEO save failed: ${errorMessage(err)}`);
     } finally {
       setSaving(false);
     }
