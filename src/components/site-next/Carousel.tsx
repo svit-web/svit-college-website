@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
-import { circleIconButton, pillPrimary, sectionSpacing } from "./site-styles";
+import { circleIconButton, editorialH2, eyebrow, sectionSpacing } from "./site-styles";
 
 export interface CarouselSlide {
   image: string;
@@ -19,146 +18,129 @@ interface Props {
   slides?: CarouselSlide[];
 }
 
-const arrowButton = `${circleIconButton} max-md:hidden`;
-
-// Split layout (like the homepage hero): the photo and the text occupy separate
-// regions, so photos are shown untinted and text stays legible on any upload.
+// Horizontal card strip: every slide is visible as a card, so nothing hides
+// behind dots or a timer. Scrolls natively (touch, trackpad, keyboard) with
+// snap points; the arrows scroll by one card and disable at either end.
 export function HomeCarousel({ slides: slidesProp }: Props = {}) {
   const slides = slidesProp && slidesProp.length > 0 ? slidesProp : [];
-  const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
-  const touchX = useRef<number | null>(null);
+  const track = useRef<HTMLUListElement>(null);
+  const [atStart, setAtStart] = useState(true);
+  const [atEnd, setAtEnd] = useState(false);
+
+  const update = useCallback(() => {
+    const el = track.current;
+    if (!el) return;
+    setAtStart(el.scrollLeft <= 4);
+    setAtEnd(el.scrollLeft + el.clientWidth >= el.scrollWidth - 4);
+  }, []);
 
   useEffect(() => {
-    if (paused || slides.length <= 1) return;
-    const t = setInterval(() => setIndex((i) => (i + 1) % slides.length), 5500);
-    return () => clearInterval(t);
-  }, [paused, slides.length]);
+    update();
+    const el = track.current;
+    if (!el) return;
+    const ro = new ResizeObserver(update);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [update, slides.length]);
 
   if (slides.length === 0) return null;
 
-  const go = (delta: number) => setIndex((i) => (i + delta + slides.length) % slides.length);
-  const s = slides[index] ?? slides[0];
+  const scrollByCard = (dir: 1 | -1) => {
+    const el = track.current;
+    const card = el?.querySelector("li");
+    if (!el || !card) return;
+    const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+    el.scrollBy({ left: dir * (card.getBoundingClientRect().width + gap), behavior: "smooth" });
+  };
+
+  const scrollable = !(atStart && atEnd);
 
   return (
-    <section
-      className={`border-y border-line bg-paper ${sectionSpacing}`}
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-    >
-      <div className="container-page grid items-center gap-8 md:grid-cols-2 md:gap-12 lg:gap-16">
-        <div
-          className="relative aspect-[4/3] overflow-hidden"
-          onTouchStart={(e) => {
-            touchX.current = e.touches[0].clientX;
-          }}
-          onTouchEnd={(e) => {
-            if (touchX.current === null) return;
-            const dx = e.changedTouches[0].clientX - touchX.current;
-            touchX.current = null;
-            if (Math.abs(dx) > 40) go(dx < 0 ? 1 : -1);
-          }}
-        >
-          <AnimatePresence initial={false}>
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, scale: 1.04 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-              className="absolute inset-0"
-            >
-              {s.image && (
-                <Image
-                  src={s.image}
-                  alt=""
-                  fill
-                  sizes="(min-width: 768px) 50vw, 100vw"
-                  priority={index === 0}
-                  className="object-contain"
-                />
-              )}
-            </motion.div>
-          </AnimatePresence>
-        </div>
-
-        <div className="md:order-first">
-          {/* All slides share one grid cell so the block keeps the tallest slide's
-              height and the page doesn't jump as slides rotate. */}
-          <div className="grid">
-            {slides.map((slide, i) => (
-              <div
-                key={i}
-                aria-hidden={i !== index}
-                className={`[grid-area:1/1] transition-[opacity,transform,visibility] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                  i === index
-                    ? "visible translate-y-0 opacity-100"
-                    : "invisible translate-y-3 opacity-0"
-                }`}
-              >
-                {slide.eyebrow && (
-                  <div className="mb-4 text-[11px] font-medium uppercase tracking-[0.2em] text-crimson">
-                    {slide.eyebrow}
-                  </div>
-                )}
-                <h2 className="font-display text-[clamp(2rem,4.2vw,3.3rem)] font-medium leading-[1.1] tracking-[-0.01em] text-navy">
-                  {slide.title}
-                </h2>
-                {slide.subtitle && (
-                  <p className="mt-4 text-justify text-base leading-relaxed text-ink-soft md:text-lg">
-                    {slide.subtitle}
-                  </p>
-                )}
-                <Link href={slide.cta.to} className={`mt-8 w-full sm:w-auto ${pillPrimary}`}>
-                  {slide.cta.label}
-                  <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-                </Link>
-              </div>
-            ))}
+    <section className={`border-y border-line bg-paper ${sectionSpacing}`}>
+      <div className="container-page">
+        <div className="flex items-end justify-between gap-6">
+          <div>
+            <div className={`mb-4 ${eyebrow}`}>Why SVIT Vasad</div>
+            <h2 className={editorialH2}>Reasons students choose us</h2>
           </div>
-
-          {slides.length > 1 && (
-            <div className="mt-8 flex items-center justify-center gap-4 md:mt-10 md:justify-start">
+          {scrollable && (
+            <div className="flex shrink-0 gap-3 max-md:hidden">
               <button
                 type="button"
-                onClick={() => go(-1)}
-                className={arrowButton}
-                aria-label="Previous slide"
+                onClick={() => scrollByCard(-1)}
+                disabled={atStart}
+                className={`${circleIconButton} disabled:pointer-events-none disabled:opacity-35`}
+                aria-label="Previous cards"
               >
                 <ChevronLeft className="h-5 w-5" />
               </button>
-              <div className="flex">
-                {slides.map((_, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => setIndex(i)}
-                    aria-label={`Go to slide ${i + 1}`}
-                    aria-current={i === index}
-                    className="group/dot flex h-11 items-center px-1"
-                  >
-                    {/* Thin visible bar inside a 44px-tall tap target. */}
-                    <span
-                      className={`block h-1.5 rounded-full transition-colors duration-200 ${
-                        i === index
-                          ? "w-8 bg-navy"
-                          : "w-3 bg-line-strong group-hover/dot:bg-ink-mute"
-                      }`}
-                    />
-                  </button>
-                ))}
-              </div>
               <button
                 type="button"
-                onClick={() => go(1)}
-                className={arrowButton}
-                aria-label="Next slide"
+                onClick={() => scrollByCard(1)}
+                disabled={atEnd}
+                className={`${circleIconButton} disabled:pointer-events-none disabled:opacity-35`}
+                aria-label="Next cards"
               >
                 <ChevronRight className="h-5 w-5" />
               </button>
             </div>
           )}
         </div>
+      </div>
+
+      {/* The track bleeds to the screen edge on phones so the next card peeks in. */}
+      <div className="container-page max-md:px-0">
+        <ul
+          ref={track}
+          onScroll={update}
+          className="mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto scroll-smooth pb-4 [scrollbar-width:none] max-md:scroll-px-4 max-md:px-4 md:mt-12 md:gap-6 [&::-webkit-scrollbar]:hidden"
+        >
+          {slides.map((slide, i) => (
+            <li
+              key={i}
+              className="w-[82%] shrink-0 snap-start sm:w-[calc((100%-1.25rem)/2)] md:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]"
+            >
+              <Link
+                href={slide.cta.to}
+                className="group flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface transition-[border-color,box-shadow,transform] duration-300 hover:-translate-y-1 hover:border-line-strong hover:shadow-[0_18px_40px_-24px_rgba(15,23,42,0.35)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+              >
+                <div className="relative aspect-[16/10] overflow-hidden bg-navy">
+                  {slide.image ? (
+                    <Image
+                      src={slide.image}
+                      alt=""
+                      fill
+                      sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 82vw"
+                      className="object-cover transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
+                    />
+                  ) : (
+                    // No photo uploaded: a numbered navy panel instead of an empty box.
+                    <div aria-hidden className="absolute inset-0 flex items-end p-6">
+                      <span className="font-display text-[5.5rem] leading-none text-white/15">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                    </div>
+                  )}
+                </div>
+                <div className="flex flex-1 flex-col p-6 md:p-7">
+                  {slide.eyebrow && <div className={`mb-3 ${eyebrow}`}>{slide.eyebrow}</div>}
+                  <h3 className="font-display text-[1.6rem] font-medium leading-[1.15] tracking-[-0.01em] text-navy">
+                    {slide.title}
+                  </h3>
+                  {slide.subtitle && (
+                    <p className="mt-3 text-[0.95rem] leading-relaxed text-ink-soft">
+                      {slide.subtitle}
+                    </p>
+                  )}
+                  <span className="mt-auto inline-flex items-center gap-2 pt-6 text-sm font-semibold text-ink transition-colors group-hover:text-crimson">
+                    {slide.cta.label}
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                  </span>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );
