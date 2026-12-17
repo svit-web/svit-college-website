@@ -4,6 +4,28 @@
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
+// The self-hosted Supabase sits behind a proxy that occasionally answers a
+// read with 500/502/503/504 under load (seen during builds, which fire
+// hundreds of queries at once). Retry idempotent reads a couple of times
+// before giving up; writes are never retried.
+const RETRY_STATUSES = new Set([500, 502, 503, 504]);
+const RETRY_DELAYS_MS = [300, 1000];
+
+async function fetchWithRetry(input: RequestInfo | URL, init: RequestInit): Promise<Response> {
+  const method = (init.method ?? "GET").toUpperCase();
+  const retryable = method === "GET" || method === "HEAD";
+  for (let attempt = 0; ; attempt++) {
+    const canRetry = retryable && attempt < RETRY_DELAYS_MS.length;
+    try {
+      const res = await fetch(input, init);
+      if (!canRetry || !RETRY_STATUSES.has(res.status)) return res;
+    } catch (err) {
+      if (!canRetry) throw err;
+    }
+    await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS_MS[attempt]));
+  }
+}
+
 export function publicSupabase() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!;
@@ -19,7 +41,7 @@ export function publicSupabase() {
           headers.delete("Authorization");
         }
         headers.set("apikey", key);
-        return fetch(input, { ...init, headers });
+        return fetchWithRetry(input, { ...init, headers });
       },
     },
   });

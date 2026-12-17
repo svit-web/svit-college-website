@@ -2,6 +2,7 @@
 // Interaction tabs. Split out from departments.functions.ts since these query
 // different tables (staff_department_assignments, achievements,
 // department_activities) keyed off a department's real id.
+import { selectInBatches } from "@/lib/batch";
 import { publicSupabase } from "@/lib/supabase-public";
 import { compareByMuster } from "@/lib/staff-order";
 import { getEntryAlbums } from "@/lib/gallery.functions";
@@ -75,13 +76,14 @@ export async function getStaffByDepartmentId(departmentId: string) {
   }
 
   const staffIds = [...new Set((data ?? []).map((a) => a.staff_profiles?.id).filter(Boolean))];
-  const { data: workExp } = staffIds.length
-    ? await supabase
-        .from("staff_work_experience")
-        .select("staff_id, category, start_month, start_year, end_month, end_year, is_current")
-        .in("staff_id", staffIds)
-        .is("deleted_at", null)
-    : { data: [] as any[] };
+  // Batched: the largest department has ~80 staff, right at the .in() URL limit.
+  const workExp = await selectInBatches(staffIds, (batch) =>
+    supabase
+      .from("staff_work_experience")
+      .select("staff_id, category, start_month, start_year, end_month, end_year, is_current")
+      .in("staff_id", batch)
+      .is("deleted_at", null),
+  ).catch(() => []);
 
   const yearsByStaff = new Map<string, { industry: number | null; teaching: number | null }>();
   for (const w of workExp ?? []) {
