@@ -70,8 +70,8 @@ function ActivityCard({ item, i }: { item: DeptActivity; i: number }) {
 
   return (
     <Reveal delay={i * 0.03}>
-      {item.hasDetailPage ? (
-        <Link href={`/campus-life/events/${item.slug}`} className="block h-full">
+      {item.detailHref ? (
+        <Link href={item.detailHref} className="block h-full">
           {body}
         </Link>
       ) : (

@@ -9,7 +9,8 @@ import { circleIconButton } from "./site-styles";
 
 export interface EventSlide {
   id: string;
-  slug: string | null;
+  /** Detail page URL, or null when the event has no detail page. */
+  href: string | null;
   title: string;
   tag: string;
   date: string;
@@ -51,11 +52,11 @@ function Card({ slide }: { slide: EventSlide }) {
   );
 
   const className = `group block h-full w-full bg-surface p-4 ${
-    slide.slug ? "transition-colors duration-300 hover:bg-paper-deep" : ""
+    slide.href ? "transition-colors duration-300 hover:bg-paper-deep" : ""
   }`;
 
-  return slide.slug ? (
-    <Link href={`/campus-life/events/${slide.slug}`} className={className}>
+  return slide.href ? (
+    <Link href={slide.href} className={className}>
       {content}
     </Link>
   ) : (

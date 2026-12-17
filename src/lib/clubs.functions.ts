@@ -2,6 +2,7 @@
 import { compareEventsBySortOrder } from "@/lib/event-types";
 import { publicSupabase } from "@/lib/supabase-public";
 import { getEntryAlbums } from "@/lib/gallery.functions";
+import { eventHref } from "@/lib/event-links";
 
 export interface StudentClub {
   id: string;
@@ -107,6 +108,8 @@ export interface ClubEvent {
   imageUrl: string | null;
   hasDetailPage: boolean;
   albumId: string | null;
+  /** Public detail URL; null when the event has no detail page. */
+  detailHref: string | null;
 }
 
 function mapClubEventRow(e: any, coverUrl: string | null): ClubEvent {
@@ -119,6 +122,7 @@ function mapClubEventRow(e: any, coverUrl: string | null): ClubEvent {
     imageUrl: coverUrl,
     hasDetailPage: !!e.has_detail_page,
     albumId: e.album_id ?? null,
+    detailHref: e.has_detail_page ? eventHref(e.slug, e.department?.code) : null,
   };
 }
 
@@ -133,7 +137,7 @@ export async function getClubEvents(clubId: string) {
   const { data, error } = await supabase
     .from("events")
     .select(
-      "id, slug, title, description, start_date, card_photo_url, has_detail_page, album_id, sort_order",
+      "id, slug, title, description, start_date, card_photo_url, has_detail_page, album_id, sort_order, department:departments(code)",
     )
     .eq("club_id", clubId)
     .eq("status", "published")
@@ -163,7 +167,7 @@ export async function getAllClubEvents(clubId: string) {
   const { data, error } = await supabase
     .from("events")
     .select(
-      "id, slug, title, description, start_date, card_photo_url, has_detail_page, album_id, sort_order",
+      "id, slug, title, description, start_date, card_photo_url, has_detail_page, album_id, sort_order, department:departments(code)",
     )
     .eq("club_id", clubId)
     .eq("status", "published")

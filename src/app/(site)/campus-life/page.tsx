@@ -8,6 +8,7 @@ import { getAllStudentClubs } from "@/lib/clubs.functions";
 import { getAllFacilities } from "@/lib/facilities.functions";
 import { getAllEvents } from "@/lib/events.functions";
 import { getVisibleCenters } from "@/lib/centers.functions";
+import { eventHref } from "@/lib/event-links";
 
 export const metadata: Metadata = {
   title: "Campus Life Overview - SVIT Vasad",
@@ -105,7 +106,7 @@ export default async function CampusLifeOverview() {
           {recentEvents.map((e, i) => (
             <Reveal key={e.slug} delay={i * 0.04}>
               <Link
-                href={`/campus-life/events/${e.slug}`}
+                href={eventHref(e.slug, e.department?.code)}
                 className="block h-full border border-line bg-surface p-6 transition-colors duration-300 hover:border-navy hover:bg-paper-deep active:border-navy active:bg-paper-deep"
               >
                 <div className="text-xs font-medium uppercase tracking-widest text-crimson">

@@ -15,6 +15,7 @@ const WHITESPACE_REGEX = /\s+/g;
 import { LIBRARY_FACILITY_SLUG, LIBRARY_PATH } from "@/lib/library-paths";
 import { COE_PATH, NSS_NCC_PATH } from "@/lib/center-paths";
 import { MENU_RECENT_EVENTS, MENU_RECENT_ITEMS } from "@/lib/nav-limits";
+import { eventHref } from "@/lib/event-links";
 
 type MegaItem = { label: string; to: string };
 export type CampusMegaCategory = {
@@ -111,13 +112,15 @@ export function useCampusCategories({
         allLabel: "All events",
         allTo: "/campus-life/events",
         // Newest first by start date (as getAllEvents returns them), then capped.
+        // Only events with a detail page; the rest would link to a 404.
         items: [...(events ?? [])]
+          .filter((c) => c.has_detail_page)
           .sort((a, b) => (b.start_date ?? "").localeCompare(a.start_date ?? ""))
           .slice(0, MENU_RECENT_EVENTS)
           .map((c) => ({
             // Short name before the qualifier: "Malhar: Annual Day" → "Malhar".
             label: c.title.split(/: | — | - /)[0].trim(),
-            to: `/campus-life/events/${c.slug}`,
+            to: eventHref(c.slug, c.department?.code),
           })),
       },
       {

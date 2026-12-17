@@ -72,7 +72,9 @@ export async function getAllEvents() {
 }
 
 /**
- * Fetch a single event by slug
+ * Fetch a global, college or club event (department_id IS NULL) by slug.
+ * These slugs are unique (unique_event_slug_global); department events are
+ * only unique per department, so they're fetched by getDepartmentEventBySlug.
  */
 export async function getEventBySlug(slug: string) {
   const supabase = publicSupabase();
@@ -80,10 +82,47 @@ export async function getEventBySlug(slug: string) {
     .from("events")
     .select(EVENT_WITH_SCOPE_SELECT)
     .eq("slug", slug)
+    .is("department_id", null)
     .eq("status", "published")
     .is("deleted_at", null)
     .maybeSingle();
 
   if (error) throw error;
   return data as unknown as CampusEvent | null;
+}
+
+/** Fetch a department's event by slug (unique per department). */
+export async function getDepartmentEventBySlug(departmentId: string, slug: string) {
+  const supabase = publicSupabase();
+  const { data, error } = await supabase
+    .from("events")
+    .select(EVENT_WITH_SCOPE_SELECT)
+    .eq("slug", slug)
+    .eq("department_id", departmentId)
+    .eq("status", "published")
+    .is("deleted_at", null)
+    .maybeSingle();
+
+  if (error) throw error;
+  return data as unknown as CampusEvent | null;
+}
+
+/**
+ * Department codes of the published department events with this slug. Used to
+ * redirect old /campus-life/events/[slug] links, which predate per-department
+ * event URLs.
+ */
+export async function getDepartmentCodesForEventSlug(slug: string): Promise<string[]> {
+  const supabase = publicSupabase();
+  const { data, error } = await supabase
+    .from("events")
+    .select("department:departments!inner(code)")
+    .eq("slug", slug)
+    .not("department_id", "is", null)
+    .eq("status", "published")
+    .is("deleted_at", null)
+    .is("departments.deleted_at", null);
+
+  if (error) throw error;
+  return (data ?? []).map((r) => r.department.code);
 }

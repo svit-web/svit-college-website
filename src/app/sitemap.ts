@@ -4,6 +4,7 @@ import { publicSupabase } from "@/lib/supabase-public";
 import { SITE_URL } from "@/lib/seo";
 import { CENTERS_WITH_OWN_PAGE } from "@/lib/centers.functions";
 import { LIBRARY_FACILITY_SLUG } from "@/lib/library-paths";
+import { eventHref } from "@/lib/event-links";
 
 // Each query mirrors the filters of the page's own loader (published, not
 // deleted, has_detail_page where the route needs it) so the sitemap never
@@ -115,7 +116,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ),
     rows(published(sb.from("posts").select("slug, updated_at")), "posts"),
     rows(
-      published(sb.from("events").select("slug, updated_at")).eq("has_detail_page", true),
+      published(sb.from("events").select("slug, updated_at, department:departments(code)")).eq(
+        "has_detail_page",
+        true,
+      ),
       "events",
     ),
     rows(
@@ -200,7 +204,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const c of deptCourses) out.push(entry(`/programs/${c.id}`, 0.7, "monthly", c.updated_at));
   for (const p of posts) out.push(entry(`/news/${p.slug}`, 0.6, "monthly", p.updated_at));
   for (const e of events) {
-    out.push(entry(`/campus-life/events/${e.slug}`, 0.6, "monthly", e.updated_at));
+    out.push(entry(eventHref(e.slug, e.department?.code), 0.6, "monthly", e.updated_at));
   }
   for (const a of albums) out.push(entry(`/gallery/${a.slug}`, 0.4, "monthly", a.updated_at));
   for (const s of staff) {

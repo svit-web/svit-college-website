@@ -37,13 +37,7 @@ function MemberCard({
       <div className="flex h-full flex-col items-center border border-line bg-surface p-6 text-center">
         {photoUrl ? (
           <div className="relative h-24 w-24 rounded-full ring-2 ring-gold/40 overflow-hidden">
-            <Image
-              src={photoUrl}
-              alt={name}
-              fill
-              sizes="96px"
-              className="object-cover"
-            />
+            <Image src={photoUrl} alt={name} fill sizes="96px" className="object-cover" />
           </div>
         ) : (
           <div

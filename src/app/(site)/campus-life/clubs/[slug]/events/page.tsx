@@ -62,7 +62,7 @@ export default async function ClubEventsPage({ params }: { params: Promise<{ slu
     description: e.description,
     cardPhotoUrl: e.imageUrl,
     hasDetailPage: e.hasDetailPage,
-    detailHref: e.hasDetailPage ? `/campus-life/events/${e.slug}` : null,
+    detailHref: e.detailHref,
     album: e.albumId ? (albums.get(e.albumId) ?? null) : null,
   }));
 

@@ -9,6 +9,7 @@ import { CurtainImage } from "./CurtainImage";
 import { SplitHeading } from "./SplitHeading";
 import { pillLink } from "./site-styles";
 import type { EventRow, PostRow } from "@/lib/homepage";
+import { eventHref } from "@/lib/event-links";
 
 // The card's whole area is already a link (see CardLink below), so "Read
 // more" here is a decorative pill, not a nested <a> — a real link duplicates
@@ -63,10 +64,13 @@ function formatDateRange(start: string, end: string | null): string {
 // Only a real link when there's a page behind it — events can be featured
 // without ever getting a Detail page (has_detail_page is admin-controlled,
 // separate from is_featured). Linking regardless would send someone to a
-// 404 on /campus-life/events/[slug] (that route calls notFound() when
-// has_detail_page is false — see campus-life/events/[slug]/page.tsx).
-function eventHref(event: { slug: string | null; has_detail_page?: boolean }) {
-  return event.has_detail_page && event.slug ? `/campus-life/events/${event.slug}` : null;
+// 404 (the event detail routes call notFound() when has_detail_page is false).
+function detailHref(event: {
+  slug: string | null;
+  has_detail_page?: boolean;
+  department?: { code: string } | null;
+}) {
+  return event.has_detail_page && event.slug ? eventHref(event.slug, event.department?.code) : null;
 }
 
 // This is a homepage teaser, not the full list (that's what "All news &
@@ -214,7 +218,7 @@ export function NewsEventsSection({ events, posts }: { events: EventRow[]; posts
 
             <Reveal>
               <CardLink
-                href={eventHref(featured)}
+                href={detailHref(featured)}
                 className="group grid gap-3.5 border-b border-border pb-7"
               >
                 {featured.card_photo_url ? (
@@ -233,7 +237,7 @@ export function NewsEventsSection({ events, posts }: { events: EventRow[]; posts
                   <time className="text-xs font-medium text-muted-foreground">
                     {formatDateRange(featured.start_date, featured.end_date)}
                   </time>
-                  {eventHref(featured) && <ReadMorePill />}
+                  {detailHref(featured) && <ReadMorePill />}
                 </div>
                 {featured.description && (
                   <p className="line-clamp-3 text-[0.9rem] text-muted-foreground">
@@ -248,7 +252,7 @@ export function NewsEventsSection({ events, posts }: { events: EventRow[]; posts
                 <Reveal key={event.id} delay={0.05 + i * 0.05}>
                   <li className="border-b border-border py-5 last:border-b-0">
                     <CardLink
-                      href={eventHref(event)}
+                      href={detailHref(event)}
                       className="group grid grid-cols-[4.5rem_1fr] items-center gap-3.5"
                     >
                       {event.card_photo_url ? (
@@ -271,7 +275,7 @@ export function NewsEventsSection({ events, posts }: { events: EventRow[]; posts
                           <time className="text-xs font-medium text-muted-foreground">
                             {formatDate(event.start_date)}
                           </time>
-                          {eventHref(event) && <ReadMorePill />}
+                          {detailHref(event) && <ReadMorePill />}
                         </div>
                       </div>
                     </CardLink>

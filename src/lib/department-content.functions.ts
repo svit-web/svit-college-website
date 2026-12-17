@@ -8,6 +8,7 @@ import { getEntryAlbums } from "@/lib/gallery.functions";
 import type { EntryAlbum } from "@/lib/entry";
 import { compareEventsBySortOrder, type EventType } from "@/lib/event-types";
 import { STAFF_POST_COLUMNS, formatDesignationWithPosts, postsForIds } from "@/lib/staff-posts";
+import { eventHref } from "@/lib/event-links";
 
 const HEAD_TITLE_REGEX = /head|hod/i;
 const TEACHING_TITLE_REGEX = /professor|lecturer|assistant/i;
@@ -245,6 +246,8 @@ export interface DeptActivity {
   notes: string | null;
   cardPhotoUrl: string | null;
   hasDetailPage: boolean;
+  /** Public detail URL; null when the event has no detail page. */
+  detailHref: string | null;
   /** A college record shown here through getInheritedCollegeId. */
   collegeWide?: boolean;
 }
@@ -253,7 +256,7 @@ function activitiesQuery() {
   return publicSupabase()
     .from("events")
     .select(
-      "id, slug, event_type, title, start_date, end_date, description, card_photo_url, has_detail_page, album_id, sort_order",
+      "id, slug, event_type, title, start_date, end_date, description, card_photo_url, has_detail_page, album_id, sort_order, department:departments(code)",
     )
     .eq("status", "published")
     .is("deleted_at", null);
@@ -296,5 +299,6 @@ async function toDeptActivities(query: ReturnType<typeof activitiesQuery>) {
     notes: a.description,
     cardPhotoUrl: albums.get(a.album_id ?? "")?.coverUrl ?? null,
     hasDetailPage: !!a.has_detail_page,
+    detailHref: a.has_detail_page ? eventHref(a.slug, a.department?.code) : null,
   }));
 }

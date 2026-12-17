@@ -9,6 +9,7 @@ import { getAllEvents, type CampusEvent } from "@/lib/events.functions";
 import { getEntryAlbums } from "@/lib/gallery.functions";
 import { eventTypeLabel, formatEventDates } from "@/lib/event-types";
 import type { EntryCardData } from "@/lib/entry";
+import { eventHref } from "@/lib/event-links";
 
 export const metadata: Metadata = {
   title: "Events - SVIT Vasad",
@@ -50,7 +51,7 @@ export default async function EventsIndex() {
       description: event.description,
       cardPhotoUrl: albums.get(event.album_id ?? "")?.coverUrl ?? null,
       hasDetailPage: event.has_detail_page,
-      detailHref: event.has_detail_page ? `/campus-life/events/${event.slug}` : null,
+      detailHref: event.has_detail_page ? eventHref(event.slug, event.department?.code) : null,
       album: event.album_id ? (albums.get(event.album_id) ?? null) : null,
     };
     return { entry, eyebrow: eyebrowFor(event), categories: categoriesFor(event) };
