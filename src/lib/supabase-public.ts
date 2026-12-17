@@ -9,7 +9,7 @@ import type { Database } from "@/integrations/supabase/types";
 // hundreds of queries at once). Retry idempotent reads a couple of times
 // before giving up; writes are never retried.
 const RETRY_STATUSES = new Set([500, 502, 503, 504]);
-const RETRY_DELAYS_MS = [300, 1000];
+const RETRY_DELAYS_MS = [500, 1500, 3000];
 
 async function fetchWithRetry(input: RequestInfo | URL, init: RequestInit): Promise<Response> {
   const method = (init.method ?? "GET").toUpperCase();
@@ -22,7 +22,9 @@ async function fetchWithRetry(input: RequestInfo | URL, init: RequestInit): Prom
     } catch (err) {
       if (!canRetry) throw err;
     }
-    await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS_MS[attempt]));
+    // Jitter so parallel build workers don't all retry in the same instant.
+    const delay = RETRY_DELAYS_MS[attempt] * (0.75 + Math.random() * 0.5);
+    await new Promise((resolve) => setTimeout(resolve, delay));
   }
 }
 
