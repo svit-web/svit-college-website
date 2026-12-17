@@ -25,8 +25,8 @@ const fallbackContent: AdmissionsPageData = {
   steps: [
     {
       n: "01",
-      title: "Fill Inquiry Form",
-      desc: "Submit online enquiry with your programme preference.",
+      title: "Choose a Programme",
+      desc: "Pick the programme and college you want to apply to.",
     },
     {
       n: "02",
