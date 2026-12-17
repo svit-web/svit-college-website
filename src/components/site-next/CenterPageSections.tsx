@@ -78,7 +78,7 @@ export function CenterPageSections({ data }: { data: CenterPageData }) {
               <Reveal key={h.title} delay={i * 0.04}>
                 <div className="h-full border border-line bg-surface p-5">
                   <div className="flex items-start gap-3">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-paper-deep text-xs font-bold text-navy">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-paper-deep text-xs font-medium text-navy">
                       {i + 1}
                     </div>
                     <div>
@@ -107,10 +107,8 @@ export function CenterPageSections({ data }: { data: CenterPageData }) {
                 <div key={f.label} className="flex items-start gap-3 bg-surface p-5">
                   <f.icon className="mt-0.5 h-4 w-4 shrink-0 text-crimson" />
                   <div>
-                    <dt className="text-xs font-semibold uppercase tracking-wider text-ink-soft">
-                      {f.label}
-                    </dt>
-                    <dd className="mt-1 text-sm font-semibold text-navy">{f.value}</dd>
+                    <dt className="text-xs font-medium text-ink-soft">{f.label}</dt>
+                    <dd className="mt-1 text-sm font-medium text-navy">{f.value}</dd>
                   </div>
                 </div>
               ))}
@@ -142,7 +140,7 @@ export function CenterPageSections({ data }: { data: CenterPageData }) {
                     <div className="flex items-start justify-between gap-3">
                       <div className="font-display font-medium text-navy">{e.name}</div>
                       {e.quantity != null && (
-                        <span className="shrink-0 text-xs font-semibold text-crimson">
+                        <span className="shrink-0 text-xs font-medium text-crimson">
                           Qty {e.quantity}
                         </span>
                       )}
@@ -184,14 +182,14 @@ export function CenterPageSections({ data }: { data: CenterPageData }) {
               return (
                 <Reveal key={p.id} delay={i * 0.03}>
                   <div className="flex h-full flex-col border border-line bg-surface p-5">
-                    <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-crimson">
+                    <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-crimson">
                       {PROGRAM_TYPE_LABELS[p.program_type] ?? "Programme"}
                     </div>
                     <div className="mt-1.5 font-display text-lg font-medium leading-tight text-navy">
                       {p.title}
                     </div>
                     {p.certifying_body && (
-                      <div className="mt-1 flex items-center gap-1.5 text-xs font-semibold text-navy/70">
+                      <div className="mt-1 flex items-center gap-1.5 text-xs font-medium text-navy/70">
                         <Award className="h-3.5 w-3.5 shrink-0" /> {p.certifying_body}
                       </div>
                     )}
@@ -204,7 +202,7 @@ export function CenterPageSections({ data }: { data: CenterPageData }) {
                       <dl className="mt-3 space-y-1 text-sm">
                         {facts.map((f) => (
                           <div key={f.label} className="flex gap-2">
-                            <dt className="shrink-0 font-semibold text-navy">{f.label}:</dt>
+                            <dt className="shrink-0 font-medium text-navy">{f.label}:</dt>
                             <dd className="text-ink-soft">{f.value}</dd>
                           </div>
                         ))}
@@ -215,7 +213,7 @@ export function CenterPageSections({ data }: { data: CenterPageData }) {
                         href={href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="mt-auto inline-flex items-center gap-1 pt-4 text-xs font-bold uppercase tracking-widest text-crimson hover:text-navy"
+                        className="mt-auto inline-flex items-center gap-1 pt-4 text-xs font-medium text-crimson hover:text-navy"
                       >
                         Register <ArrowUpRight className="h-3.5 w-3.5" />
                       </a>
@@ -266,9 +264,7 @@ export function CenterPageSections({ data }: { data: CenterPageData }) {
             {teamGroups.map((g) => (
               <div key={g.key}>
                 {teamGroups.length > 1 && (
-                  <h3 className="mb-3 text-xs font-bold uppercase tracking-[0.15em] text-ink-soft">
-                    {g.title}
-                  </h3>
+                  <h3 className="mb-3 text-xs font-medium text-ink-soft">{g.title}</h3>
                 )}
                 {/* minmax(0,1fr): truncated emails must not widen the track past the screen. */}
                 <div className="grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2">

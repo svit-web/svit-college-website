@@ -35,6 +35,7 @@ import { getAllProgrammes, type Programme } from "../src/lib/programmes.function
 import { getAllGalleryAlbums, type GalleryAlbum } from "../src/lib/gallery.functions";
 import { getAllStudentClubs, type StudentClub } from "../src/lib/clubs.functions";
 import { getAllEvents, type CampusEvent } from "../src/lib/events.functions";
+import { eventHref } from "../src/lib/event-links";
 import { getAllAchievements, type AchievementSummary } from "../src/lib/achievements.functions";
 import { getAllCenters, type Center } from "../src/lib/centers.functions";
 import { getAllFacilities, type Facility } from "../src/lib/facilities.functions";
@@ -408,9 +409,10 @@ async function buildContentEntries(): Promise<SearchEntry[]> {
       description: c.description ?? "",
     });
   }
-  for (const e of events) {
+  // Events without a detail page have no URL to land on.
+  for (const e of events.filter((ev) => ev.has_detail_page)) {
     entries.push({
-      url: `/campus-life/events/${e.slug}`,
+      url: eventHref(e.slug, e.department?.code),
       type: "Event",
       college: null,
       title: e.title,

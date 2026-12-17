@@ -22,7 +22,13 @@ import {
 } from "@/lib/search-index";
 import { cn } from "@/lib/utils";
 
-export function SiteSearch({ className, iconClassName }: { className?: string; iconClassName?: string }) {
+export function SiteSearch({
+  className,
+  iconClassName,
+}: {
+  className?: string;
+  iconClassName?: string;
+}) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -97,18 +103,12 @@ export function SiteSearch({ className, iconClassName }: { className?: string; i
           </DialogDescription>
           <Command
             shouldFilter={false}
-            className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-semibold [&_[cmdk-group-heading]]:uppercase [&_[cmdk-group-heading]]:tracking-wide [&_[cmdk-group-heading]]:text-ink-soft [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-2.5"
+            className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-ink-soft [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-2.5"
           >
-            <CommandInput
-              value={query}
-              onValueChange={setQuery}
-              placeholder="Search colleges, departments, staff, news…"
-            />
+            <CommandInput value={query} onValueChange={setQuery} placeholder="Search" />
             <CommandList className="max-h-[70vh]">
               {trimmedQuery.length > 0 && trimmedQuery.length < 2 && (
-                <div className="px-4 py-6 text-center text-sm text-ink-soft">
-                  Keep typing…
-                </div>
+                <div className="px-4 py-6 text-center text-sm text-ink-soft">Keep typing…</div>
               )}
               {trimmedQuery.length >= 2 && matches.length === 0 && (
                 <CommandEmpty>No results for &ldquo;{trimmedQuery}&rdquo;.</CommandEmpty>

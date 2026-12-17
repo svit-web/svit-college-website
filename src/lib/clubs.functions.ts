@@ -1,7 +1,8 @@
 // Server functions for student clubs data from Supabase
-import { compareEventsBySortOrder } from '@/lib/event-types';
-import { publicSupabase } from '@/lib/supabase-public';
-import { getEntryAlbums } from '@/lib/gallery.functions';
+import { compareEventsBySortOrder } from "@/lib/event-types";
+import { publicSupabase } from "@/lib/supabase-public";
+import { getEntryAlbums } from "@/lib/gallery.functions";
+import { eventHref } from "@/lib/event-links";
 
 export interface StudentClub {
   id: string;
@@ -15,7 +16,7 @@ export interface StudentClub {
   coordinator_id: string | null;
   student_coordinator_name: string | null;
   featured: boolean;
-  status: 'draft' | 'published' | 'archived';
+  status: "draft" | "published" | "archived";
   department_id: string | null;
   departmentName: string | null;
   subtitle: string | null;
@@ -28,7 +29,7 @@ export interface StudentClub {
   updated_at: string;
 }
 
-const CLUB_SELECT_WITH_DEPARTMENT = '*, departments(name)';
+const CLUB_SELECT_WITH_DEPARTMENT = "*, departments(name)";
 
 function mapClubRow(row: any): StudentClub {
   const dept = Array.isArray(row.departments) ? row.departments[0] : row.departments;
@@ -45,14 +46,14 @@ function mapClubRow(row: any): StudentClub {
 export async function getAllStudentClubs() {
   const supabase = publicSupabase();
   const { data, error } = await supabase
-    .from('student_clubs')
+    .from("student_clubs")
     .select(CLUB_SELECT_WITH_DEPARTMENT)
-    .eq('status', 'published')
-    .is('deleted_at', null)
-    .order('name', { ascending: true });
+    .eq("status", "published")
+    .is("deleted_at", null)
+    .order("name", { ascending: true });
 
   if (error) {
-    console.error('Error fetching student clubs:', error);
+    console.error("Error fetching student clubs:", error);
     throw error;
   }
 
@@ -65,15 +66,15 @@ export async function getAllStudentClubs() {
 export async function getFeaturedStudentClubs() {
   const supabase = publicSupabase();
   const { data, error } = await supabase
-    .from('student_clubs')
+    .from("student_clubs")
     .select(CLUB_SELECT_WITH_DEPARTMENT)
-    .eq('status', 'published')
-    .eq('featured' as any, true)
-    .is('deleted_at', null)
-    .order('name', { ascending: true });
+    .eq("status", "published")
+    .eq("featured", true)
+    .is("deleted_at", null)
+    .order("name", { ascending: true });
 
   if (error) {
-    console.error('Error fetching featured student clubs:', error);
+    console.error("Error fetching featured student clubs:", error);
     throw error;
   }
 
@@ -86,11 +87,11 @@ export async function getFeaturedStudentClubs() {
 export async function getStudentClubBySlug(slug: string) {
   const supabase = publicSupabase();
   const { data, error } = await supabase
-    .from('student_clubs')
+    .from("student_clubs")
     .select(CLUB_SELECT_WITH_DEPARTMENT)
-    .eq('slug', slug)
-    .eq('status', 'published')
-    .is('deleted_at', null)
+    .eq("slug", slug)
+    .eq("status", "published")
+    .is("deleted_at", null)
     .maybeSingle();
 
   if (error) throw error;
@@ -107,6 +108,8 @@ export interface ClubEvent {
   imageUrl: string | null;
   hasDetailPage: boolean;
   albumId: string | null;
+  /** Public detail URL; null when the event has no detail page. */
+  detailHref: string | null;
 }
 
 function mapClubEventRow(e: any, coverUrl: string | null): ClubEvent {
@@ -119,6 +122,7 @@ function mapClubEventRow(e: any, coverUrl: string | null): ClubEvent {
     imageUrl: coverUrl,
     hasDetailPage: !!e.has_detail_page,
     albumId: e.album_id ?? null,
+    detailHref: e.has_detail_page ? eventHref(e.slug, e.department?.code) : null,
   };
 }
 
@@ -131,14 +135,16 @@ function mapClubEventRow(e: any, coverUrl: string | null): ClubEvent {
 export async function getClubEvents(clubId: string) {
   const supabase = publicSupabase();
   const { data, error } = await supabase
-    .from('events')
-    .select('id, slug, title, description, start_date, card_photo_url, has_detail_page, album_id, sort_order')
-    .eq('club_id', clubId)
-    .eq('status', 'published')
-    .is('deleted_at', null);
+    .from("events")
+    .select(
+      "id, slug, title, description, start_date, card_photo_url, has_detail_page, album_id, sort_order, department:departments(code)",
+    )
+    .eq("club_id", clubId)
+    .eq("status", "published")
+    .is("deleted_at", null);
 
   if (error) {
-    console.error('Error fetching club events:', error);
+    console.error("Error fetching club events:", error);
     throw error;
   }
 
@@ -147,7 +153,7 @@ export async function getClubEvents(clubId: string) {
   const rows = all.slice(0, 3);
   const albums = await getEntryAlbums(rows.map((r) => r.album_id));
   return {
-    events: rows.map((r) => mapClubEventRow(r, albums.get(r.album_id ?? '')?.coverUrl ?? null)),
+    events: rows.map((r) => mapClubEventRow(r, albums.get(r.album_id ?? "")?.coverUrl ?? null)),
     total: all.length,
   };
 }
@@ -159,18 +165,20 @@ export async function getClubEvents(clubId: string) {
 export async function getAllClubEvents(clubId: string) {
   const supabase = publicSupabase();
   const { data, error } = await supabase
-    .from('events')
-    .select('id, slug, title, description, start_date, card_photo_url, has_detail_page, album_id, sort_order')
-    .eq('club_id', clubId)
-    .eq('status', 'published')
-    .is('deleted_at', null);
+    .from("events")
+    .select(
+      "id, slug, title, description, start_date, card_photo_url, has_detail_page, album_id, sort_order, department:departments(code)",
+    )
+    .eq("club_id", clubId)
+    .eq("status", "published")
+    .is("deleted_at", null);
 
   if (error) {
-    console.error('Error fetching all club events:', error);
+    console.error("Error fetching all club events:", error);
     throw error;
   }
 
   const rows = [...(data ?? [])].sort(compareEventsBySortOrder);
   const albums = await getEntryAlbums(rows.map((r) => r.album_id));
-  return rows.map((r) => mapClubEventRow(r, albums.get(r.album_id ?? '')?.coverUrl ?? null));
+  return rows.map((r) => mapClubEventRow(r, albums.get(r.album_id ?? "")?.coverUrl ?? null));
 }

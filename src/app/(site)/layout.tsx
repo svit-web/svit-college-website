@@ -79,7 +79,7 @@ export default async function SiteLayout({
   return (
     // --hero-text (admin "Text Color") is set here once so every hero — including
     // PageHero rendered inside client components — follows the setting.
-    <div className="flex min-h-screen flex-col" style={heroTextVars(heroAppearance)}>
+    <div className="site-root flex min-h-screen flex-col" style={heroTextVars(heroAppearance)}>
       <ScrollEngineProvider />
       <Header
         mainNav={mainNav}

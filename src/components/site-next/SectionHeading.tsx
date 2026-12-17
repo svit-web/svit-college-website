@@ -30,7 +30,7 @@ export function SectionHeading({
           <p
             className={cn(
               "mt-4 text-justify text-base leading-relaxed text-ink-soft md:text-lg",
-              center && "mx-auto",
+              center && "mx-auto [text-align-last:center]",
             )}
           >
             {subtitle}

@@ -7,7 +7,7 @@ import { getAllBoardMembers } from "@/lib/board-members.functions";
 import type { BoardMemberListItem } from "@/lib/board-members.functions";
 
 export const metadata: Metadata = {
-  title: "Board of Management — SVIT Vasad",
+  title: "Board of Management - SVIT Vasad",
   description: "The trustees guiding SVIT Vasad's Board of Management.",
   alternates: { canonical: "/about/board-of-management" },
 };
@@ -37,13 +37,7 @@ function MemberCard({
       <div className="flex h-full flex-col items-center border border-line bg-surface p-6 text-center">
         {photoUrl ? (
           <div className="relative h-24 w-24 rounded-full ring-2 ring-gold/40 overflow-hidden">
-            <Image
-              src={photoUrl}
-              alt={name}
-              fill
-              sizes="96px"
-              className="object-cover"
-            />
+            <Image src={photoUrl} alt={name} fill sizes="96px" className="object-cover" />
           </div>
         ) : (
           <div
@@ -53,7 +47,7 @@ function MemberCard({
             {trusteeInitials(name)}
           </div>
         )}
-        <h3 className="mt-4 text-sm font-semibold text-navy">{name}</h3>
+        <h3 className="mt-4 text-sm font-medium text-navy">{name}</h3>
         {designation && <div className="mt-1 text-xs text-ink-soft">{designation}</div>}
       </div>
     </Reveal>

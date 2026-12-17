@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { DeptAboutView } from "@/components/site-next/DepartmentSections";
-import { getAllDepartments, getDepartmentByCode, getCoursesByDepartmentId } from "@/lib/departments.functions";
+import {
+  getAllDepartments,
+  getDepartmentByCode,
+  getCoursesByDepartmentId,
+} from "@/lib/departments.functions";
 import { metaDescription } from "@/lib/seo";
 
 // ISR: this page reads from Supabase (not Next's fetch()), so without this
@@ -26,7 +30,7 @@ export async function generateMetadata({
   const department = await getDepartmentByCode(dept.toUpperCase()).catch(() => null);
   if (!department) return { title: "Department" };
   return {
-    title: `Department of ${department.name} — SVIT Vasad`,
+    title: `Department of ${department.name} - SVIT Vasad`,
     description:
       metaDescription(department.about) ??
       `Programs, faculty, achievements and industry engagement at the Department of ${department.name}, SVIT Vasad.`,

@@ -9,7 +9,7 @@ import { PageHero } from "@/components/site-next/PageHero";
 import { Images } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Gallery — SVIT Vasad",
+  title: "Gallery - SVIT Vasad",
   description: "Photo gallery of SVIT Vasad campus, events, and student work.",
   alternates: { canonical: "/gallery" },
 };
@@ -22,7 +22,7 @@ export default async function GalleryIndex() {
       <PageHero
         title="Gallery"
         accent="SVIT Vasad"
-        subtitle="A glimpse into campus life, student achievements, and the vibrant community at SVIT."
+        subtitle="Campus life, events and student achievements at SVIT"
         crumbs={[{ label: "Home", to: "/" }, { label: "Gallery" }]}
       />
 
@@ -59,9 +59,7 @@ export default async function GalleryIndex() {
                       {album.title}
                     </h3>
                     {album.description && (
-                      <p className="mt-1 text-sm text-ink-soft line-clamp-2">
-                        {album.description}
-                      </p>
+                      <p className="mt-1 text-sm text-ink-soft line-clamp-2">{album.description}</p>
                     )}
                   </div>
                 </Link>

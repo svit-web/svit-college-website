@@ -4,7 +4,7 @@ import { PageHero } from "@/components/site-next/PageHero";
 import { getAllMOUs } from "@/lib/mous.functions";
 
 export const metadata: Metadata = {
-  title: "Industry Partners & MoUs — SVIT Vasad",
+  title: "Industry Partners & MoUs - SVIT Vasad",
   description:
     "Memoranda of Understanding signed by SVIT Vasad and its departments with industry partners for internships, expert lectures and hands-on training.",
   alternates: { canonical: "/placement/mous" },

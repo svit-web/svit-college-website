@@ -1,7 +1,7 @@
-import { redirect } from 'next/navigation';
-import { requireAdmin, getScopeLevel } from '@/app/lib/auth/admin';
-import { isRouteAllowedForUser } from '@/lib/admin-sections';
-import { AdminLibraryPage } from '@/components/admin-next/pages/AdminLibraryPage';
+import { redirect } from "next/navigation";
+import { requireAdmin, getScopeLevel } from "@/app/lib/auth/admin";
+import { isRouteAllowedForUser } from "@/lib/admin-sections";
+import { AdminLibraryPage } from "@/components/admin-next/pages/AdminLibraryPage";
 
 export default async function LibraryPage() {
   const admin = await requireAdmin();
@@ -9,14 +9,14 @@ export default async function LibraryPage() {
 
   if (
     !isRouteAllowedForUser(
-      '/admin/library',
+      "/admin/library",
       level,
       admin.sections.map((s) => s.code),
     )
   ) {
-    redirect('/admin');
+    redirect("/admin");
   }
 
   // Section-only users (Librarian) can't open Staff Profiles — don't link them there.
-  return <AdminLibraryPage canManageStaff={level !== 'section'} />;
+  return <AdminLibraryPage canManageStaff={level !== "section"} />;
 }

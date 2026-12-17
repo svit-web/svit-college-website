@@ -49,9 +49,9 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { dept, slug } = await params;
   const result = await loadLab(dept, slug);
-  if (!result) return { title: "Lab — SVIT Vasad", robots: { index: false } };
+  if (!result) return { title: "Lab - SVIT Vasad", robots: { index: false } };
   return {
-    title: `${result.lab.name} — Labs — SVIT Vasad`,
+    title: `${result.lab.name} - Labs - SVIT Vasad`,
     description: metaDescription(result.lab.description),
     alternates: { canonical: `/departments/${result.department.code}/labs/${result.lab.slug}` },
   };
@@ -73,7 +73,7 @@ export default async function LabDetailPage({
     <div className="bg-paper">
       <nav
         aria-label="Breadcrumb"
-        className="container-page flex flex-wrap items-center gap-1.5 pb-6 pt-[clamp(112px,16vh,180px)] text-[0.72rem] font-semibold uppercase tracking-[0.12em] text-ink-mute"
+        className="container-page flex flex-wrap items-center gap-1.5 pb-6 pt-[clamp(112px,16vh,180px)] text-xs font-medium text-ink-mute"
       >
         <Link href="/" className="-my-1.5 inline-block py-1.5 transition-colors hover:text-crimson">
           Home
@@ -121,7 +121,7 @@ export default async function LabDetailPage({
                   <Reveal key={h.title} delay={i * 0.04}>
                     <div className="h-full border border-line bg-surface p-5">
                       <div className="flex items-start gap-3">
-                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-paper-deep text-xs font-bold text-navy">
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-paper-deep text-xs font-medium text-navy">
                           {i + 1}
                         </div>
                         <div>

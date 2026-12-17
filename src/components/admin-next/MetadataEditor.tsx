@@ -505,7 +505,9 @@ export function MetadataListField({
 
   return (
     <div className="space-y-1.5">
-      <label className="text-xs font-semibold uppercase tracking-wider text-slate-900">{label}</label>
+      <label className="text-xs font-semibold uppercase tracking-wider text-slate-900">
+        {label}
+      </label>
       {helpText && <p className="text-xs text-slate-500">{helpText}</p>}
       <ArrayEditor value={items} onChange={(next) => onChange(next as string[])} depth={0} />
     </div>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter, Playfair_Display } from "next/font/google";
+import { Fraunces, Instrument_Sans, Inter, Playfair_Display } from "next/font/google";
 import Script from "next/script";
 import { Toaster } from "sonner";
 import { NavigationSpinner } from "@/components/site-next/NavigationSpinner";
@@ -17,12 +17,24 @@ const GA4_ID = process.env.NEXT_PUBLIC_GA4_ID;
 
 const inter = Inter({
   subsets: ["latin"],
-  variable: "--font-sans",
+  variable: "--font-admin-sans",
 });
 
 const playfair = Playfair_Display({
   subsets: ["latin"],
-  variable: "--font-display",
+  variable: "--font-admin-display",
+});
+
+// Public-site faces. globals.css swaps them in wherever `.site-root` is on the
+// page; the admin panel keeps Inter + Playfair Display.
+const instrumentSans = Instrument_Sans({
+  subsets: ["latin"],
+  variable: "--font-site-sans",
+});
+
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  variable: "--font-site-display",
 });
 
 // openGraph deliberately has no title/description: Next fills them from each
@@ -48,7 +60,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} ${playfair.variable}`} suppressHydrationWarning>
+    <html
+      lang="en"
+      className={`${inter.variable} ${playfair.variable} ${instrumentSans.variable} ${fraunces.variable}`}
+      suppressHydrationWarning
+    >
       <head>
         <Script
           id="font-scale-init"

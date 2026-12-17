@@ -3,15 +3,7 @@
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  Award,
-  Building2,
-  CalendarDays,
-  ChevronRight,
-  Shield,
-  Trophy,
-  Users,
-} from "lucide-react";
+import { Award, Building2, CalendarDays, ChevronRight, Shield, Trophy, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FacilityListItem } from "@/lib/facilities.functions";
 import type { StudentClub } from "@/lib/clubs.functions";
@@ -23,6 +15,7 @@ const WHITESPACE_REGEX = /\s+/g;
 import { LIBRARY_FACILITY_SLUG, LIBRARY_PATH } from "@/lib/library-paths";
 import { COE_PATH, NSS_NCC_PATH } from "@/lib/center-paths";
 import { MENU_RECENT_EVENTS, MENU_RECENT_ITEMS } from "@/lib/nav-limits";
+import { eventHref } from "@/lib/event-links";
 
 type MegaItem = { label: string; to: string };
 export type CampusMegaCategory = {
@@ -119,12 +112,15 @@ export function useCampusCategories({
         allLabel: "All events",
         allTo: "/campus-life/events",
         // Newest first by start date (as getAllEvents returns them), then capped.
+        // Only events with a detail page; the rest would link to a 404.
         items: [...(events ?? [])]
+          .filter((c) => c.has_detail_page)
           .sort((a, b) => (b.start_date ?? "").localeCompare(a.start_date ?? ""))
           .slice(0, MENU_RECENT_EVENTS)
           .map((c) => ({
-            label: c.title.split("—")[0].trim(),
-            to: `/campus-life/events/${c.slug}`,
+            // Short name before the qualifier: "Malhar: Annual Day" → "Malhar".
+            label: c.title.split(/: | — | - /)[0].trim(),
+            to: eventHref(c.slug, c.department?.code),
           })),
       },
       {
@@ -179,7 +175,7 @@ export function CampusMegaPanel({ categories }: { categories: CampusMegaCategory
                 onFocus={() => setActiveKey(c.key)}
                 aria-current={isActive ? "true" : undefined}
                 className={cn(
-                  "flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm font-semibold transition-colors",
+                  "flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm font-medium transition-colors",
                   isActive ? "bg-paper-deep text-crimson" : "text-navy hover:bg-paper-deep",
                 )}
               >
@@ -207,10 +203,10 @@ export function CampusMegaPanel({ categories }: { categories: CampusMegaCategory
           >
             <Link
               href={active.allTo}
-              className="group mb-4 inline-flex items-center gap-2 border-b border-line pb-2 text-sm font-bold text-navy hover:text-crimson"
+              className="group mb-4 inline-flex items-center gap-2 border-b border-line pb-2 text-sm font-medium text-navy hover:text-crimson"
             >
               {active.allLabel}
-              <span className="flex items-center gap-1 text-xs font-semibold text-crimson">
+              <span className="flex items-center gap-1 text-xs font-medium text-crimson">
                 View all <ChevronRight className="h-3 w-3" />
               </span>
             </Link>

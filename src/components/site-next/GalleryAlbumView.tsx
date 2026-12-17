@@ -23,7 +23,7 @@ export function GalleryAlbumView({ album }: { album: GalleryAlbumDetail }) {
           { label: album.title },
         ]}
       >
-        <span className="rounded-full border border-line-strong px-4 py-2 text-xs font-semibold uppercase tracking-wider text-ink-soft">
+        <span className="rounded-[10px] border border-line-strong px-4 py-2 text-xs font-medium text-ink-soft">
           {album.media.length} photos
         </span>
       </PageHero>

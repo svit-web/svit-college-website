@@ -142,18 +142,15 @@ function Hero({
       <div className="container-page relative flex min-h-[560px] flex-col justify-end pb-[clamp(2.5rem,6vw,4.5rem)] pt-[clamp(112px,16vh,180px)] lg:min-h-[86vh]">
         <div className="max-w-[34rem]">
           {college.hero.kicker && (
-            <p className="text-[0.7rem] font-bold uppercase tracking-[0.22em] text-crimson">
+            <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-crimson">
               {college.hero.kicker}
             </p>
           )}
-          <h1 className="mt-[1.1rem] text-[clamp(2rem,3.9vw,3.4rem)] font-bold leading-[1.02] tracking-[-0.035em] text-[var(--hero-text)]">
-            {college.name}{" "}
-            <span className="font-serif font-medium italic tracking-[-0.01em] text-crimson">
-              ({college.shortCode})
-            </span>
+          <h1 className="mt-4 text-[clamp(2rem,3.9vw,3.4rem)] font-medium leading-[1.02] tracking-[-0.035em] text-[var(--hero-text)]">
+            {college.name} <span className="text-crimson">({college.shortCode})</span>
           </h1>
           {college.tagline && (
-            <p className="mt-5 font-display text-xl italic text-[var(--hero-text)] md:text-2xl">
+            <p className="mt-5 font-display text-xl text-[var(--hero-text)] md:text-2xl">
               {college.tagline}
             </p>
           )}
@@ -192,7 +189,7 @@ function VisionMissionSection({ college }: { college: College }) {
           {vm.vision && (
             <Reveal className={vm.missionPoints.length === 0 ? "lg:col-span-2" : undefined}>
               <div className="h-full border border-line bg-surface p-8">
-                <div className="text-xs font-semibold uppercase tracking-[0.2em] text-crimson">
+                <div className="text-xs font-medium uppercase tracking-[0.2em] text-crimson">
                   Vision
                 </div>
                 <blockquote className="mt-4 whitespace-pre-line text-justify font-display text-xl leading-snug text-navy md:text-2xl">
@@ -204,13 +201,13 @@ function VisionMissionSection({ college }: { college: College }) {
           {vm.missionPoints.length > 0 && (
             <Reveal delay={0.05} className={!vm.vision ? "lg:col-span-2" : undefined}>
               <div className="h-full border border-line bg-surface p-8">
-                <div className="text-xs font-semibold uppercase tracking-[0.2em] text-crimson">
+                <div className="text-xs font-medium uppercase tracking-[0.2em] text-crimson">
                   Mission
                 </div>
                 <ol className="mt-4 space-y-3">
                   {vm.missionPoints.map((p, i) => (
                     <li key={i} className="flex gap-3 text-sm leading-relaxed text-ink-soft">
-                      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line-strong text-xs font-semibold text-navy">
+                      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line-strong text-xs font-medium text-navy">
                         {i + 1}
                       </span>
                       <span>{p}</span>
@@ -239,12 +236,10 @@ function StatsStrip({ data }: { data: { value: string; label: string }[] }) {
               key={s.label}
               className="bg-paper px-3 py-6 text-center last:odd:col-span-2 lg:flex-1 lg:px-2 lg:py-2"
             >
-              <div className="font-display text-3xl font-medium text-navy md:text-4xl lg:text-3xl 2xl:text-4xl">
+              <div className="font-display tabular-nums text-3xl font-medium text-navy md:text-4xl lg:text-3xl 2xl:text-4xl">
                 {s.value}
               </div>
-              <div className="mt-2 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-mute">
-                {s.label}
-              </div>
+              <div className="mt-2 text-xs font-medium text-ink-mute">{s.label}</div>
             </div>
           ))}
         </div>
@@ -261,7 +256,7 @@ function ProgramsSection({ college }: { college: College }) {
         center
         eyebrow="What We Offer"
         title={`Programmes at ${college.shortCode}`}
-        subtitle={`Programmes offered under ${college.shortCode} — built with rigour, mentorship, and industry alignment.`}
+        subtitle={`Programmes offered under ${college.shortCode}`}
       />
       {/* Joined hairline grid like the homepage's Our Institutes. */}
       <div className="mt-12 grid border-t border-l border-line md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -310,7 +305,7 @@ function WhySection({
           center
           eyebrow={`Why ${college.shortCode}`}
           title="A Place to Grow, Not Just Study"
-          subtitle={`What sets ${college.shortCode} apart — from faculty and infrastructure to research culture and industry linkages.`}
+          subtitle={`Faculty, infrastructure, research and industry links at ${college.shortCode}`}
         />
         <div className="mt-12 grid border-t border-l border-line md:grid-cols-2 lg:grid-cols-3">
           {data.map((w, i) => {
@@ -320,7 +315,9 @@ function WhySection({
                 <div className="h-full p-6 md:p-8">
                   <Icon className="h-6 w-6 text-navy" strokeWidth={1.5} />
                   <h3 className="mt-5 font-display text-xl font-medium text-navy">{w.title}</h3>
-                  <p className="mt-2 text-justify text-sm leading-relaxed text-ink-soft">{w.desc}</p>
+                  <p className="mt-2 text-justify text-sm leading-relaxed text-ink-soft">
+                    {w.desc}
+                  </p>
                 </div>
               </Reveal>
             );
@@ -354,13 +351,13 @@ function PrincipalSection({ college }: { college: College }) {
             />
           )}
           <div>
-            <div className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-crimson">
+            <div className="mb-4 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-crimson">
               <Quote className="h-4 w-4" /> Principal&rsquo;s Message
             </div>
             <blockquote className="whitespace-pre-line text-justify text-navy leading-relaxed">
               {p.message}
             </blockquote>
-            <div className="mt-4 text-sm font-semibold text-navy">{p.name}</div>
+            <div className="mt-4 text-sm font-medium text-navy">{p.name}</div>
             {p.title && <div className="text-xs text-ink-soft">{p.title}</div>}
           </div>
         </div>
@@ -384,9 +381,7 @@ function TrustBand({ items }: { items: { label: string; icon: string }[] }) {
               className="flex items-center justify-center gap-2 text-center text-navy"
             >
               <Icon className="h-5 w-5 shrink-0 text-gold" />
-              <span className="text-xs font-semibold uppercase tracking-wider md:text-sm">
-                {item.label}
-              </span>
+              <span className="text-xs font-medium md:text-sm">{item.label}</span>
             </div>
           );
         })}
@@ -405,7 +400,7 @@ function Events() {
       <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {events.map((e) => (
           <li key={e.title} className="border border-line bg-surface p-5">
-            <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-crimson">
+            <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-crimson">
               {e.tag}
             </div>
             <div className="mt-1.5 font-display text-base font-medium text-navy">{e.title}</div>
@@ -422,9 +417,7 @@ function RecruitersStrip({ data }: { data: RecruiterRow[] }) {
   return (
     <section className="container-page pb-20">
       <Reveal>
-        <div className="text-center text-sm font-semibold uppercase tracking-widest text-ink-mute">
-          Our Recruiters
-        </div>
+        <div className="text-center text-sm font-medium text-ink-mute">Our Recruiters</div>
         <RecruitersMarquee recruiters={data} />
       </Reveal>
     </section>

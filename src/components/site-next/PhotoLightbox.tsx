@@ -61,7 +61,7 @@ export function PhotoLightbox({
 
   const counter = (
     <div
-      className={`rounded-full bg-ink/60 px-4 py-1.5 text-sm text-paper/80 ${hasPanel ? "relative z-10" : "absolute bottom-4 left-1/2 z-10 -translate-x-1/2"}`}
+      className={`rounded-[10px] bg-ink/60 px-4 py-1.5 text-sm text-paper/80 ${hasPanel ? "relative z-10" : "absolute bottom-4 left-1/2 z-10 -translate-x-1/2"}`}
     >
       {index + 1} / {images.length}
     </div>

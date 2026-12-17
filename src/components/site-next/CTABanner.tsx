@@ -38,7 +38,7 @@ export function CTABanner({
       <div className="container-page text-center">
         <Reveal>
           {resolvedEyebrow && (
-            <span className="mb-5 inline-block rounded-full border border-navy/20 px-4 py-1.5 text-[11px] font-bold uppercase tracking-[0.2em] text-crimson">
+            <span className="mb-5 inline-block rounded-[10px] border border-navy/20 px-4 py-1.5 text-xs font-semibold text-crimson">
               {resolvedEyebrow}
             </span>
           )}

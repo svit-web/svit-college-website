@@ -1,4 +1,3 @@
-import { NavigationHold } from "@/components/site-next/NavigationSpinner";
 import { cn } from "@/lib/utils";
 
 function Block({ className }: { className?: string }) {
@@ -38,8 +37,7 @@ function CardGrid() {
 
 /**
  * Page-shaped placeholder for loading.tsx. Its minimum height keeps the footer
- * from jumping up while the real page loads, and NavigationHold keeps the
- * spinner showing on top of it.
+ * from jumping up while the real page loads.
  *
  * - "text": an article-like page.
  * - "cards": a listing of cards.
@@ -55,7 +53,6 @@ export function PageSkeleton({
 }) {
   return (
     <div aria-hidden className="min-h-[70vh]">
-      <NavigationHold />
       {variant === "hero" && <Block className="h-72 w-full rounded-none md:h-96" />}
       <div className={cn(inset && "container-page py-16 md:py-20")}>
         <Block className="h-3 w-28" />

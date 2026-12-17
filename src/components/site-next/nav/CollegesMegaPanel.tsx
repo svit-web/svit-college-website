@@ -51,9 +51,7 @@ export function CollegesMegaPanel({
                   className="h-8 w-8 shrink-0 border border-line bg-surface p-0.5 text-navy"
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block text-xs font-bold uppercase tracking-[0.14em]">
-                    {c.shortCode}
-                  </span>
+                  <span className="block text-xs font-medium">{c.shortCode}</span>
                   <span className="block truncate text-[12.5px] text-ink-mute">{c.name}</span>
                 </span>
                 <ChevronRight
@@ -74,10 +72,10 @@ export function CollegesMegaPanel({
           href={`/colleges/${active.id}`}
           className="group mb-4 inline-flex items-center gap-2 border-b border-line pb-2"
         >
-          <span className="text-sm font-bold text-navy group-hover:text-crimson">
+          <span className="text-sm font-medium text-navy group-hover:text-crimson">
             {active.name}
           </span>
-          <span className="flex items-center gap-1 text-xs font-semibold text-crimson">
+          <span className="flex items-center gap-1 text-xs font-medium text-crimson">
             View college
             <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
           </span>
@@ -92,11 +90,7 @@ export function CollegesMegaPanel({
                   className="flex items-center gap-2.5 py-1.5 text-[14px] text-ink/85 transition-colors hover:text-crimson"
                 >
                   {d.logo_url ? (
-                    <img
-                      src={d.logo_url}
-                      alt=""
-                      className="h-5 w-5 shrink-0 object-contain"
-                    />
+                    <img src={d.logo_url} alt="" className="h-5 w-5 shrink-0 object-contain" />
                   ) : (
                     <span className="h-5 w-5 shrink-0" aria-hidden />
                   )}

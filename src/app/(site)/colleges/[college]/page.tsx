@@ -1,7 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CollegeLandingPage, type College } from "@/components/site-next/CollegeLandingPage";
-import { getAllColleges, getCollegeBySlug, getDepartmentsByCollegeSlug } from "@/lib/colleges.functions";
+import {
+  getAllColleges,
+  getCollegeBySlug,
+  getDepartmentsByCollegeSlug,
+} from "@/lib/colleges.functions";
 import {
   getGlobalHomepageItems,
   getCollegeHomepageItems,
@@ -120,13 +124,15 @@ export async function generateMetadata({
   const { college: slug } = await params;
   const result = await loadCollege(slug);
   if (!result) {
-    return { title: "College not found — SVIT Group", robots: { index: false } };
+    return { title: "College not found - SVIT Group", robots: { index: false } };
   }
   const { college } = result;
-  const title = `${college.name} (${college.shortCode}) — SVIT Group`;
+  const title = `${college.name} (${college.shortCode}) - SVIT Group`;
   return {
     title,
-    description: metaDescription(`${college.shortCode} — ${college.tagline}. ${college.hero.subhead}`),
+    description: metaDescription(
+      `${college.shortCode}: ${college.tagline}. ${college.hero.subhead}`,
+    ),
     alternates: { canonical: `/colleges/${slug}` },
   };
 }
@@ -151,7 +157,11 @@ export default async function CollegePage({ params }: { params: Promise<{ colleg
           parentOrganization: { "@id": ORGANIZATION_ID },
         }}
       />
-      <CollegeLandingPage college={college} appearance={result.appearance} ctaLabel={result.ctaLabel} />
+      <CollegeLandingPage
+        college={college}
+        appearance={result.appearance}
+        ctaLabel={result.ctaLabel}
+      />
     </>
   );
 }

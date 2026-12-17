@@ -2,7 +2,7 @@
 // browser with the admin's session so RLS enforces write access (global/
 // scoped admin, or the 'admissions' section grant) — same pattern as
 // scholarships-next.ts / AdminCrudManager.
-import { createClient } from '@/app/lib/supabase/client';
+import { createClient } from "@/app/lib/supabase/client";
 
 export interface AdmissionsDetailsUpdate {
   id: string;
@@ -17,8 +17,8 @@ export async function updateCourseAdmissionsDetails(input: AdmissionsDetailsUpda
   const supabase = createClient();
   const { id, ...fields } = input;
   const { error } = await supabase
-    .from('courses')
+    .from("courses")
     .update({ ...fields, updated_at: new Date().toISOString() } as any)
-    .eq('id', id);
+    .eq("id", id);
   if (error) throw error;
 }

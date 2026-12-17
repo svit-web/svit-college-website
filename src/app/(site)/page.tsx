@@ -40,6 +40,7 @@ import { getFeaturedPosts } from "@/lib/posts.functions";
 import { getHeroAppearance, DEFAULT_HERO_APPEARANCE } from "@/lib/theme.functions";
 import { DEFAULT_MISC, getMiscSettings, type MiscSettings } from "@/lib/site-settings.functions";
 import { getLiveStats, type LiveStats } from "@/lib/stats.functions";
+import { getDisplayedPlacementPercentage } from "@/lib/placement.functions";
 import { getHomePopup } from "@/lib/home-popup.functions";
 import { getHomepageLayout } from "@/lib/homepage-layout.functions";
 import { DEFAULT_HOMEPAGE_LAYOUT, type HomepageSectionId } from "@/lib/homepage-layout";
@@ -89,15 +90,23 @@ export default async function Home() {
     ]);
 
   const campusLifeTiles = byType(items, "campus_life_tile");
-  const campusLifeTileLinks = await resolveCampusLifeTileLinks(campusLifeTiles).catch(
-    () => new Map<string, string | null>(),
-  );
+  const [campusLifeTileLinks, placementPct] = await Promise.all([
+    resolveCampusLifeTileLinks(campusLifeTiles).catch(() => new Map<string, string | null>()),
+    getDisplayedPlacementPercentage(misc).catch(() => misc?.placement_percentage ?? null),
+  ]);
+  const useActualPlacement = misc?.placement_use_actual === true && placementPct != null;
 
   // Hero stays pinned first; the rest follow the admin-set order and visibility.
   const sections: Record<HomepageSectionId, React.ReactNode> = {
     colleges: <CollegesSection colleges={colleges} misc={misc} />,
     carousel: <HomeCarouselSection items={items} />,
-    stats: <StatsStrip items={items} liveStats={liveStats} />,
+    stats: (
+      <StatsStrip
+        items={items}
+        liveStats={liveStats}
+        actualPlacementPct={useActualPlacement ? placementPct : null}
+      />
+    ),
     campus_life: <CampusLifeSection tiles={campusLifeTiles} tileLinks={campusLifeTileLinks} />,
     why: <WhySection items={items} />,
     trust: <TrustBand items={items} />,
@@ -108,7 +117,13 @@ export default async function Home() {
 
   return (
     <>
-      <HeroNew items={items} misc={misc} appearance={appearance} />
+      <HeroNew
+        items={items}
+        misc={misc}
+        appearance={appearance}
+        placementPct={placementPct}
+        placementIsActual={useActualPlacement}
+      />
       {layout
         .filter((entry) => entry.visible)
         .map((entry) => (
@@ -119,9 +134,19 @@ export default async function Home() {
   );
 }
 
-function StatsStrip({ items, liveStats }: { items: HomepageItem[]; liveStats: LiveStats | null }) {
+function StatsStrip({
+  items,
+  liveStats,
+  actualPlacementPct,
+}: {
+  items: HomepageItem[];
+  liveStats: LiveStats | null;
+  /** Set only when Settings → "Show the actual placement %" is on. */
+  actualPlacementPct: number | null;
+}) {
   const curated = byType(items, "stat");
   const find = (subtitle: string) => curated.find((s) => s.subtitle === subtitle);
+  const placementRecord = find("Placement Record");
 
   const stats = [
     liveStats && {
@@ -131,7 +156,9 @@ function StatsStrip({ items, liveStats }: { items: HomepageItem[]; liveStats: Li
     },
     find("Students"),
     find("Acre Green Campus"),
-    find("Placement Record"),
+    placementRecord && actualPlacementPct != null
+      ? { ...placementRecord, title: `${actualPlacementPct}%` }
+      : placementRecord,
     liveStats && {
       id: "live-recruiters",
       title: `${liveStats.recruitersCount}+`,
@@ -162,12 +189,10 @@ function StatsStrip({ items, liveStats }: { items: HomepageItem[]; liveStats: Li
               key={s.id}
               className="bg-paper px-3 py-6 text-center last:odd:col-span-2 lg:flex-1 lg:px-2 lg:py-2"
             >
-              <div className="font-display text-3xl font-medium text-navy md:text-4xl lg:text-3xl 2xl:text-4xl">
+              <div className="font-display tabular-nums text-3xl font-medium text-navy md:text-4xl lg:text-3xl 2xl:text-4xl">
                 {s.title}
               </div>
-              <div className="mt-2 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-mute">
-                {s.subtitle ?? ""}
-              </div>
+              <div className="mt-2 text-xs font-medium text-ink-mute">{s.subtitle ?? ""}</div>
             </div>
           ))}
         </div>
@@ -212,7 +237,7 @@ function CollegesSection({
         center
         eyebrow="SVIT Group"
         title={`Our ${collegesLabel}`}
-        subtitle="Constituent institutes under one campus — each with its own identity, faculty, and programmes."
+        subtitle="Institutes on one campus, each with its own faculty and programmes"
       />
       <div className={`mt-12 grid border-t border-l border-line ${collegeGridCols(rows.length)}`}>
         {rows.map((c, i) => (
@@ -228,14 +253,14 @@ function CollegesSection({
                 className="h-14 w-14 shrink-0 border border-line bg-surface p-1.5 text-navy md:h-16 md:w-16"
               />
               <div className="flex min-w-0 flex-1 flex-col">
-                <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-crimson">
+                <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-crimson">
                   {c.shortCode}
                 </div>
                 <h3 className="mt-1 font-display text-lg font-medium leading-tight text-navy md:text-xl">
                   {c.name}
                 </h3>
-                {c.tagline && <p className="mt-2 text-sm italic text-ink-soft">{c.tagline}</p>}
-                <div className="mt-auto flex items-center gap-1 pt-3 text-xs font-semibold text-navy transition-colors group-hover:text-crimson md:pt-5">
+                {c.tagline && <p className="mt-2 text-sm text-ink-soft">{c.tagline}</p>}
+                <div className="mt-auto flex items-center gap-1 pt-3 text-xs font-medium text-navy transition-colors group-hover:text-crimson md:pt-5">
                   Explore {c.shortCode}
                   <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-1" />
                 </div>
@@ -323,7 +348,7 @@ function CampusLifeSection({
             Life beyond the classroom<span className="text-crimson">.</span>
           </h2>
         </Reveal>
-        <div className="grid grid-cols-1 gap-[14px] sm:grid-cols-2 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-12">
           {tiles.map((tile, i) => {
             const layout = TILE_LAYOUT[i % TILE_LAYOUT.length];
             const pattern = TILE_PATTERNS[layout.pattern];
@@ -347,7 +372,7 @@ function CampusLifeSection({
                   />
                 )}
                 <span
-                  className={`relative text-[9.5px] font-bold uppercase tracking-[0.2em] transition-colors duration-300 group-hover:text-gold ${
+                  className={`relative text-xs font-medium transition-colors duration-300 group-hover:text-gold ${
                     tile.image_url ? "text-gold" : "text-muted-foreground"
                   }`}
                 >
@@ -361,7 +386,7 @@ function CampusLifeSection({
                   {tile.title}
                 </span>
                 {href && (
-                  <span className="pointer-events-none absolute bottom-[16px] right-[18px] -translate-x-2 translate-y-2 text-base text-gold opacity-0 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0 group-hover:translate-y-0 group-hover:opacity-100">
+                  <span className="pointer-events-none absolute bottom-4 right-4 -translate-x-2 translate-y-2 text-base text-gold opacity-0 transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0 group-hover:translate-y-0 group-hover:opacity-100">
                     →
                   </span>
                 )}
@@ -399,7 +424,7 @@ function WhySection({ items }: { items: HomepageItem[] }) {
           center
           eyebrow="Why SVIT"
           title="A Place to Grow, Not Just Study"
-          subtitle="What sets SVIT Vasad apart — from faculty and infrastructure to research culture and industry linkages."
+          subtitle="Faculty, infrastructure, research and industry links at SVIT Vasad"
         />
         {/* Joined grid: the frame draws top/left, each cell its right/bottom, so a
             partial last row stays clean. */}
@@ -411,7 +436,9 @@ function WhySection({ items }: { items: HomepageItem[] }) {
                 <div className="h-full p-6 md:p-8">
                   <Icon className="h-6 w-6 text-navy" strokeWidth={1.5} />
                   <h3 className="mt-5 font-display text-xl font-medium text-navy">{w.title}</h3>
-                  <p className="mt-2 text-justify text-sm leading-relaxed text-ink-soft">{w.desc}</p>
+                  <p className="mt-2 text-justify text-sm leading-relaxed text-ink-soft">
+                    {w.desc}
+                  </p>
                 </div>
               </Reveal>
             );
@@ -436,9 +463,7 @@ function TrustBand({ items }: { items: HomepageItem[] }) {
         {uniqueBadges.map((b) => (
           <div key={b.id} className="flex items-center justify-center gap-2 text-center text-navy">
             <BadgeCheck className="h-5 w-5 shrink-0 text-gold" />
-            <span className="text-xs font-semibold uppercase tracking-wider md:text-sm">
-              {b.title}
-            </span>
+            <span className="text-xs font-medium md:text-sm">{b.title}</span>
           </div>
         ))}
       </div>
@@ -467,9 +492,7 @@ function RecruitersSection({ recruiters }: { recruiters: RecruiterRow[] }) {
   return (
     <section className="container-page pb-20">
       <Reveal>
-        <div className="text-center text-sm font-semibold uppercase tracking-widest text-muted-foreground">
-          Our Recruiters
-        </div>
+        <div className="text-center text-sm font-medium text-muted-foreground">Our Recruiters</div>
         <RecruitersMarquee recruiters={recruiters} />
       </Reveal>
     </section>

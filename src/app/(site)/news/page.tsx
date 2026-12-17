@@ -6,7 +6,7 @@ import { getAllPosts, type Post } from "@/lib/posts.functions";
 import type { EntryCardData } from "@/lib/entry";
 
 export const metadata: Metadata = {
-  title: "News — SVIT Vasad",
+  title: "News - SVIT Vasad",
   description: "Latest news and announcements from SVIT Vasad and its colleges.",
   alternates: { canonical: "/news" },
 };

@@ -1,23 +1,32 @@
-'use client';
+"use client";
 
-import { useState } from 'react';
-import { MediaUploader } from '@/components/admin-next/MediaUploader';
-import { DEFAULT_HERO_APPEARANCE, heroFadeStyles, heroOverlayStyles, heroTextVars, HOMEPAGE_ROTATE_MS, type HeroAppearance } from '@/lib/theme';
-import { setHeroAppearance } from '@/lib/theme-next';
-import { Image, Images, Layers, Loader2, Save, Sparkles, Type, X } from 'lucide-react';
-import { toast } from 'sonner';
-import campusHero from '@/assets/campus-hero.jpg';
+import { useState } from "react";
+import { MediaUploader } from "@/components/admin-next/MediaUploader";
+import {
+  DEFAULT_HERO_APPEARANCE,
+  heroFadeStyles,
+  heroOverlayStyles,
+  heroTextVars,
+  HOMEPAGE_ROTATE_MS,
+  type HeroAppearance,
+} from "@/lib/theme";
+import { setHeroAppearance } from "@/lib/theme-next";
+import { Image, Images, Layers, Loader2, Save, Sparkles, Type, X } from "lucide-react";
+import { toast } from "sonner";
+import campusHero from "@/assets/campus-hero.jpg";
 
 export function HeroAppearancePanel({ initialAppearance }: { initialAppearance: HeroAppearance }) {
   const [saving, setSaving] = useState(false);
-  const [settings, setSettings] = useState<HeroAppearance>(initialAppearance ?? DEFAULT_HERO_APPEARANCE);
+  const [settings, setSettings] = useState<HeroAppearance>(
+    initialAppearance ?? DEFAULT_HERO_APPEARANCE,
+  );
 
   async function handleSave() {
     setSaving(true);
     try {
       const saved = await setHeroAppearance(settings);
       setSettings(saved);
-      toast.success('Hero appearance updated — live on the site now.');
+      toast.success("Hero appearance updated — live on the site now.");
     } catch (err: any) {
       toast.error(err.message);
     } finally {
@@ -55,13 +64,20 @@ export function HeroAppearancePanel({ initialAppearance }: { initialAppearance: 
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-navy md:text-3xl">Hero Appearance</h1>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-navy md:text-3xl">
+            Hero Appearance
+          </h1>
           <p className="text-sm text-slate-500">
-            One place to control every hero across the site. Photo settings apply to the two photo heroes — the homepage and each college page. Text Color applies to every hero, including the beige page banners on inner pages.
+            One place to control every hero across the site. Photo settings apply to the two photo
+            heroes — the homepage and each college page. Text Color applies to every hero, including
+            the beige page banners on inner pages.
           </p>
         </div>
         <div className="flex gap-2">
-          <button onClick={handleReset} className="rounded border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-500 hover:text-navy transition">
+          <button
+            onClick={handleReset}
+            className="rounded border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-500 hover:text-navy transition"
+          >
             Reset to Defaults
           </button>
           <button
@@ -77,7 +93,9 @@ export function HeroAppearancePanel({ initialAppearance }: { initialAppearance: 
 
       <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
         <div className="space-y-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
-          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Photo Hero Settings — homepage &amp; college pages</span>
+          <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+            Photo Hero Settings — homepage &amp; college pages
+          </span>
           <SliderField
             icon={Image}
             label="Photo Visibility"
@@ -107,7 +125,7 @@ export function HeroAppearancePanel({ initialAppearance }: { initialAppearance: 
               <div className="flex items-center gap-2">
                 <input
                   type="color"
-                  value={settings.heroOverlayColor ?? '#fbf8f1'}
+                  value={settings.heroOverlayColor ?? "#fbf8f1"}
                   onChange={(e) => setSettings((s) => ({ ...s, heroOverlayColor: e.target.value }))}
                   className="h-7 w-10 cursor-pointer rounded border border-slate-200 p-0"
                 />
@@ -122,7 +140,9 @@ export function HeroAppearancePanel({ initialAppearance }: { initialAppearance: 
                 )}
               </div>
             </div>
-            <p className="mt-1 text-xs text-slate-500">Color of the tint over hero photos. Defaults to the site&apos;s beige.</p>
+            <p className="mt-1 text-xs text-slate-500">
+              Color of the tint over hero photos. Defaults to the site&apos;s beige.
+            </p>
           </div>
           <div>
             <div className="flex items-center justify-between">
@@ -133,7 +153,7 @@ export function HeroAppearancePanel({ initialAppearance }: { initialAppearance: 
               <div className="flex items-center gap-2">
                 <input
                   type="color"
-                  value={settings.heroTextColor ?? '#2b2f5e'}
+                  value={settings.heroTextColor ?? "#2b2f5e"}
                   onChange={(e) => setSettings((s) => ({ ...s, heroTextColor: e.target.value }))}
                   className="h-7 w-10 cursor-pointer rounded border border-slate-200 p-0"
                 />
@@ -148,7 +168,10 @@ export function HeroAppearancePanel({ initialAppearance }: { initialAppearance: 
                 )}
               </div>
             </div>
-            <p className="mt-1 text-xs text-slate-500">Title and subtitle color on every hero — homepage, college pages and inner page banners. Defaults to navy.</p>
+            <p className="mt-1 text-xs text-slate-500">
+              Title and subtitle color on every hero — homepage, college pages and inner page
+              banners. Defaults to navy.
+            </p>
           </div>
           <SliderField
             icon={Sparkles}
@@ -164,19 +187,28 @@ export function HeroAppearancePanel({ initialAppearance }: { initialAppearance: 
 
         <div className="space-y-4">
           <div className="space-y-2">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Live Preview — College page hero</span>
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Live Preview — College page hero
+            </span>
             <div
               className="relative aspect-video w-full overflow-hidden rounded-xl border border-slate-200 bg-cream shadow-sm"
               style={heroTextVars(settings)}
             >
-              <img src={campusHero.src} alt="" className="absolute inset-0 h-full w-full object-cover" style={imageStyle} />
+              <img
+                src={campusHero.src}
+                alt=""
+                className="absolute inset-0 h-full w-full object-cover"
+                style={imageStyle}
+              />
               <div className="absolute inset-0" style={overlayStyle} />
               <div className="absolute inset-0" style={fade.sideBlur} />
               <div className="absolute inset-0" style={fade.sideGradient} />
               <div className="relative flex h-full max-w-[60%] flex-col justify-center gap-3 p-8">
-                <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-crimson">Est. 1997 · Vasad, Gujarat</div>
+                <div className="text-[10px] font-bold uppercase tracking-[0.22em] text-crimson">
+                  Est. 1997 · Vasad, Gujarat
+                </div>
                 <h2 className="font-display text-2xl font-bold leading-tight text-[var(--hero-text)] md:text-3xl">
-                  Build Your Future.{' '}
+                  Build Your Future.{" "}
                   <em className="font-medium italic text-crimson">Shape The World.</em>
                 </h2>
               </div>
@@ -186,16 +218,26 @@ export function HeroAppearancePanel({ initialAppearance }: { initialAppearance: 
             </p>
           </div>
           <div className="space-y-2">
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Live Preview — Inner page banner</span>
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Live Preview — Inner page banner
+            </span>
             <div
               className="rounded-xl border border-slate-200 bg-cream px-8 py-6"
               style={heroTextVars(settings)}
             >
-              <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-mute">Home › Admissions</div>
-              <div className="mt-3 text-[10px] font-bold uppercase tracking-[0.22em] text-crimson">2026-27 Batch</div>
-              <div className="mt-2 font-display text-2xl font-bold text-[var(--hero-text)]">Admissions</div>
+              <div className="text-[10px] font-semibold uppercase tracking-[0.12em] text-ink-mute">
+                Home › Admissions
+              </div>
+              <div className="mt-3 text-[10px] font-bold uppercase tracking-[0.22em] text-crimson">
+                2026-27 Batch
+              </div>
+              <div className="mt-2 font-display text-2xl font-bold text-[var(--hero-text)]">
+                Admissions
+              </div>
             </div>
-            <p className="text-xs text-slate-500">Inner pages have no photo — only Text Color affects them.</p>
+            <p className="text-xs text-slate-500">
+              Inner pages have no photo — only Text Color affects them.
+            </p>
           </div>
         </div>
       </div>
@@ -206,7 +248,8 @@ export function HeroAppearancePanel({ initialAppearance }: { initialAppearance: 
           <h2 className="text-sm font-semibold text-navy">Photo Hero Fade &amp; Homepage Photos</h2>
         </div>
         <p className="mt-1 text-xs text-slate-500">
-          Blur and strength of the beige fade behind the hero text — applies to the homepage and college page heroes.
+          Blur and strength of the beige fade behind the hero text — applies to the homepage and
+          college page heroes.
         </p>
         <div className="mt-4 grid gap-6 lg:grid-cols-2">
           <div className="space-y-4">
@@ -232,9 +275,12 @@ export function HeroAppearancePanel({ initialAppearance }: { initialAppearance: 
             />
           </div>
           <div>
-            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">Slideshow Photos</span>
+            <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
+              Slideshow Photos
+            </span>
             <p className="mt-1 text-xs text-slate-500">
-              As many as you like — automatically rotates every {HOMEPAGE_ROTATE_MS / 1000} seconds with a fade transition. Drag to reorder.
+              As many as you like — automatically rotates every {HOMEPAGE_ROTATE_MS / 1000} seconds
+              with a fade transition. Drag to reorder.
             </p>
           </div>
         </div>
@@ -243,11 +289,11 @@ export function HeroAppearancePanel({ initialAppearance }: { initialAppearance: 
             <div
               key={url + i}
               draggable
-              onDragStart={(e) => e.dataTransfer.setData('text/plain', String(i))}
+              onDragStart={(e) => e.dataTransfer.setData("text/plain", String(i))}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault();
-                moveHomepagePhoto(Number(e.dataTransfer.getData('text/plain')), i);
+                moveHomepagePhoto(Number(e.dataTransfer.getData("text/plain")), i);
               }}
               className="group relative cursor-grab overflow-hidden rounded-lg border border-slate-200 active:cursor-grabbing"
             >
@@ -307,7 +353,14 @@ function SliderField({
           {suffix}
         </span>
       </div>
-      <input type="range" min={min} max={max} value={value} onChange={(e) => onChange(Number(e.target.value))} className="mt-3 w-full accent-crimson" />
+      <input
+        type="range"
+        min={min}
+        max={max}
+        value={value}
+        onChange={(e) => onChange(Number(e.target.value))}
+        className="mt-3 w-full accent-crimson"
+      />
       <p className="mt-1 text-xs text-slate-500">{hint}</p>
     </div>
   );

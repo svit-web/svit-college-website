@@ -21,7 +21,7 @@ export async function generateMetadata({
   const department = await getDepartmentByCode(dept.toUpperCase()).catch(() => null);
   if (!department) return { title: "Department" };
   return {
-    title: `MoUs — Department of ${department.name} — SVIT Vasad`,
+    title: `MoUs - Department of ${department.name} - SVIT Vasad`,
     description: `Memoranda of Understanding of the Department of ${department.name} at SVIT Vasad.`,
     alternates: { canonical: `/departments/${department.code}/mous` },
   };

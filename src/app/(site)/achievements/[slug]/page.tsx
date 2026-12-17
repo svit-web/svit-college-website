@@ -40,9 +40,9 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const item = await loadAchievement(slug);
-  if (!item) return { title: "Achievement not found — SVIT Vasad", robots: { index: false } };
+  if (!item) return { title: "Achievement not found - SVIT Vasad", robots: { index: false } };
   return {
-    title: `${item.title} — Achievements — SVIT Vasad`,
+    title: `${item.title} - Achievements - SVIT Vasad`,
     description: metaDescription(item.description),
     alternates: { canonical: `/achievements/${item.slug}` },
   };
@@ -63,7 +63,7 @@ export default async function AchievementDetailPage({
     <div className="bg-paper">
       <nav
         aria-label="Breadcrumb"
-        className="container-page flex flex-wrap items-center gap-1.5 pb-6 pt-[clamp(112px,16vh,180px)] text-[0.72rem] font-semibold uppercase tracking-[0.12em] text-ink-mute"
+        className="container-page flex flex-wrap items-center gap-1.5 pb-6 pt-[clamp(112px,16vh,180px)] text-xs font-medium text-ink-mute"
       >
         <Link href="/" className="-my-1.5 inline-block py-1.5 transition-colors hover:text-crimson">
           Home
@@ -71,7 +71,10 @@ export default async function AchievementDetailPage({
         {dept && (
           <>
             <ChevronRight aria-hidden className="h-3 w-3" />
-            <Link href={`/departments/${dept.code}`} className="-my-1.5 inline-block py-1.5 transition-colors hover:text-crimson">
+            <Link
+              href={`/departments/${dept.code}`}
+              className="-my-1.5 inline-block py-1.5 transition-colors hover:text-crimson"
+            >
               {dept.name}
             </Link>
             <ChevronRight aria-hidden className="h-3 w-3" />
@@ -84,7 +87,9 @@ export default async function AchievementDetailPage({
           </>
         )}
         <ChevronRight aria-hidden className="h-3 w-3" />
-        <span aria-current="page" className="truncate text-ink-soft">{item.title}</span>
+        <span aria-current="page" className="truncate text-ink-soft">
+          {item.title}
+        </span>
       </nav>
 
       <div className="container-page max-w-4xl pb-16 pt-6">

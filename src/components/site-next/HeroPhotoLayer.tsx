@@ -42,7 +42,16 @@ interface Props {
  * rather than a text backdrop. Renders nothing when there are no photos yet,
  * so callers can fall back to their existing plain background.
  */
-export function HeroPhotoLayer({ photos, appearance, rotateMs, overlay = true, overlayBlur = true, alt = "", onLoad, transition = "fade" }: Props) {
+export function HeroPhotoLayer({
+  photos,
+  appearance,
+  rotateMs,
+  overlay = true,
+  overlayBlur = true,
+  alt = "",
+  onLoad,
+  transition = "fade",
+}: Props) {
   const [index, setIndex] = useState(0);
   // Only the current slide plus a one-ahead preload get an <Image> mounted.
   // Mounting every slide up front makes the browser fetch/optimize every
@@ -101,9 +110,7 @@ export function HeroPhotoLayer({ photos, appearance, rotateMs, overlay = true, o
               "--mq-from": `-${slot}%`,
               "--mq-to": `-${slot * (n + 1)}%`,
               animation:
-                n > 1
-                  ? `hero-marquee ${n * MARQUEE_MS_PER_PHOTO}ms linear infinite`
-                  : undefined,
+                n > 1 ? `hero-marquee ${n * MARQUEE_MS_PER_PHOTO}ms linear infinite` : undefined,
             } as React.CSSProperties
           }
         >

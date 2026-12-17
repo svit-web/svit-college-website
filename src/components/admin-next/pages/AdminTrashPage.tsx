@@ -1,62 +1,70 @@
-'use client';
+"use client";
 
-import { useEffect, useMemo, useState } from 'react';
-import { createClient } from '@/app/lib/supabase/client';
-import { Trash2, RefreshCw, Search, Loader2, Archive, ChevronLeft, ChevronRight } from 'lucide-react';
-import { toast } from 'sonner';
-import type { AdminUser } from '@/app/lib/auth/admin';
+import { useEffect, useMemo, useState } from "react";
+import { createClient } from "@/app/lib/supabase/client";
+import {
+  Trash2,
+  RefreshCw,
+  Search,
+  Loader2,
+  Archive,
+  ChevronLeft,
+  ChevronRight,
+} from "lucide-react";
+import { toast } from "sonner";
+import type { AdminUser } from "@/app/lib/auth/admin";
 
 const SOFT_DELETE_TABLES = [
-  'trusts',
-  'institutes',
-  'colleges',
-  'departments',
-  'courses',
-  'facilities',
-  'staff_profiles',
-  'staff_achievements',
-  'staff_work_experience',
-  'pages',
-  'menus',
-  'menu_items',
-  'homepage_items',
-  'designations',
-  'staff_posts',
-  'staff_department_assignments',
-  'content_categories',
-  'posts',
-  'events',
-  'achievements',
-  'sports',
-  'centers',
-  'gallery_albums',
-  'gallery_media',
-  'downloads',
-  'library_resources',
-  'contact_numbers',
-  'library_info_items',
-  'center_equipment',
-  'center_programs',
-  'center_members',
-  'recruiters',
-  'placed_students',
-  'student_clubs',
-  'board_members',
-  'principal_messages',
-  'committees',
-  'committee_members',
-  'accreditations',
-  'mous',
-  'scholarships',
-  'media_folders',
-  'media_files',
-  'inquiry_forms',
-  'inquiry_submissions',
-  'user_profiles',
-  'user_roles',
-  'user_section_grants',
-  'roles',
-  'admin_sections',
+  "trusts",
+  "institutes",
+  "colleges",
+  "departments",
+  "courses",
+  "facilities",
+  "staff_profiles",
+  "staff_achievements",
+  "staff_work_experience",
+  "pages",
+  "menus",
+  "menu_items",
+  "homepage_items",
+  "designations",
+  "staff_posts",
+  "staff_department_assignments",
+  "content_categories",
+  "posts",
+  "events",
+  "achievements",
+  "sports",
+  "centers",
+  "gallery_albums",
+  "gallery_media",
+  "downloads",
+  "library_resources",
+  "contact_numbers",
+  "library_info_items",
+  "center_equipment",
+  "center_programs",
+  "center_members",
+  "recruiters",
+  "placed_students",
+  "student_clubs",
+  "board_members",
+  "principal_messages",
+  "committees",
+  "committee_members",
+  "accreditations",
+  "mous",
+  "scholarships",
+  "media_folders",
+  "media_files",
+  "inquiry_forms",
+  "inquiry_submissions",
+  "user_profiles",
+  "user_roles",
+  "user_section_grants",
+  "roles",
+  "admin_sections",
 ];
 
 const PAGE_SIZE = 25;
@@ -65,12 +73,12 @@ const SEPARATOR_REGEX = /[_-]/g;
 const WORD_START_REGEX = /\b\w/g;
 
 function formatTableName(str: string): string {
-  return str.replace(SEPARATOR_REGEX, ' ').replace(WORD_START_REGEX, (char) => char.toUpperCase());
+  return str.replace(SEPARATOR_REGEX, " ").replace(WORD_START_REGEX, (char) => char.toUpperCase());
 }
 
 export function AdminTrashPage({ admin }: { admin: AdminUser }) {
   const supabase = useMemo(() => createClient(), []);
-  const isAdmin = admin.roles.some((r) => r.code === 'admin');
+  const isAdmin = admin.roles.some((r) => r.code === "admin");
   const userId = admin.id;
 
   const [selectedTable, setSelectedTable] = useState<string>(SOFT_DELETE_TABLES[0]);
@@ -78,7 +86,7 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
   const [records, setRecords] = useState<any[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(0);
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState("");
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [purgingId, setPurgingId] = useState<string | null>(null);
   const [purgeConfirmId, setPurgeConfirmId] = useState<string | null>(null);
@@ -91,9 +99,9 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
 
       const { data, count, error } = await (supabase as any)
         .from(tbl)
-        .select('*', { count: 'exact' })
-        .not('deleted_at', 'is', null)
-        .order('deleted_at', { ascending: false })
+        .select("*", { count: "exact" })
+        .not("deleted_at", "is", null)
+        .order("deleted_at", { ascending: false })
         .range(from, to);
 
       if (error) throw error;
@@ -121,34 +129,38 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
   const handleRestore = async (recordId: string, record?: Record<string, any>) => {
     setRestoringId(recordId);
     try {
-      const payload: Record<string, any> = { deleted_at: null, deleted_by: null, updated_by: userId };
+      const payload: Record<string, any> = {
+        deleted_at: null,
+        deleted_by: null,
+        updated_by: userId,
+      };
       // Soft-delete always force-sets status to 'archived' (see AdminCrudManager's
       // handleDelete) regardless of what it was before, so restoring must bring it
       // back to 'published' too — otherwise the row reappears in admin lists but
       // stays invisible on the public site (which filters status = 'published'),
       // silently defeating the point of "Restore".
-      if (record && 'status' in record) payload.status = 'published';
+      if (record && "status" in record) payload.status = "published";
       const { error } = await (supabase as any)
         .from(selectedTable)
         .update(payload)
-        .eq('id', recordId);
+        .eq("id", recordId);
 
       if (error) throw error;
-      toast.success('Record restored successfully!');
+      toast.success("Record restored successfully!");
 
       try {
-        await supabase.from('audit_logs').insert({
+        await supabase.from("audit_logs").insert({
           user_id: userId || null,
-          action: 'UPDATE',
+          action: "UPDATE",
           table_name: selectedTable,
           record_id: recordId,
-          old_values: { deleted_at: 'IS NOT NULL' },
-          new_values: { deleted_at: null, status: 'restored' },
+          old_values: { deleted_at: "IS NOT NULL" },
+          new_values: { deleted_at: null, status: "restored" },
         } as any);
       } catch (err) {
         // Best-effort audit write: never block the restore/delete, but a silent
         // failure would hide a broken audit trail.
-        console.error('Failed to write audit log', err);
+        console.error("Failed to write audit log", err);
       }
 
       loadDeletedRecords();
@@ -165,7 +177,7 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
 
   const handlePurgeConfirm = async (recordId: string) => {
     if (!isAdmin) {
-      toast.error('Only Global Administrators can permanently purge records.');
+      toast.error("Only Global Administrators can permanently purge records.");
       setPurgeConfirmId(null);
       return;
     }
@@ -173,24 +185,24 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
     setPurgingId(recordId);
     setPurgeConfirmId(null);
     try {
-      const { error } = await (supabase as any).from(selectedTable).delete().eq('id', recordId);
+      const { error } = await (supabase as any).from(selectedTable).delete().eq("id", recordId);
 
       if (error) throw error;
-      toast.success('Record permanently deleted from database!');
+      toast.success("Record permanently deleted from database!");
 
       try {
-        await supabase.from('audit_logs').insert({
+        await supabase.from("audit_logs").insert({
           user_id: userId || null,
-          action: 'DELETE',
+          action: "DELETE",
           table_name: selectedTable,
           record_id: recordId,
-          old_values: { deleted_at: 'IS NOT NULL' },
+          old_values: { deleted_at: "IS NOT NULL" },
           new_values: null,
         } as any);
       } catch (err) {
         // Best-effort audit write: never block the restore/delete, but a silent
         // failure would hide a broken audit trail.
-        console.error('Failed to write audit log', err);
+        console.error("Failed to write audit log", err);
       }
 
       loadDeletedRecords();
@@ -205,7 +217,15 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
     if (!searchQuery) return records;
     const term = searchQuery.toLowerCase();
     return records.filter((r) => {
-      const label = (r.name || r.title || r.interest_name || r.degree || r.organization || r.id || '').toLowerCase();
+      const label = (
+        r.name ||
+        r.title ||
+        r.interest_name ||
+        r.degree ||
+        r.organization ||
+        r.id ||
+        ""
+      ).toLowerCase();
       return label.includes(term);
     });
   }, [records, searchQuery]);
@@ -221,14 +241,20 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
         </h1>
         <p className="text-sm text-slate-500">
           Restore soft-deleted rows or permanently purge them from the database.
-          {!isAdmin && <span className="ml-2 rounded bg-amber-500/10 px-2 py-0.5 text-xs text-amber-400 border border-amber-500/20">Purge requires Global Admin role</span>}
+          {!isAdmin && (
+            <span className="ml-2 rounded bg-amber-500/10 px-2 py-0.5 text-xs text-amber-400 border border-amber-500/20">
+              Purge requires Global Admin role
+            </span>
+          )}
         </p>
       </div>
 
       <div className="flex flex-col gap-4 rounded-xl bg-white p-5 border border-slate-200 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4 flex-1">
           <div className="space-y-1">
-            <span className="text-xs font-semibold text-slate-700 uppercase tracking-wider block">Target Table Bin</span>
+            <span className="text-xs font-semibold text-slate-700 uppercase tracking-wider block">
+              Target Table Bin
+            </span>
             <select
               value={selectedTable}
               onChange={(e) => setSelectedTable(e.target.value)}
@@ -243,7 +269,9 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
           </div>
 
           <div className="space-y-1 flex-1 max-w-sm sm:mt-0">
-            <span className="text-xs font-semibold text-slate-700 uppercase tracking-wider block">Search Deleted Items</span>
+            <span className="text-xs font-semibold text-slate-700 uppercase tracking-wider block">
+              Search Deleted Items
+            </span>
             <div className="relative">
               <Search className="absolute top-2.5 left-3 h-4 w-4 text-slate-500" />
               <input
@@ -267,14 +295,21 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
           <div>
             <p className="text-sm font-bold text-rose-400">⚠️ Permanent Deletion Confirmation</p>
             <p className="text-xs text-slate-500 mt-0.5">
-              This action <strong>cannot be undone</strong>. The record will be permanently removed from the database.
+              This action <strong>cannot be undone</strong>. The record will be permanently removed
+              from the database.
             </p>
           </div>
           <div className="flex gap-2 ml-4 shrink-0">
-            <button onClick={() => setPurgeConfirmId(null)} className="rounded border border-slate-200 px-3 py-1.5 text-xs text-slate-500 hover:text-navy transition">
+            <button
+              onClick={() => setPurgeConfirmId(null)}
+              className="rounded border border-slate-200 px-3 py-1.5 text-xs text-slate-500 hover:text-navy transition"
+            >
               Cancel
             </button>
-            <button onClick={() => handlePurgeConfirm(purgeConfirmId)} className="rounded bg-rose-600 px-3 py-1.5 text-xs font-bold text-navy hover:bg-rose-500 transition">
+            <button
+              onClick={() => handlePurgeConfirm(purgeConfirmId)}
+              className="rounded bg-rose-600 px-3 py-1.5 text-xs font-bold text-navy hover:bg-rose-500 transition"
+            >
               Yes, Permanently Delete
             </button>
           </div>
@@ -291,22 +326,40 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
             <table className="w-full text-left border-collapse">
               <thead>
                 <tr className="border-b border-slate-200 bg-slate-100">
-                  <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-700">Record Info</th>
-                  <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-700">Deleted At</th>
-                  <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-700">UUID Ref</th>
-                  <th className="px-6 py-4 text-right text-xs font-bold uppercase tracking-wider text-slate-700">Actions</th>
+                  <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-700">
+                    Record Info
+                  </th>
+                  <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-700">
+                    Deleted At
+                  </th>
+                  <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-700">
+                    UUID Ref
+                  </th>
+                  <th className="px-6 py-4 text-right text-xs font-bold uppercase tracking-wider text-slate-700">
+                    Actions
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
                 {filteredRecords.map((r) => {
-                  const label = r.name || r.title || r.interest_name || r.degree || r.organization || 'Unnamed Record';
+                  const label =
+                    r.name ||
+                    r.title ||
+                    r.interest_name ||
+                    r.degree ||
+                    r.organization ||
+                    "Unnamed Record";
                   return (
                     <tr key={r.id} className="hover:bg-slate-100 transition">
                       <td className="px-6 py-4">
                         <div className="font-semibold text-slate-900 text-sm">{label}</div>
-                        {r.code && <div className="text-xs text-slate-600 mt-0.5">Code: {r.code}</div>}
+                        {r.code && (
+                          <div className="text-xs text-slate-600 mt-0.5">Code: {r.code}</div>
+                        )}
                       </td>
-                      <td className="px-6 py-4 text-xs text-slate-700 font-semibold font-mono">{r.deleted_at ? new Date(r.deleted_at).toLocaleString() : 'Unknown'}</td>
+                      <td className="px-6 py-4 text-xs text-slate-700 font-semibold font-mono">
+                        {r.deleted_at ? new Date(r.deleted_at).toLocaleString() : "Unknown"}
+                      </td>
                       <td className="px-6 py-4 text-xs text-slate-600 font-mono">{r.id}</td>
                       <td className="px-6 py-4 text-right">
                         <div className="flex justify-end gap-3">
@@ -315,17 +368,29 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
                             disabled={restoringId === r.id || purgingId === r.id}
                             className="inline-flex items-center gap-1.5 rounded bg-emerald-600/10 px-3 py-1.5 text-xs font-semibold text-emerald-400 border border-emerald-500/20 hover:bg-emerald-600/25 transition disabled:opacity-50"
                           >
-                            {restoringId === r.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
+                            {restoringId === r.id ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <RefreshCw className="h-3.5 w-3.5" />
+                            )}
                             <span>Restore</span>
                           </button>
 
                           {isAdmin && (
                             <button
                               onClick={() => handlePurgeRequest(r.id)}
-                              disabled={restoringId === r.id || purgingId === r.id || purgeConfirmId === r.id}
+                              disabled={
+                                restoringId === r.id ||
+                                purgingId === r.id ||
+                                purgeConfirmId === r.id
+                              }
                               className="inline-flex items-center gap-1.5 rounded bg-rose-600/10 px-3 py-1.5 text-xs font-semibold text-rose-400 border border-rose-500/20 hover:bg-rose-600/25 transition disabled:opacity-50"
                             >
-                              {purgingId === r.id ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Trash2 className="h-3.5 w-3.5" />}
+                              {purgingId === r.id ? (
+                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                              ) : (
+                                <Trash2 className="h-3.5 w-3.5" />
+                              )}
                               <span>Purge</span>
                             </button>
                           )}
@@ -342,7 +407,8 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
             <Archive className="h-12 w-12 text-slate-800" />
             <h3 className="mt-4 text-sm font-bold text-navy">Bin is Empty</h3>
             <p className="mt-2 max-w-xs text-xs text-slate-500">
-              There are no deleted records found in the <code className="text-crimson font-mono">{selectedTable}</code> table.
+              There are no deleted records found in the{" "}
+              <code className="text-crimson font-mono">{selectedTable}</code> table.
             </p>
           </div>
         )}

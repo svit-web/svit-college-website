@@ -4,7 +4,7 @@
 // dropped for now (it called a createServerFn RPC that isn't ported) —
 // always compresses client-side via WASM, same as the original's fallback
 // behavior when no compression-mode setting has loaded yet.
-import { createClient } from '@/app/lib/supabase/client';
+import { createClient } from "@/app/lib/supabase/client";
 
 const FILE_EXTENSION_REGEX = /\.[a-zA-Z0-9]+$/;
 
@@ -21,14 +21,18 @@ export interface UploadMediaFileResult {
 }
 
 function buildFileName(file: File, folderPrefix: string): string {
-  const ext = file.name.split('.').pop();
+  const ext = file.name.split(".").pop();
   return `${folderPrefix}${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${ext}`;
 }
 
-async function uploadRawFile(file: File, bucketName: string, fileName: string): Promise<UploadMediaFileResult> {
+async function uploadRawFile(
+  file: File,
+  bucketName: string,
+  fileName: string,
+): Promise<UploadMediaFileResult> {
   const supabase = createClient();
   const { data, error } = await supabase.storage.from(bucketName).upload(fileName, file, {
-    cacheControl: '3600',
+    cacheControl: "3600",
     upsert: false,
   });
   if (error) throw error;
@@ -36,17 +40,23 @@ async function uploadRawFile(file: File, bucketName: string, fileName: string): 
   return { publicUrl: urlData.publicUrl, path: data.path, size: file.size, mimeType: file.type };
 }
 
-async function uploadViaClientCompression(file: File, bucketName: string, fileName: string): Promise<UploadMediaFileResult> {
-  const { compressImageFile } = await import('@/lib/image-compression');
+async function uploadViaClientCompression(
+  file: File,
+  bucketName: string,
+  fileName: string,
+): Promise<UploadMediaFileResult> {
+  const { compressImageFile } = await import("@/lib/image-compression");
   const compressed = await compressImageFile(file);
   const finalName = fileName.replace(FILE_EXTENSION_REGEX, `.${compressed.extension}`);
 
   const supabase = createClient();
-  const { data, error } = await supabase.storage.from(bucketName).upload(finalName, compressed.bytes, {
-    cacheControl: '3600',
-    upsert: false,
-    contentType: compressed.mimeType,
-  });
+  const { data, error } = await supabase.storage
+    .from(bucketName)
+    .upload(finalName, compressed.bytes, {
+      cacheControl: "3600",
+      upsert: false,
+      contentType: compressed.mimeType,
+    });
   if (error) throw error;
 
   const { data: urlData } = supabase.storage.from(bucketName).getPublicUrl(data.path);
@@ -58,18 +68,21 @@ async function uploadViaClientCompression(file: File, bucketName: string, fileNa
   };
 }
 
-export async function uploadMediaFile(file: File, options: UploadMediaFileOptions): Promise<UploadMediaFileResult> {
+export async function uploadMediaFile(
+  file: File,
+  options: UploadMediaFileOptions,
+): Promise<UploadMediaFileResult> {
   const { bucketName, folderPrefix } = options;
   const fileName = buildFileName(file, folderPrefix);
 
-  if (!file.type.startsWith('image/')) {
+  if (!file.type.startsWith("image/")) {
     return uploadRawFile(file, bucketName, fileName);
   }
 
   try {
     return await uploadViaClientCompression(file, bucketName, fileName);
   } catch (err) {
-    console.warn('Image compression failed, uploading original file instead:', err);
+    console.warn("Image compression failed, uploading original file instead:", err);
     return uploadRawFile(file, bucketName, fileName);
   }
 }

@@ -39,7 +39,7 @@ export async function getAllColleges() {
     .is("deleted_at", null)
     .order("sort_order", { ascending: true });
 
-  return unwrap<CollegeListItem[]>(result as any, "colleges");
+  return unwrap<CollegeListItem[]>(result, "colleges");
 }
 
 /**

@@ -2,12 +2,13 @@
 // Interaction tabs. Split out from departments.functions.ts since these query
 // different tables (staff_department_assignments, achievements,
 // department_activities) keyed off a department's real id.
-import { publicSupabase } from '@/lib/supabase-public';
-import { compareByMuster } from '@/lib/staff-order';
-import { getEntryAlbums } from '@/lib/gallery.functions';
-import type { EntryAlbum } from '@/lib/entry';
-import { compareEventsBySortOrder, type EventType } from '@/lib/event-types';
-import { STAFF_POST_COLUMNS, formatDesignationWithPosts, postsForIds } from '@/lib/staff-posts';
+import { publicSupabase } from "@/lib/supabase-public";
+import { compareByMuster } from "@/lib/staff-order";
+import { getEntryAlbums } from "@/lib/gallery.functions";
+import type { EntryAlbum } from "@/lib/entry";
+import { compareEventsBySortOrder, type EventType } from "@/lib/event-types";
+import { STAFF_POST_COLUMNS, formatDesignationWithPosts, postsForIds } from "@/lib/staff-posts";
+import { eventHref } from "@/lib/event-links";
 
 const HEAD_TITLE_REGEX = /head|hod/i;
 const TEACHING_TITLE_REGEX = /professor|lecturer|assistant/i;
@@ -16,7 +17,7 @@ export interface DeptStaffMember {
   id: string;
   name: string;
   designation: string;
-  rankGroup: 'HOD' | 'Faculty' | 'Support';
+  rankGroup: "HOD" | "Faculty" | "Support";
   email: string | null;
   avatarUrl: string | null;
   employeeCode: string | null;
@@ -28,9 +29,17 @@ export interface DeptStaffMember {
 // A work-experience entry's length in whole years, counted to the current
 // month for a "Currently Working" entry. Entries aren't deduplicated across
 // overlaps — matches how a LinkedIn-style list is totalled.
-function experienceYears(w: { start_month: number; start_year: number; end_month: number | null; end_year: number | null; is_current: boolean }) {
+function experienceYears(w: {
+  start_month: number;
+  start_year: number;
+  end_month: number | null;
+  end_year: number | null;
+  is_current: boolean;
+}) {
   const now = new Date();
-  const endMonths = w.is_current ? now.getFullYear() * 12 + now.getMonth() : (w.end_year ?? w.start_year) * 12 + ((w.end_month ?? w.start_month) - 1);
+  const endMonths = w.is_current
+    ? now.getFullYear() * 12 + now.getMonth()
+    : (w.end_year ?? w.start_year) * 12 + ((w.end_month ?? w.start_month) - 1);
   const startMonths = w.start_year * 12 + (w.start_month - 1);
   return Math.max(0, (endMonths - startMonths) / 12);
 }
@@ -39,60 +48,68 @@ export async function getStaffByDepartmentId(departmentId: string) {
   const supabase = publicSupabase();
   const [{ data, error }, { data: posts }] = await Promise.all([
     supabase
-      .from('staff_department_assignments')
-      .select(`
+      .from("staff_department_assignments")
+      .select(
+        `
         is_primary,
         post_ids,
         designations ( title, category ),
         staff_profiles ( id, title, first_name, last_name, email, status, deleted_at, employee_code, muster_number, photo_url )
-      `)
-      .eq('department_id', departmentId)
-      .eq('status', 'published')
-      .is('deleted_at', null)
-      .eq('designations.status', 'published')
-      .is('designations.deleted_at', null),
-    supabase.from('staff_posts').select(STAFF_POST_COLUMNS).eq('status', 'published').is('deleted_at', null),
+      `,
+      )
+      .eq("department_id", departmentId)
+      .eq("status", "published")
+      .is("deleted_at", null)
+      .eq("designations.status", "published")
+      .is("designations.deleted_at", null),
+    supabase
+      .from("staff_posts")
+      .select(STAFF_POST_COLUMNS)
+      .eq("status", "published")
+      .is("deleted_at", null),
   ]);
 
   if (error) {
-    console.error('Error fetching department staff:', error);
+    console.error("Error fetching department staff:", error);
     throw error;
   }
 
-  const staffIds = [...new Set((data ?? []).map((a: any) => a.staff_profiles?.id).filter(Boolean))];
+  const staffIds = [...new Set((data ?? []).map((a) => a.staff_profiles?.id).filter(Boolean))];
   const { data: workExp } = staffIds.length
     ? await supabase
-        .from('staff_work_experience')
-        .select('staff_id, category, start_month, start_year, end_month, end_year, is_current')
-        .in('staff_id', staffIds)
-        .is('deleted_at', null)
+        .from("staff_work_experience")
+        .select("staff_id, category, start_month, start_year, end_month, end_year, is_current")
+        .in("staff_id", staffIds)
+        .is("deleted_at", null)
     : { data: [] as any[] };
 
   const yearsByStaff = new Map<string, { industry: number | null; teaching: number | null }>();
   for (const w of workExp ?? []) {
     const bucket = yearsByStaff.get(w.staff_id) ?? { industry: null, teaching: null };
-    const key = w.category as 'industry' | 'teaching';
+    const key = w.category as "industry" | "teaching";
     bucket[key] = (bucket[key] ?? 0) + experienceYears(w);
     yearsByStaff.set(w.staff_id, bucket);
   }
 
   const members = (data ?? [])
-    .filter((a: any) => a.staff_profiles?.status === 'published' && !a.staff_profiles?.deleted_at)
-    .map((a: any): DeptStaffMember => {
+    .filter((a) => a.staff_profiles?.status === "published" && !a.staff_profiles?.deleted_at)
+    .map((a): DeptStaffMember => {
       const s = a.staff_profiles;
-      const designationTitle = a.designations?.title ?? 'Faculty';
+      const designationTitle = a.designations?.title ?? "Faculty";
       const heldPosts = postsForIds(a.post_ids, posts ?? []);
       // Legacy combined titles ("Professor & Head of Department") still mark the head.
-      const isHead = heldPosts.some((p) => p.is_department_head) || (a.is_primary && HEAD_TITLE_REGEX.test(designationTitle));
-      const rankGroup: DeptStaffMember['rankGroup'] = isHead
-        ? 'HOD'
-        : a.designations?.category === 'teaching' || TEACHING_TITLE_REGEX.test(designationTitle)
-        ? 'Faculty'
-        : 'Support';
+      const isHead =
+        heldPosts.some((p) => p.is_department_head) ||
+        (a.is_primary && HEAD_TITLE_REGEX.test(designationTitle));
+      const rankGroup: DeptStaffMember["rankGroup"] = isHead
+        ? "HOD"
+        : a.designations?.category === "teaching" || TEACHING_TITLE_REGEX.test(designationTitle)
+          ? "Faculty"
+          : "Support";
       const years = yearsByStaff.get(s.id);
       return {
         id: s.id,
-        name: `${s.title ? s.title + ' ' : ''}${s.first_name} ${s.last_name}`.trim(),
+        name: `${s.title ? s.title + " " : ""}${s.first_name} ${s.last_name}`.trim(),
         designation: formatDesignationWithPosts(designationTitle, heldPosts),
         rankGroup,
         email: s.email ?? null,
@@ -123,20 +140,25 @@ export interface DeptAchievement {
 
 function achievementsQuery() {
   return publicSupabase()
-    .from('achievements')
-    .select('id, slug, title, date, category, description, card_photo_url, has_detail_page, album_id')
-    .eq('status', 'published')
-    .is('deleted_at', null)
-    .order('date', { ascending: false });
+    .from("achievements")
+    .select(
+      "id, slug, title, date, category, description, card_photo_url, has_detail_page, album_id",
+    )
+    .eq("status", "published")
+    .is("deleted_at", null)
+    .order("date", { ascending: false });
 }
 
 export async function getAchievementsByDepartmentId(departmentId: string) {
-  return toDeptAchievements(achievementsQuery().eq('department_id', departmentId));
+  return toDeptAchievements(achievementsQuery().eq("department_id", departmentId));
 }
 
 export async function getCollegeWideAchievements(collegeId: string) {
   const achievements = await toDeptAchievements(
-    achievementsQuery().eq('college_id', collegeId).eq('scope_type', 'college').is('department_id', null),
+    achievementsQuery()
+      .eq("college_id", collegeId)
+      .eq("scope_type", "college")
+      .is("department_id", null),
   );
   return achievements.map((a) => ({ ...a, collegeWide: true }));
 }
@@ -145,7 +167,7 @@ async function toDeptAchievements(query: ReturnType<typeof achievementsQuery>) {
   const { data, error } = await query;
 
   if (error) {
-    console.error('Error fetching department achievements:', error);
+    console.error("Error fetching department achievements:", error);
     throw error;
   }
 
@@ -189,15 +211,15 @@ export interface DeptClub {
 export async function getClubsByDepartmentId(departmentId: string) {
   const supabase = publicSupabase();
   const { data, error } = await supabase
-    .from('student_clubs')
-    .select('id, name, slug, description, subtitle, logo_url, has_detail_page')
-    .eq('department_id', departmentId)
-    .eq('status', 'published')
-    .is('deleted_at', null)
-    .order('name', { ascending: true });
+    .from("student_clubs")
+    .select("id, name, slug, description, subtitle, logo_url, has_detail_page")
+    .eq("department_id", departmentId)
+    .eq("status", "published")
+    .is("deleted_at", null)
+    .order("name", { ascending: true });
 
   if (error) {
-    console.error('Error fetching department clubs:', error);
+    console.error("Error fetching department clubs:", error);
     throw error;
   }
 
@@ -224,25 +246,32 @@ export interface DeptActivity {
   notes: string | null;
   cardPhotoUrl: string | null;
   hasDetailPage: boolean;
+  /** Public detail URL; null when the event has no detail page. */
+  detailHref: string | null;
   /** A college record shown here through getInheritedCollegeId. */
   collegeWide?: boolean;
 }
 
 function activitiesQuery() {
   return publicSupabase()
-    .from('events')
-    .select('id, slug, event_type, title, start_date, end_date, description, card_photo_url, has_detail_page, album_id, sort_order')
-    .eq('status', 'published')
-    .is('deleted_at', null);
+    .from("events")
+    .select(
+      "id, slug, event_type, title, start_date, end_date, description, card_photo_url, has_detail_page, album_id, sort_order, department:departments(code)",
+    )
+    .eq("status", "published")
+    .is("deleted_at", null);
 }
 
 export async function getDepartmentActivities(departmentId: string) {
-  return toDeptActivities(activitiesQuery().eq('department_id', departmentId));
+  return toDeptActivities(activitiesQuery().eq("department_id", departmentId));
 }
 
 export async function getCollegeWideActivities(collegeId: string) {
   const activities = await toDeptActivities(
-    activitiesQuery().eq('college_id', collegeId).eq('scope_type', 'college').is('department_id', null),
+    activitiesQuery()
+      .eq("college_id", collegeId)
+      .eq("scope_type", "college")
+      .is("department_id", null),
   );
   return activities.map((a) => ({ ...a, collegeWide: true }));
 }
@@ -251,16 +280,16 @@ async function toDeptActivities(query: ReturnType<typeof activitiesQuery>) {
   const { data, error } = await query;
 
   if (error) {
-    console.error('Error fetching department activities:', error);
+    console.error("Error fetching department activities:", error);
     throw error;
   }
 
   const rows = [...(data ?? [])].sort(compareEventsBySortOrder);
-  const albums = await getEntryAlbums(rows.map((r: any) => r.album_id)).catch(
+  const albums = await getEntryAlbums(rows.map((r) => r.album_id)).catch(
     () => new Map<string, EntryAlbum>(),
   );
 
-  return rows.map((a: any): DeptActivity => ({
+  return rows.map((a): DeptActivity => ({
     id: a.id,
     slug: a.slug,
     type: a.event_type,
@@ -268,7 +297,8 @@ async function toDeptActivities(query: ReturnType<typeof activitiesQuery>) {
     startDate: a.start_date,
     endDate: a.end_date,
     notes: a.description,
-    cardPhotoUrl: albums.get(a.album_id ?? '')?.coverUrl ?? null,
+    cardPhotoUrl: albums.get(a.album_id ?? "")?.coverUrl ?? null,
     hasDetailPage: !!a.has_detail_page,
+    detailHref: a.has_detail_page ? eventHref(a.slug, a.department?.code) : null,
   }));
 }

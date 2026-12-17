@@ -105,7 +105,7 @@ export function DeptAboutView({ department, courses = [] }: Props) {
             <div className="grid border-t border-l border-line sm:grid-cols-2">
               {vision && (
                 <div className="border-r border-b border-line bg-paper-deep p-5 md:p-6">
-                  <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-crimson">
+                  <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-crimson">
                     Vision
                   </div>
                   <p className="mt-2 text-justify text-sm leading-relaxed text-ink">{vision}</p>
@@ -113,11 +113,13 @@ export function DeptAboutView({ department, courses = [] }: Props) {
               )}
               {missionLines.length > 0 && (
                 <div className="border-r border-b border-line bg-paper-deep p-5 md:p-6">
-                  <div className="text-[11px] font-bold uppercase tracking-[0.2em] text-crimson">
+                  <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-crimson">
                     Mission
                   </div>
                   {missionLines.length === 1 ? (
-                    <p className="mt-2 text-justify text-sm leading-relaxed text-ink">{missionLines[0]}</p>
+                    <p className="mt-2 text-justify text-sm leading-relaxed text-ink">
+                      {missionLines[0]}
+                    </p>
                   ) : (
                     <ul className="mt-2 space-y-1.5 text-sm leading-relaxed text-ink list-disc list-inside">
                       {missionLines.map((l, i) => (
@@ -133,20 +135,26 @@ export function DeptAboutView({ department, courses = [] }: Props) {
             <div className="grid auto-cols-fr grid-flow-col divide-x divide-line border-y border-line">
               {intakeUg && (
                 <div className="px-3 py-5 text-center">
-                  <div className="font-display text-2xl font-medium text-navy md:text-3xl">{intakeUg}</div>
-                  <div className="mt-1 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-mute">UG Intake</div>
+                  <div className="font-display tabular-nums text-2xl font-medium text-navy md:text-3xl">
+                    {intakeUg}
+                  </div>
+                  <div className="mt-1 text-xs font-medium text-ink-mute">UG Intake</div>
                 </div>
               )}
               {intakePg && (
                 <div className="px-3 py-5 text-center">
-                  <div className="font-display text-2xl font-medium text-navy md:text-3xl">{intakePg}</div>
-                  <div className="mt-1 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-mute">PG Intake</div>
+                  <div className="font-display tabular-nums text-2xl font-medium text-navy md:text-3xl">
+                    {intakePg}
+                  </div>
+                  <div className="mt-1 text-xs font-medium text-ink-mute">PG Intake</div>
                 </div>
               )}
               {established && (
                 <div className="px-3 py-5 text-center">
-                  <div className="font-display text-2xl font-medium text-navy md:text-3xl">{established}</div>
-                  <div className="mt-1 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-mute">Established</div>
+                  <div className="font-display tabular-nums text-2xl font-medium text-navy md:text-3xl">
+                    {established}
+                  </div>
+                  <div className="mt-1 text-xs font-medium text-ink-mute">Established</div>
                 </div>
               )}
             </div>
@@ -164,11 +172,11 @@ export function DeptAboutView({ department, courses = [] }: Props) {
                 className="group flex h-full flex-col border border-line bg-surface p-6 transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-navy hover:bg-paper-deep active:border-navy active:bg-paper-deep"
               >
                 <div className="flex items-center gap-2">
-                  <span className="rounded-full border border-navy/30 px-3 py-1 text-[11px] font-bold uppercase tracking-[0.16em] text-navy">
+                  <span className="rounded-[6px] border border-navy/30 px-3 py-1 text-xs font-medium text-navy">
                     {DEGREE_LABEL[c.degree_level] ?? c.degree_level}
                   </span>
                   {c.year_started && (
-                    <span className="text-xs font-semibold uppercase tracking-widest text-ink-soft">
+                    <span className="text-xs font-medium text-ink-soft">
                       Since {c.year_started}
                     </span>
                   )}
@@ -179,16 +187,16 @@ export function DeptAboutView({ department, courses = [] }: Props) {
                 <dl className="mt-4 grid grid-cols-2 gap-3 text-xs">
                   <div>
                     <dt className="text-ink-soft">Intake</dt>
-                    <dd className="font-semibold text-navy">{c.intake ?? "—"}</dd>
+                    <dd className="font-medium text-navy">{c.intake ?? "—"}</dd>
                   </div>
                   <div>
                     <dt className="text-ink-soft">Duration</dt>
-                    <dd className="font-semibold text-navy">
+                    <dd className="font-medium text-navy">
                       {c.duration_years ? `${c.duration_years} yrs` : "—"}
                     </dd>
                   </div>
                 </dl>
-                <div className="mt-auto pt-4 text-xs font-semibold text-navy transition-colors group-hover:text-crimson">
+                <div className="mt-auto pt-4 text-xs font-medium text-navy transition-colors group-hover:text-crimson">
                   View program →
                 </div>
               </Link>
@@ -206,7 +214,13 @@ export function DeptAboutView({ department, courses = [] }: Props) {
 }
 
 // -------- Staff --------
-export function StaffCard({ member, featured = false }: { member: DeptStaffMember; featured?: boolean }) {
+export function StaffCard({
+  member,
+  featured = false,
+}: {
+  member: DeptStaffMember;
+  featured?: boolean;
+}) {
   const linked = !!member.employeeCode;
   const cardClass = cn(
     "group flex gap-5 border",
@@ -222,9 +236,7 @@ export function StaffCard({ member, featured = false }: { member: DeptStaffMembe
       {/* Photo */}
       <div className="shrink-0">
         {member.avatarUrl ? (
-          <div
-            className={cn("relative border border-line", featured ? "h-36 w-28" : "h-28 w-22")}
-          >
+          <div className={cn("relative border border-line", featured ? "h-36 w-28" : "h-28 w-22")}>
             <NextImage
               src={member.avatarUrl}
               alt={member.name}
@@ -248,7 +260,7 @@ export function StaffCard({ member, featured = false }: { member: DeptStaffMembe
       {/* Details */}
       <div className="min-w-0 flex-1 py-1">
         {featured && (
-          <div className="mb-2 inline-flex items-center rounded-full border border-crimson/30 px-3 py-0.5 text-[11px] font-bold uppercase tracking-[0.16em] text-crimson">
+          <div className="mb-2 inline-flex items-center rounded-[6px] border border-crimson/30 px-3 py-0.5 text-xs font-semibold text-crimson">
             Head of Department
           </div>
         )}
@@ -260,17 +272,17 @@ export function StaffCard({ member, featured = false }: { member: DeptStaffMembe
         >
           {member.name}
         </h3>
-        <div className="mt-1 text-sm font-semibold text-crimson">{member.designation}</div>
+        <div className="mt-1 text-sm font-medium text-crimson">{member.designation}</div>
         {(member.industryYears || member.teachingYears) && (
           <div className="mt-2 flex flex-wrap gap-x-3 text-xs text-ink-soft">
             {!!member.industryYears && (
               <span>
-                <span className="font-semibold text-navy">{member.industryYears}</span> yrs industry
+                <span className="font-medium text-navy">{member.industryYears}</span> yrs industry
               </span>
             )}
             {!!member.teachingYears && (
               <span>
-                <span className="font-semibold text-navy">{member.teachingYears}</span> yrs teaching
+                <span className="font-medium text-navy">{member.teachingYears}</span> yrs teaching
               </span>
             )}
           </div>
@@ -282,7 +294,7 @@ export function StaffCard({ member, featured = false }: { member: DeptStaffMembe
           </div>
         )}
         {member.employeeCode && (
-          <div className="mt-3 text-xs font-semibold text-navy transition-colors group-hover:text-crimson">
+          <div className="mt-3 text-xs font-medium text-navy transition-colors group-hover:text-crimson">
             View full profile →
           </div>
         )}
@@ -321,7 +333,7 @@ export function DeptStaffView({ staff = [] }: Props) {
 
       {faculty.length > 0 && (
         <div className="mt-10">
-          <h3 className="mb-4 text-[11px] font-bold uppercase tracking-[0.2em] text-crimson">
+          <h3 className="mb-4 text-[11px] font-medium uppercase tracking-[0.2em] text-crimson">
             Faculty ({faculty.length})
           </h3>
           {/* minmax(0,1fr): truncated emails must not widen the track past the screen. */}
@@ -337,18 +349,15 @@ export function DeptStaffView({ staff = [] }: Props) {
 
       {support.length > 0 && (
         <div className="mt-12">
-          <h3 className="mb-4 text-[11px] font-bold uppercase tracking-[0.2em] text-ink-mute">
+          <h3 className="mb-4 text-xs font-medium text-ink-mute">
             Support Staff ({support.length})
           </h3>
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {support.map((m) => (
-              <li
-                key={m.id}
-                className="flex items-center gap-3 border border-line bg-surface p-3"
-              >
+              <li key={m.id} className="flex items-center gap-3 border border-line bg-surface p-3">
                 <AvatarPlaceholder name={m.name} size="sm" />
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold text-navy">{m.name}</div>
+                  <div className="truncate text-sm font-medium text-navy">{m.name}</div>
                   <div className="truncate text-xs text-ink-soft">{m.designation}</div>
                 </div>
               </li>
@@ -358,9 +367,7 @@ export function DeptStaffView({ staff = [] }: Props) {
       )}
 
       {staff.length === 0 && (
-        <p className="mt-10 text-center text-ink-soft">
-          Staff information will be published soon.
-        </p>
+        <p className="mt-10 text-center text-ink-soft">Staff information will be published soon.</p>
       )}
     </div>
   );
@@ -398,7 +405,7 @@ export function DeptAchievementsView({ achievements = [], clubs = [] }: Props) {
     <div>
       <div className="mt-8 grid gap-10 lg:grid-cols-3">
         <div className="lg:col-span-2">
-          <h3 className="mb-4 text-[11px] font-bold uppercase tracking-[0.2em] text-crimson">
+          <h3 className="mb-4 text-[11px] font-medium uppercase tracking-[0.2em] text-crimson">
             Achievements
           </h3>
           {sorted.length === 0 ? (
@@ -409,7 +416,7 @@ export function DeptAchievementsView({ achievements = [], clubs = [] }: Props) {
         </div>
 
         <div>
-          <h3 className="mb-4 text-[11px] font-bold uppercase tracking-[0.2em] text-crimson">
+          <h3 className="mb-4 text-[11px] font-medium uppercase tracking-[0.2em] text-crimson">
             Clubs
           </h3>
           {clubs.length === 0 ? (
@@ -475,7 +482,11 @@ export function DeptAchievementsView({ achievements = [], clubs = [] }: Props) {
 }
 
 // -------- Labs & Facilities --------
-function toLabCard(lab: FacilityListItem, deptCode: string, album: EntryAlbum | null): EntryCardData {
+function toLabCard(
+  lab: FacilityListItem,
+  deptCode: string,
+  album: EntryAlbum | null,
+): EntryCardData {
   return {
     id: lab.id,
     slug: lab.slug,
@@ -489,7 +500,10 @@ function toLabCard(lab: FacilityListItem, deptCode: string, album: EntryAlbum | 
   };
 }
 
-function toCollegeFacilityCard(facility: FacilityListItem, album: EntryAlbum | null): EntryCardData {
+function toCollegeFacilityCard(
+  facility: FacilityListItem,
+  album: EntryAlbum | null,
+): EntryCardData {
   return {
     id: facility.id,
     slug: facility.slug,
@@ -506,13 +520,16 @@ function toCollegeFacilityCard(facility: FacilityListItem, album: EntryAlbum | n
 }
 
 export function DeptLabsView({ department, labs = [], collegeFacilities = [], labAlbums }: Props) {
-  const albumFor = (f: FacilityListItem) => (f.album_id ? (labAlbums?.get(f.album_id) ?? null) : null);
+  const albumFor = (f: FacilityListItem) =>
+    f.album_id ? (labAlbums?.get(f.album_id) ?? null) : null;
 
   return (
     <div>
       <SectionHeading eyebrow="Labs & Facilities" title="Our Laboratories" />
       {labs.length > 0 ? (
-        <EntryEventsGrid entries={labs.map((lab) => toLabCard(lab, department.code, albumFor(lab)))} />
+        <EntryEventsGrid
+          entries={labs.map((lab) => toLabCard(lab, department.code, albumFor(lab)))}
+        />
       ) : (
         <p className="mt-10 text-center text-ink-soft">Lab information will be published soon.</p>
       )}

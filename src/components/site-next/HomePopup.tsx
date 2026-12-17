@@ -248,20 +248,17 @@ export function HomePopupPill({
       aria-label={`Open: ${label}`}
       aria-hidden={hidden || undefined}
       tabIndex={hidden ? -1 : 0}
-      className={`${position} right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[55] flex items-center gap-2.5 rounded-full border border-ink bg-ink py-1.5 pr-4 pl-1.5 text-left text-paper shadow-[0_10px_28px_-10px_rgba(29,31,43,0.55)] transition-[opacity,transform,background-color,border-color] duration-200 hover:border-crimson hover:bg-crimson active:scale-95 max-[379px]:pr-1.5 ${hidden ? "pointer-events-none translate-y-2 opacity-0" : "opacity-100"}`}
+      className={`${position} right-4 bottom-[max(1rem,env(safe-area-inset-bottom))] z-[55] flex items-center gap-2.5 rounded-[10px] border border-ink bg-ink py-1.5 pr-4 pl-1.5 text-left text-paper shadow-[0_10px_28px_-10px_rgba(29,31,43,0.55)] transition-[opacity,transform,background-color,border-color] duration-200 hover:border-crimson hover:bg-crimson active:scale-95 max-[379px]:pr-1.5 ${hidden ? "pointer-events-none translate-y-2 opacity-0" : "opacity-100"}`}
     >
-      <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-paper text-ink">
+      <span className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-[6px] bg-paper text-ink">
         <GraduationCap className="h-[18px] w-[18px]" aria-hidden />
         {pulse && (
           <span className="absolute -top-0.5 -right-0.5 flex h-3 w-3" aria-hidden>
-            <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-crimson opacity-75 motion-reduce:animate-none" />
             <span className="relative inline-flex h-3 w-3 rounded-full border-2 border-ink bg-crimson" />
           </span>
         )}
       </span>
-      <span className="max-w-[11rem] truncate text-[0.84rem] font-semibold max-[379px]:hidden">
-        {label}
-      </span>
+      <span className="max-w-[11rem] truncate text-sm font-medium max-[379px]:hidden">{label}</span>
     </button>
   );
 }
@@ -293,8 +290,8 @@ function PopupLink({
   // Same pills as the homepage hero.
   const className =
     kind === "primary"
-      ? "group inline-flex min-h-11 items-center justify-center gap-[0.55rem] whitespace-nowrap rounded-full border border-ink bg-ink px-[1.25rem] py-[0.62rem] text-[0.84rem] font-semibold text-paper transition-colors hover:border-crimson hover:bg-crimson"
-      : "group inline-flex min-h-11 items-center justify-center gap-[0.55rem] whitespace-nowrap rounded-full border border-line-strong px-[1.25rem] py-[0.62rem] text-[0.84rem] font-semibold text-ink transition-colors hover:border-ink hover:bg-ink hover:text-paper";
+      ? "group inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border border-ink bg-ink px-5 py-2.5 text-sm font-medium text-paper transition-colors hover:border-crimson hover:bg-crimson"
+      : "group inline-flex min-h-11 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] border border-line-strong px-5 py-2.5 text-sm font-medium text-ink transition-colors hover:border-ink hover:bg-ink hover:text-paper";
   const content = (
     <>
       <span>{link.label}</span>
@@ -461,21 +458,19 @@ export function HomePopupCard({
   const text = (
     <div className={`flex min-h-0 flex-col ${phone ? "p-5 pt-6" : "p-8 pr-14 md:p-10 md:pr-16"}`}>
       {popup.eyebrow.trim() && (
-        <p className="hp-eyebrow text-[0.7rem] font-bold tracking-[0.22em] text-crimson uppercase">
+        <p className="hp-eyebrow text-[11px] font-medium tracking-[0.22em] text-crimson uppercase">
           {popup.eyebrow}
         </p>
       )}
       {renderTitle(
         <h2
-          className={`hp-title mt-[0.9rem] leading-[1.05] font-bold tracking-[-0.035em] text-ink ${phone ? "text-[1.7rem]" : "text-[clamp(1.9rem,3cqw,2.6rem)]"}`}
+          className={`hp-title mt-[0.9rem] leading-[1.05] font-medium tracking-[-0.035em] text-ink ${phone ? "text-[1.7rem]" : "text-[clamp(1.9rem,3cqw,2.6rem)]"}`}
         >
           {popup.title}
           {popup.title_accent.trim() && (
             <>
               {" "}
-              <em className="font-serif font-medium tracking-[-0.01em] italic">
-                {popup.title_accent}
-              </em>
+              <em className="not-italic text-crimson">{popup.title_accent}</em>
             </>
           )}
         </h2>,

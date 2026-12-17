@@ -27,9 +27,9 @@ const MARKDOWN_LINK_REGEX = /\[([^\]]*)\]\([^)]*\)/g;
 const WHITESPACE_REGEX = /\s+/g;
 const TRAILING_PUNCTUATION_REGEX = /[\s,.;:–—-]+$/;
 
-/** "SVIT Vasad — {admin-set full institute name}" — full name comes from Settings → Contact Info. */
+/** "SVIT Vasad - {admin-set full institute name}". Full name comes from Settings → Contact Info. */
 export function siteName(fullName: string): string {
-  return `SVIT Vasad — ${fullName}`;
+  return `SVIT Vasad - ${fullName}`;
 }
 
 export const DEFAULT_SITE_NAME = siteName(DEFAULT_CONTACT.full_name);

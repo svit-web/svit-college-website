@@ -25,5 +25,5 @@ export async function getAllBoardMembers() {
     .is("deleted_at", null)
     .order("sort_order", { ascending: true });
 
-  return unwrap<BoardMemberListItem[]>(result as any, "board members");
+  return unwrap<BoardMemberListItem[]>(result, "board members");
 }

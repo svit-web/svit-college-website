@@ -1,12 +1,13 @@
-'use server';
+"use server";
 
 // Global-admin-only user management: create portal users, assign/remove
 // scoped roles, edit profiles, and reset passwords. All writes go through
 // the Supabase Auth Admin API + supabaseAdmin (service role), so every
 // action re-checks the caller is a global admin server-side before doing
 // anything — never trust a client-supplied isAdmin flag for these.
-import { requireAdmin, isAdmin as isGlobalAdmin } from '@/app/lib/auth/admin';
-import { FULL_ACCESS_ROLE_CODES } from '@/lib/admin-sections';
+import { requireAdmin, isAdmin as isGlobalAdmin } from "@/app/lib/auth/admin";
+import { FULL_ACCESS_ROLE_CODES } from "@/lib/admin-sections";
+import type { Json } from "@/integrations/supabase/types";
 
 export interface PortalUserRole {
   userRoleId: string;
@@ -54,7 +55,7 @@ export interface SectionOption {
 async function assertGlobalAdmin() {
   const admin = await requireAdmin();
   if (!isGlobalAdmin(admin)) {
-    throw new Error('Forbidden: only a global admin can do this.');
+    throw new Error("Forbidden: only a global admin can do this.");
   }
   return admin;
 }
@@ -65,7 +66,7 @@ async function assertGlobalAdmin() {
 type ActionResult<T> = ({ error?: undefined } & T) | { error: string };
 
 function roleAssignError(err: { code?: string; message: string }) {
-  if (err.code === '23505') return 'This user already has that role at that scope.';
+  if (err.code === "23505") return "This user already has that role at that scope.";
   return err.message;
 }
 
@@ -78,10 +79,44 @@ function isFullAccessRole(code: string) {
 // admin in the scope-level logic, and even with the hardened RLS helpers it
 // would make no sense for a single-section role.
 function assertRoleScopeAllowed(roleCode: string, scopeType: string): string | null {
-  if (!isFullAccessRole(roleCode) && scopeType !== 'college' && scopeType !== 'department') {
-    return 'Section-scoped roles (e.g. Sports Secretary, Librarian) can only be granted at College or Department scope.';
+  if (!isFullAccessRole(roleCode) && scopeType !== "college" && scopeType !== "department") {
+    return "Section-scoped roles (e.g. Sports Secretary, Librarian) can only be granted at College or Department scope.";
   }
   return null;
+}
+
+const SCOPE_TYPES = ["global", "trust", "college", "department"] as const;
+type ScopeType = (typeof SCOPE_TYPES)[number];
+
+interface ScopeInput {
+  scopeType: string;
+  trustId?: string | null;
+  collegeId?: string | null;
+  departmentId?: string | null;
+}
+
+// A trust/college/department grant without its target id would be stored
+// with a NULL scope id, which the scope-aware RLS helpers can't match and the
+// unique constraints don't dedupe. Reject it before writing.
+function scopeInputError(input: ScopeInput): string | null {
+  if (!(SCOPE_TYPES as readonly string[]).includes(input.scopeType)) {
+    return `Unknown scope: ${input.scopeType}`;
+  }
+  if (input.scopeType === "trust" && !input.trustId) return "Choose a trust for this scope.";
+  if (input.scopeType === "college" && !input.collegeId) return "Choose a college for this scope.";
+  if (input.scopeType === "department" && !input.departmentId) {
+    return "Choose a department for this scope.";
+  }
+  return null;
+}
+
+function scopeColumns(input: ScopeInput) {
+  return {
+    scope_type: input.scopeType as ScopeType,
+    trust_id: input.scopeType === "trust" ? (input.trustId ?? null) : null,
+    college_id: input.scopeType === "college" ? (input.collegeId ?? null) : null,
+    department_id: input.scopeType === "department" ? (input.departmentId ?? null) : null,
+  };
 }
 
 // supabase-js turns a 5xx from the Auth server into an error whose message is
@@ -90,42 +125,69 @@ function assertRoleScopeAllowed(roleCode: string, scopeType: string): string | n
 // finding users", which on self-hosted means auth.users rows with NULL token
 // columns — see docs/infra/SELF_HOSTED_SUPABASE.md).
 async function describeAuthListError(err: { message: string; status?: number }) {
-  if (!err.message.startsWith('{')) return err.message;
+  if (!err.message.startsWith("{")) return err.message;
   try {
     const url = process.env.SUPABASE_URL ?? process.env.NEXT_PUBLIC_SUPABASE_URL;
     const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
     if (!url || !key) return err.message;
     const res = await fetch(`${url}/auth/v1/admin/users?per_page=1000`, {
       // New-style secret keys are not JWTs: send them as apikey only.
-      headers: key.startsWith('sb_') ? { apikey: key } : { apikey: key, Authorization: `Bearer ${key}` },
-      cache: 'no-store',
+      headers: key.startsWith("sb_")
+        ? { apikey: key }
+        : { apikey: key, Authorization: `Bearer ${key}` },
+      cache: "no-store",
     });
     const body = (await res.text()).slice(0, 300);
     return `Auth server returned HTTP ${res.status}: ${body}`;
   } catch {
-    return `Auth server error (HTTP ${err.status ?? 'unknown'})`;
+    return `Auth server error (HTTP ${err.status ?? "unknown"})`;
   }
 }
 
 export async function listPortalUsers(): Promise<PortalUser[]> {
   await assertGlobalAdmin();
-  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-  const [{ data: authList, error: authErr }, { data: profiles, error: profErr }, { data: roleRows, error: roleErr }, { data: sectionGrantRows, error: sectionGrantErr }, { data: disabledRoleRows, error: disabledRoleErr }, { data: disabledSectionRows, error: disabledSectionErr }, { data: trusts }, { data: colleges }, { data: departments }] = await Promise.all([
+  const [
+    { data: authList, error: authErr },
+    { data: profiles, error: profErr },
+    { data: roleRows, error: roleErr },
+    { data: sectionGrantRows, error: sectionGrantErr },
+    { data: disabledRoleRows, error: disabledRoleErr },
+    { data: disabledSectionRows, error: disabledSectionErr },
+    { data: trusts },
+    { data: colleges },
+    { data: departments },
+  ] = await Promise.all([
     supabaseAdmin.auth.admin.listUsers({ perPage: 1000 }),
-    supabaseAdmin.from('user_profiles').select('id, first_name, last_name'),
-    supabaseAdmin.from('user_roles').select('id, user_id, scope_type, trust_id, college_id, department_id, role:role_id(code, name)').eq('status', 'published'),
+    supabaseAdmin.from("user_profiles").select("id, first_name, last_name"),
     supabaseAdmin
-      .from('user_section_grants')
-      .select('id, user_id, scope_type, trust_id, college_id, department_id, section:section_id(code, name)')
-      .eq('status', 'published'),
+      .from("user_roles")
+      .select(
+        "id, user_id, scope_type, trust_id, college_id, department_id, role:role_id(code, name)",
+      )
+      .eq("status", "published"),
+    supabaseAdmin
+      .from("user_section_grants")
+      .select(
+        "id, user_id, scope_type, trust_id, college_id, department_id, section:section_id(code, name)",
+      )
+      .eq("status", "published"),
     // Grants archived by the enable/disable toggle (tagged so deliberately
     // removed grants are never mistaken for a disabled account).
-    supabaseAdmin.from('user_roles').select('user_id').eq('status', 'archived').eq('metadata->>access_disabled', 'true'),
-    supabaseAdmin.from('user_section_grants').select('user_id').eq('status', 'archived').eq('metadata->>access_disabled', 'true'),
-    supabaseAdmin.from('trusts').select('id, name'),
-    supabaseAdmin.from('colleges').select('id, name'),
-    supabaseAdmin.from('departments').select('id, name'),
+    supabaseAdmin
+      .from("user_roles")
+      .select("user_id")
+      .eq("status", "archived")
+      .eq("metadata->>access_disabled", "true"),
+    supabaseAdmin
+      .from("user_section_grants")
+      .select("user_id")
+      .eq("status", "archived")
+      .eq("metadata->>access_disabled", "true"),
+    supabaseAdmin.from("trusts").select("id, name"),
+    supabaseAdmin.from("colleges").select("id, name"),
+    supabaseAdmin.from("departments").select("id, name"),
   ]);
   if (authErr) throw new Error(await describeAuthListError(authErr));
   if (profErr) throw new Error(profErr.message);
@@ -135,19 +197,26 @@ export async function listPortalUsers(): Promise<PortalUser[]> {
   if (disabledSectionErr) throw new Error(disabledSectionErr.message);
 
   const disabledUserIds = new Set(
-    [...(disabledRoleRows ?? []), ...(disabledSectionRows ?? [])].map((r: any) => r.user_id as string)
+    [...(disabledRoleRows ?? []), ...(disabledSectionRows ?? [])].map((r) => r.user_id as string),
   );
 
-  const trustNames = new Map((trusts ?? []).map((t: any) => [t.id, t.name]));
-  const collegeNames = new Map((colleges ?? []).map((c: any) => [c.id, c.name]));
-  const departmentNames = new Map((departments ?? []).map((d: any) => [d.id, d.name]));
-  const profileById = new Map((profiles ?? []).map((p: any) => [p.id, p]));
+  const trustNames = new Map((trusts ?? []).map((t) => [t.id, t.name]));
+  const collegeNames = new Map((colleges ?? []).map((c) => [c.id, c.name]));
+  const departmentNames = new Map((departments ?? []).map((d) => [d.id, d.name]));
+  const profileById = new Map((profiles ?? []).map((p) => [p.id, p]));
 
-  const scopeLabel = (r: any) => {
-    if (r.scope_type === 'global') return 'Global';
-    if (r.scope_type === 'trust') return `Trust: ${trustNames.get(r.trust_id) ?? 'Unknown'}`;
-    if (r.scope_type === 'college') return `College: ${collegeNames.get(r.college_id) ?? 'Unknown'}`;
-    if (r.scope_type === 'department') return `Department: ${departmentNames.get(r.department_id) ?? 'Unknown'}`;
+  const scopeLabel = (r: {
+    scope_type: string;
+    trust_id: string | null;
+    college_id: string | null;
+    department_id: string | null;
+  }) => {
+    if (r.scope_type === "global") return "Global";
+    if (r.scope_type === "trust") return `Trust: ${trustNames.get(r.trust_id ?? "") ?? "Unknown"}`;
+    if (r.scope_type === "college")
+      return `College: ${collegeNames.get(r.college_id ?? "") ?? "Unknown"}`;
+    if (r.scope_type === "department")
+      return `Department: ${departmentNames.get(r.department_id ?? "") ?? "Unknown"}`;
     return r.scope_type;
   };
 
@@ -156,8 +225,8 @@ export async function listPortalUsers(): Promise<PortalUser[]> {
     const list = rolesByUser.get(r.user_id) ?? [];
     list.push({
       userRoleId: r.id,
-      roleCode: r.role?.code ?? '',
-      roleName: r.role?.name ?? '',
+      roleCode: r.role?.code ?? "",
+      roleName: r.role?.name ?? "",
       scopeType: r.scope_type,
       trustId: r.trust_id,
       collegeId: r.college_id,
@@ -168,26 +237,26 @@ export async function listPortalUsers(): Promise<PortalUser[]> {
   }
 
   const sectionsByUser = new Map<string, PortalUserSectionGrant[]>();
-  for (const sg of (sectionGrantRows ?? []) as any[]) {
+  for (const sg of sectionGrantRows ?? []) {
     const list = sectionsByUser.get(sg.user_id) ?? [];
     list.push({
       userSectionGrantId: sg.id,
-      sectionCode: sg.section?.code ?? '',
-      sectionName: sg.section?.name ?? '',
+      sectionCode: sg.section?.code ?? "",
+      sectionName: sg.section?.name ?? "",
       scopeLabel: scopeLabel(sg),
     });
     sectionsByUser.set(sg.user_id, list);
   }
 
-  return (authList?.users ?? []).map((u: any) => {
+  return (authList?.users ?? []).map((u) => {
     const profile = profileById.get(u.id);
     return {
       id: u.id,
       email: u.email ?? null,
       createdAt: u.created_at,
       lastSignInAt: u.last_sign_in_at ?? null,
-      firstName: profile?.first_name ?? '',
-      lastName: profile?.last_name ?? '',
+      firstName: profile?.first_name ?? "",
+      lastName: profile?.last_name ?? "",
       roles: rolesByUser.get(u.id) ?? [],
       sections: sectionsByUser.get(u.id) ?? [],
       accessEnabled: !disabledUserIds.has(u.id),
@@ -197,13 +266,13 @@ export async function listPortalUsers(): Promise<PortalUser[]> {
 
 export async function listSectionOptions(): Promise<SectionOption[]> {
   await assertGlobalAdmin();
-  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
   const { data, error } = await supabaseAdmin
-    .from('admin_sections')
-    .select('id, code, name')
-    .is('deleted_at', null)
-    .order('name');
+    .from("admin_sections")
+    .select("id, code, name")
+    .is("deleted_at", null)
+    .order("name");
   if (error) throw new Error(error.message);
 
   return (data ?? []) as SectionOption[];
@@ -220,16 +289,16 @@ interface AssignSectionInput {
 
 export async function assignPortalUserSection(input: AssignSectionInput) {
   const admin = await assertGlobalAdmin();
-  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-  const { error: assignErr } = await supabaseAdmin.from('user_section_grants').insert({
+  const scopeErr = scopeInputError(input);
+  if (scopeErr) throw new Error(scopeErr);
+
+  const { error: assignErr } = await supabaseAdmin.from("user_section_grants").insert({
     user_id: input.userId,
     section_id: input.sectionId,
-    scope_type: input.scopeType as 'global' | 'trust' | 'college' | 'department',
-    trust_id: input.scopeType === 'trust' ? input.trustId : null,
-    college_id: input.scopeType === 'college' ? input.collegeId : null,
-    department_id: input.scopeType === 'department' ? input.departmentId : null,
-    status: 'published',
+    ...scopeColumns(input),
+    status: "published",
     created_by: admin.id,
   });
   if (assignErr) throw new Error(assignErr.message);
@@ -239,12 +308,12 @@ export async function assignPortalUserSection(input: AssignSectionInput) {
 
 export async function removePortalUserSection(userSectionGrantId: string) {
   const admin = await assertGlobalAdmin();
-  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
   const { error } = await supabaseAdmin
-    .from('user_section_grants')
-    .update({ deleted_at: new Date().toISOString(), deleted_by: admin.id, status: 'archived' })
-    .eq('id', userSectionGrantId);
+    .from("user_section_grants")
+    .update({ deleted_at: new Date().toISOString(), deleted_by: admin.id, status: "archived" })
+    .eq("id", userSectionGrantId);
   if (error) throw new Error(error.message);
 
   return { ok: true };
@@ -252,14 +321,15 @@ export async function removePortalUserSection(userSectionGrantId: string) {
 
 export async function listScopeOptions() {
   await assertGlobalAdmin();
-  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-  const [{ data: trusts }, { data: colleges }, { data: departments }, { data: roles }] = await Promise.all([
-    supabaseAdmin.from('trusts').select('id, name').is('deleted_at', null).order('name'),
-    supabaseAdmin.from('colleges').select('id, name').is('deleted_at', null).order('name'),
-    supabaseAdmin.from('departments').select('id, name').is('deleted_at', null).order('name'),
-    supabaseAdmin.from('roles').select('code, name').is('deleted_at', null).order('name'),
-  ]);
+  const [{ data: trusts }, { data: colleges }, { data: departments }, { data: roles }] =
+    await Promise.all([
+      supabaseAdmin.from("trusts").select("id, name").is("deleted_at", null).order("name"),
+      supabaseAdmin.from("colleges").select("id, name").is("deleted_at", null).order("name"),
+      supabaseAdmin.from("departments").select("id, name").is("deleted_at", null).order("name"),
+      supabaseAdmin.from("roles").select("code, name").is("deleted_at", null).order("name"),
+    ]);
 
   return {
     trusts: (trusts ?? []) as ScopeOption[],
@@ -287,8 +357,8 @@ export async function loadUserManagementData(): Promise<
     ]);
     return { users, scopeOptions, sections };
   } catch (err) {
-    console.error('[user-management] load failed:', err);
-    return { error: (err as { message?: string })?.message || 'Unknown error' };
+    console.error("[user-management] load failed:", err);
+    return { error: (err as { message?: string })?.message || "Unknown error" };
   }
 }
 
@@ -304,21 +374,25 @@ interface CreatePortalUserInput {
   departmentId?: string | null;
 }
 
-export async function createPortalUser(input: CreatePortalUserInput): Promise<ActionResult<{ userId: string }>> {
+export async function createPortalUser(
+  input: CreatePortalUserInput,
+): Promise<ActionResult<{ userId: string }>> {
   const admin = await assertGlobalAdmin();
-  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
   if (!input.email || !input.password || !input.roleCode || !input.scopeType) {
-    return { error: 'Email, password, role, and scope are required.' };
+    return { error: "Email, password, role, and scope are required." };
   }
   if (input.password.length < 8) {
-    return { error: 'Password must be at least 8 characters.' };
+    return { error: "Password must be at least 8 characters." };
   }
-  if (input.roleCode === 'admin' && input.scopeType !== 'global') {
+  if (input.roleCode === "admin" && input.scopeType !== "global") {
     return { error: 'The "Administrator" role can only be granted at Global scope.' };
   }
   const scopeViolation = assertRoleScopeAllowed(input.roleCode, input.scopeType);
   if (scopeViolation) return { error: scopeViolation };
+  const scopeErr = scopeInputError(input);
+  if (scopeErr) return { error: scopeErr };
 
   const { data: created, error: createErr } = await supabaseAdmin.auth.admin.createUser({
     email: input.email,
@@ -327,30 +401,36 @@ export async function createPortalUser(input: CreatePortalUserInput): Promise<Ac
     user_metadata: { first_name: input.firstName, last_name: input.lastName },
   });
   if (createErr) {
-    if (createErr.code === 'email_exists') {
-      return { error: `An account for ${input.email} already exists. Use "Manage roles" on that user to grant access instead.` };
+    if (createErr.code === "email_exists") {
+      return {
+        error: `An account for ${input.email} already exists. Use "Manage roles" on that user to grant access instead.`,
+      };
     }
     return { error: createErr.message };
   }
 
   const newUserId = created.user?.id;
-  if (!newUserId) throw new Error('User creation did not return an id.');
+  if (!newUserId) throw new Error("User creation did not return an id.");
 
-  const { data: role, error: roleErr } = await supabaseAdmin.from('roles').select('id').eq('code', input.roleCode).maybeSingle();
+  const { data: role, error: roleErr } = await supabaseAdmin
+    .from("roles")
+    .select("id")
+    .eq("code", input.roleCode)
+    .maybeSingle();
   if (roleErr) throw new Error(roleErr.message);
   if (!role) throw new Error(`Unknown role code: ${input.roleCode}`);
 
-  const { error: assignErr } = await supabaseAdmin.from('user_roles').insert({
+  const { error: assignErr } = await supabaseAdmin.from("user_roles").insert({
     user_id: newUserId,
     role_id: role.id,
-    scope_type: input.scopeType as 'global' | 'trust' | 'college' | 'department',
-    trust_id: input.scopeType === 'trust' ? input.trustId : null,
-    college_id: input.scopeType === 'college' ? input.collegeId : null,
-    department_id: input.scopeType === 'department' ? input.departmentId : null,
-    status: 'published',
+    ...scopeColumns(input),
+    status: "published",
     created_by: admin.id,
   });
-  if (assignErr) return { error: `Account created, but assigning the role failed: ${roleAssignError(assignErr)}` };
+  if (assignErr)
+    return {
+      error: `Account created, but assigning the role failed: ${roleAssignError(assignErr)}`,
+    };
 
   return { userId: newUserId };
 }
@@ -364,27 +444,32 @@ interface AssignRoleInput {
   departmentId?: string | null;
 }
 
-export async function assignPortalUserRole(input: AssignRoleInput): Promise<ActionResult<{ ok: true }>> {
+export async function assignPortalUserRole(
+  input: AssignRoleInput,
+): Promise<ActionResult<{ ok: true }>> {
   const admin = await assertGlobalAdmin();
-  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-  if (input.roleCode === 'admin' && input.scopeType !== 'global') {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  if (input.roleCode === "admin" && input.scopeType !== "global") {
     return { error: 'The "Administrator" role can only be granted at Global scope.' };
   }
   const scopeViolation = assertRoleScopeAllowed(input.roleCode, input.scopeType);
   if (scopeViolation) return { error: scopeViolation };
+  const scopeErr = scopeInputError(input);
+  if (scopeErr) return { error: scopeErr };
 
-  const { data: role, error: roleErr } = await supabaseAdmin.from('roles').select('id').eq('code', input.roleCode).maybeSingle();
+  const { data: role, error: roleErr } = await supabaseAdmin
+    .from("roles")
+    .select("id")
+    .eq("code", input.roleCode)
+    .maybeSingle();
   if (roleErr) throw new Error(roleErr.message);
   if (!role) throw new Error(`Unknown role code: ${input.roleCode}`);
 
-  const { error: assignErr } = await supabaseAdmin.from('user_roles').insert({
+  const { error: assignErr } = await supabaseAdmin.from("user_roles").insert({
     user_id: input.userId,
     role_id: role.id,
-    scope_type: input.scopeType as 'global' | 'trust' | 'college' | 'department',
-    trust_id: input.scopeType === 'trust' ? input.trustId : null,
-    college_id: input.scopeType === 'college' ? input.collegeId : null,
-    department_id: input.scopeType === 'department' ? input.departmentId : null,
-    status: 'published',
+    ...scopeColumns(input),
+    status: "published",
     created_by: admin.id,
   });
   if (assignErr) return { error: roleAssignError(assignErr) };
@@ -394,9 +479,12 @@ export async function assignPortalUserRole(input: AssignRoleInput): Promise<Acti
 
 export async function removePortalUserRole(userRoleId: string) {
   const admin = await assertGlobalAdmin();
-  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-  const { error } = await supabaseAdmin.from('user_roles').update({ deleted_at: new Date().toISOString(), deleted_by: admin.id, status: 'archived' }).eq('id', userRoleId);
+  const { error } = await supabaseAdmin
+    .from("user_roles")
+    .update({ deleted_at: new Date().toISOString(), deleted_by: admin.id, status: "archived" })
+    .eq("id", userRoleId);
   if (error) throw new Error(error.message);
 
   return { ok: true };
@@ -411,25 +499,25 @@ export async function removePortalUserRole(userRoleId: string) {
 // can coexist).
 export async function setPortalUserAccessEnabled(
   userId: string,
-  enabled: boolean
+  enabled: boolean,
 ): Promise<ActionResult<{ ok: true }>> {
   const admin = await assertGlobalAdmin();
 
   if (userId === admin.id) {
-    return { error: 'You cannot disable your own account.' };
+    return { error: "You cannot disable your own account." };
   }
 
-  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
-  const tables = ['user_roles', 'user_section_grants'] as const;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const tables = ["user_roles", "user_section_grants"] as const;
 
   if (enabled) {
     for (const table of tables) {
       const { data: tagged, error: fetchErr } = await supabaseAdmin
         .from(table)
-        .select('id, metadata')
-        .eq('user_id', userId)
-        .eq('status', 'archived')
-        .eq('metadata->>access_disabled', 'true');
+        .select("id, metadata")
+        .eq("user_id", userId)
+        .eq("status", "archived")
+        .eq("metadata->>access_disabled", "true");
       if (fetchErr) throw new Error(fetchErr.message);
 
       for (const row of tagged ?? []) {
@@ -440,13 +528,13 @@ export async function setPortalUserAccessEnabled(
         const { error: updateErr } = await supabaseAdmin
           .from(table)
           .update({
-            status: 'published',
+            status: "published",
             deleted_at: null,
             deleted_by: null,
             updated_by: admin.id,
-            metadata: metadata as any,
+            metadata: metadata as Json,
           })
-          .eq('id', row.id);
+          .eq("id", row.id);
         if (updateErr) throw new Error(updateErr.message);
       }
     }
@@ -458,25 +546,25 @@ export async function setPortalUserAccessEnabled(
   for (const table of tables) {
     const { data: live, error: fetchErr } = await supabaseAdmin
       .from(table)
-      .select('id, metadata')
-      .eq('user_id', userId)
-      .eq('status', 'published');
+      .select("id, metadata")
+      .eq("user_id", userId)
+      .eq("status", "published");
     if (fetchErr) throw new Error(fetchErr.message);
 
     for (const row of live ?? []) {
       const { error: updateErr } = await supabaseAdmin
         .from(table)
         .update({
-          status: 'archived',
+          status: "archived",
           deleted_at: now,
           deleted_by: admin.id,
           updated_by: admin.id,
           metadata: {
             ...((row.metadata as Record<string, unknown> | null) ?? {}),
             access_disabled: true,
-          } as any,
+          } as Json,
         })
-        .eq('id', row.id);
+        .eq("id", row.id);
       if (updateErr) throw new Error(updateErr.message);
     }
   }
@@ -492,12 +580,17 @@ interface UpdateProfileInput {
 
 export async function updatePortalUserProfile(input: UpdateProfileInput) {
   const admin = await assertGlobalAdmin();
-  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
   const { error } = await supabaseAdmin
-    .from('user_profiles')
-    .update({ first_name: input.firstName, last_name: input.lastName, updated_by: admin.id, updated_at: new Date().toISOString() })
-    .eq('id', input.userId);
+    .from("user_profiles")
+    .update({
+      first_name: input.firstName,
+      last_name: input.lastName,
+      updated_by: admin.id,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", input.userId);
   if (error) throw new Error(error.message);
 
   return { ok: true };
@@ -510,13 +603,15 @@ interface ResetPasswordInput {
 
 export async function adminSetUserPassword(input: ResetPasswordInput) {
   await assertGlobalAdmin();
-  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
   if (!input.newPassword || input.newPassword.length < 8) {
-    throw new Error('Password must be at least 8 characters.');
+    throw new Error("Password must be at least 8 characters.");
   }
 
-  const { error } = await supabaseAdmin.auth.admin.updateUserById(input.userId, { password: input.newPassword });
+  const { error } = await supabaseAdmin.auth.admin.updateUserById(input.userId, {
+    password: input.newPassword,
+  });
   if (error) throw new Error(error.message);
 
   return { ok: true };
@@ -532,10 +627,10 @@ export async function deletePortalUser(userId: string): Promise<ActionResult<{ o
   const admin = await assertGlobalAdmin();
 
   if (userId === admin.id) {
-    return { error: 'You cannot delete your own account.' };
+    return { error: "You cannot delete your own account." };
   }
 
-  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { error } = await supabaseAdmin.auth.admin.deleteUser(userId, true);
   if (error) return { error: error.message };
 

@@ -35,9 +35,9 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const result = await loadClubEvents(slug);
-  if (!result) return { title: "Club Events — SVIT Vasad", robots: { index: false } };
+  if (!result) return { title: "Club Events - SVIT Vasad", robots: { index: false } };
   return {
-    title: `${result.club.name} — Events — SVIT Vasad`,
+    title: `${result.club.name} - Events - SVIT Vasad`,
     description: `Events organised by ${result.club.name} at SVIT Vasad.`,
     alternates: { canonical: `/campus-life/clubs/${result.club.slug}/events` },
   };
@@ -62,22 +62,22 @@ export default async function ClubEventsPage({ params }: { params: Promise<{ slu
     description: e.description,
     cardPhotoUrl: e.imageUrl,
     hasDetailPage: e.hasDetailPage,
-    detailHref: e.hasDetailPage ? `/campus-life/events/${e.slug}` : null,
-    album: e.albumId ? albums.get(e.albumId) ?? null : null,
+    detailHref: e.detailHref,
+    album: e.albumId ? (albums.get(e.albumId) ?? null) : null,
   }));
 
   return (
     <div>
       <Link
         href={`/campus-life/clubs/${club.slug}`}
-        className="mb-6 inline-flex items-center gap-1.5 py-1.5 text-xs font-bold uppercase tracking-wider text-crimson hover:text-navy"
+        className="mb-6 inline-flex items-center gap-1.5 py-1.5 text-xs font-semibold text-crimson hover:text-navy"
       >
         ← Back to {club.name}
       </Link>
       <SectionHeading eyebrow={club.name} title="All Events" />
 
       {entries.length === 0 ? (
-        <p className="mt-6 text-sm text-ink-soft">No events yet — check back soon.</p>
+        <p className="mt-6 text-sm text-ink-soft">No events yet</p>
       ) : (
         <EntryEventsGrid entries={entries} />
       )}

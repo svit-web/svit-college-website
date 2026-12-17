@@ -1,10 +1,10 @@
-'use client';
+"use client";
 
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, ImagePlus, Loader2, Star, X } from 'lucide-react';
-import { toast } from 'sonner';
-import { createClient } from '@/app/lib/supabase/client';
-import { uploadMediaFile } from '@/lib/upload-media-next';
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, ImagePlus, Loader2, Star, X } from "lucide-react";
+import { toast } from "sonner";
+import { createClient } from "@/app/lib/supabase/client";
+import { uploadMediaFile } from "@/lib/upload-media-next";
 
 // The "Photos" section of an Entry's edit form (see CONTEXT.md: Entry, Cover
 // photo, Entry album, Detail page). One grid, one dropzone: every photo is a
@@ -57,27 +57,38 @@ const LEADING_TRAILING_HYPHEN_REGEX = /^-+|-+$/g;
 function slugify(text: string): string {
   return text
     .toLowerCase()
-    .normalize('NFKD')
-    .replace(DIACRITIC_REGEX, '')
-    .replace(NON_ALPHANUMERIC_REGEX, '-')
-    .replace(LEADING_TRAILING_HYPHEN_REGEX, '')
+    .normalize("NFKD")
+    .replace(DIACRITIC_REGEX, "")
+    .replace(NON_ALPHANUMERIC_REGEX, "-")
+    .replace(LEADING_TRAILING_HYPHEN_REGEX, "")
     .slice(0, 60);
 }
 
 function rejectReason(file: File): string | null {
-  if (!file.type.startsWith('image/')) return `${file.name}: not an image file`;
-  const ext = file.name.split('.').pop()?.toLowerCase() ?? '';
-  if (['heic', 'heif'].includes(ext) || ['image/heic', 'image/heif'].includes(file.type)) {
+  if (!file.type.startsWith("image/")) return `${file.name}: not an image file`;
+  const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+  if (["heic", "heif"].includes(ext) || ["image/heic", "image/heif"].includes(file.type)) {
     return `${file.name}: HEIC/HEIF is not supported by browsers, convert to JPG or PNG first`;
   }
   return null;
 }
 
 function sortCoverFirst(photos: AlbumPhoto[]): AlbumPhoto[] {
-  return [...photos].sort((a, b) => Number(b.isCover) - Number(a.isCover) || a.sort_order - b.sort_order);
+  return [...photos].sort(
+    (a, b) => Number(b.isCover) - Number(a.isCover) || a.sort_order - b.sort_order,
+  );
 }
 
-export function EntryPhotosEditor({ tableId, recordId, primaryKey, values, onChange, hasDetailPageField, hasImageFitField, onRequireSave }: EntryPhotosEditorProps) {
+export function EntryPhotosEditor({
+  tableId,
+  recordId,
+  primaryKey,
+  values,
+  onChange,
+  hasDetailPageField,
+  hasImageFitField,
+  onRequireSave,
+}: EntryPhotosEditorProps) {
   const supabase = useMemo(() => createClient() as any, []);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -112,12 +123,12 @@ export function EntryPhotosEditor({ tableId, recordId, primaryKey, values, onCha
       setLoadingPhotos(true);
       const [mediaResult, albumResult] = await Promise.all([
         supabase
-          .from('gallery_media')
-          .select('id, url, sort_order, caption, is_cover')
-          .eq('album_id', albumId)
-          .is('deleted_at', null)
-          .order('sort_order', { ascending: true }),
-        supabase.from('gallery_albums').select('show_in_public_gallery').eq('id', albumId).single(),
+          .from("gallery_media")
+          .select("id, url, sort_order, caption, is_cover")
+          .eq("album_id", albumId)
+          .is("deleted_at", null)
+          .order("sort_order", { ascending: true }),
+        supabase.from("gallery_albums").select("show_in_public_gallery").eq("id", albumId).single(),
       ]);
       if (cancelled) return;
       if (mediaResult.error) toast.error(`Could not load photos: ${mediaResult.error.message}`);
@@ -148,7 +159,10 @@ export function EntryPhotosEditor({ tableId, recordId, primaryKey, values, onCha
     setShowInGallery(checked);
     showInGalleryRef.current = checked;
     if (!albumId) return; // applied at album-creation time instead
-    const { error } = await supabase.from('gallery_albums').update({ show_in_public_gallery: checked }).eq('id', albumId);
+    const { error } = await supabase
+      .from("gallery_albums")
+      .update({ show_in_public_gallery: checked })
+      .eq("id", albumId);
     if (error) {
       toast.error(`Could not update gallery visibility: ${error.message}`);
       setShowInGallery(!checked);
@@ -158,7 +172,7 @@ export function EntryPhotosEditor({ tableId, recordId, primaryKey, values, onCha
 
   // Steps 1 + 2 of the RLS flow. Returns the linked album id.
   const createAndLinkAlbum = async (entryId: string): Promise<string> => {
-    const title = String(values.title || values.name || 'Untitled').trim() || 'Untitled';
+    const title = String(values.title || values.name || "Untitled").trim() || "Untitled";
     const suffix = Math.random().toString(36).slice(2, 8);
     const slug = `${slugify(title) || tableId}-${suffix}`;
 
@@ -170,9 +184,15 @@ export function EntryPhotosEditor({ tableId, recordId, primaryKey, values, onCha
     // hidden, then flip visibility in a follow-up UPDATE once linked, which
     // can_write_entry_album() allows.
     const { data: album, error: albumError } = await supabase
-      .from('gallery_albums')
-      .insert({ title, slug, owner_table: tableId, show_in_public_gallery: false, status: 'published' })
-      .select('id')
+      .from("gallery_albums")
+      .insert({
+        title,
+        slug,
+        owner_table: tableId,
+        show_in_public_gallery: false,
+        status: "published",
+      })
+      .select("id")
       .single();
     if (albumError) throw new Error(`Could not create album: ${albumError.message}`);
 
@@ -183,13 +203,14 @@ export function EntryPhotosEditor({ tableId, recordId, primaryKey, values, onCha
       .eq(primaryKey, entryId)
       .select(primaryKey);
     if (linkError) throw new Error(`Could not link album: ${linkError.message}`);
-    if (!linked || linked.length === 0) throw new Error('Could not link album: you do not have permission to edit this entry');
+    if (!linked || linked.length === 0)
+      throw new Error("Could not link album: you do not have permission to edit this entry");
 
     if (showInGalleryRef.current) {
       const { error: visibilityError } = await supabase
-        .from('gallery_albums')
+        .from("gallery_albums")
         .update({ show_in_public_gallery: true })
-        .eq('id', album.id);
+        .eq("id", album.id);
       if (visibilityError) {
         showInGalleryRef.current = false;
         setShowInGallery(false);
@@ -198,7 +219,7 @@ export function EntryPhotosEditor({ tableId, recordId, primaryKey, values, onCha
     }
 
     // Keep the outer form in sync so its Save doesn't write album_id back to null.
-    onChange('album_id', album.id);
+    onChange("album_id", album.id);
     return album.id;
   };
 
@@ -248,17 +269,36 @@ export function EntryPhotosEditor({ tableId, recordId, primaryKey, values, onCha
       for (const file of accepted) {
         const isCover = needsCover;
         try {
-          const { publicUrl } = await uploadMediaFile(file, { bucketName: 'media', folderPrefix: 'images/' });
+          const { publicUrl } = await uploadMediaFile(file, {
+            bucketName: "media",
+            folderPrefix: "images/",
+          });
           const { data, error } = await supabase
-            .from('gallery_media')
-            .insert({ album_id: targetAlbumId, media_type: 'image', url: publicUrl, sort_order: nextOrder, is_cover: isCover, status: 'published' })
-            .select('id, url, sort_order, caption, is_cover')
+            .from("gallery_media")
+            .insert({
+              album_id: targetAlbumId,
+              media_type: "image",
+              url: publicUrl,
+              sort_order: nextOrder,
+              is_cover: isCover,
+              status: "published",
+            })
+            .select("id, url, sort_order, caption, is_cover")
             .single();
           if (error) throw error;
           nextOrder += 1;
           if (isCover) needsCover = false;
           setPhotos((prev) =>
-            sortCoverFirst([...prev, { id: data.id, url: data.url, sort_order: data.sort_order, caption: data.caption, isCover: !!data.is_cover }]),
+            sortCoverFirst([
+              ...prev,
+              {
+                id: data.id,
+                url: data.url,
+                sort_order: data.sort_order,
+                caption: data.caption,
+                isCover: !!data.is_cover,
+              },
+            ]),
           );
         } catch (err: any) {
           toast.error(`${file.name}: ${err.message}`);
@@ -267,12 +307,12 @@ export function EntryPhotosEditor({ tableId, recordId, primaryKey, values, onCha
         }
       }
     } catch (err: any) {
-      console.error('Entry album upload failed:', err);
+      console.error("Entry album upload failed:", err);
       toast.error(err.message);
       // Only album creation/linking throws out here, before any file was counted down.
       setUploadingCount((n) => n - accepted.length);
     } finally {
-      if (fileInputRef.current) fileInputRef.current.value = '';
+      if (fileInputRef.current) fileInputRef.current.value = "";
     }
   };
 
@@ -286,10 +326,16 @@ export function EntryPhotosEditor({ tableId, recordId, primaryKey, values, onCha
       // trips it. A failure after the unset just leaves no cover tagged,
       // which the admin can retry rather than silently corrupting state.
       if (previousCover) {
-        const { error } = await supabase.from('gallery_media').update({ is_cover: false }).eq('id', previousCover.id);
+        const { error } = await supabase
+          .from("gallery_media")
+          .update({ is_cover: false })
+          .eq("id", previousCover.id);
         if (error) throw error;
       }
-      const { error } = await supabase.from('gallery_media').update({ is_cover: true }).eq('id', photo.id);
+      const { error } = await supabase
+        .from("gallery_media")
+        .update({ is_cover: true })
+        .eq("id", photo.id);
       if (error) throw error;
       setPhotos((prev) => sortCoverFirst(prev.map((p) => ({ ...p, isCover: p.id === photo.id }))));
     } catch (err: any) {
@@ -302,18 +348,27 @@ export function EntryPhotosEditor({ tableId, recordId, primaryKey, values, onCha
   const updateCaption = async (photo: AlbumPhoto, caption: string) => {
     const trimmed = caption.trim() || null;
     setPhotos((prev) => prev.map((p) => (p.id === photo.id ? { ...p, caption: trimmed } : p)));
-    const { error } = await supabase.from('gallery_media').update({ caption: trimmed }).eq('id', photo.id);
+    const { error } = await supabase
+      .from("gallery_media")
+      .update({ caption: trimmed })
+      .eq("id", photo.id);
     if (error) {
       toast.error(`Could not save caption: ${error.message}`);
-      setPhotos((prev) => prev.map((p) => (p.id === photo.id ? { ...p, caption: photo.caption } : p)));
+      setPhotos((prev) =>
+        prev.map((p) => (p.id === photo.id ? { ...p, caption: photo.caption } : p)),
+      );
     }
   };
 
   const removePhoto = async (photo: AlbumPhoto) => {
-    if (!window.confirm('Remove this photo from the album?')) return;
+    if (!window.confirm("Remove this photo from the album?")) return;
     const prev = photos;
     setPhotos((p) => p.filter((x) => x.id !== photo.id));
-    const { error } = await supabase.from('gallery_media').delete().eq('id', photo.id);
+    // Soft delete so the photo lands in Trash and can be restored.
+    const { error } = await supabase
+      .from("gallery_media")
+      .update({ deleted_at: new Date().toISOString() })
+      .eq("id", photo.id);
     if (error) {
       toast.error(`Could not remove photo: ${error.message}`);
       setPhotos(prev);
@@ -330,8 +385,14 @@ export function EntryPhotosEditor({ tableId, recordId, primaryKey, values, onCha
     const prev = photos;
     const renumbered = next.map((p, i) => ({ ...p, sort_order: i + 1 }));
     setPhotos(sortCoverFirst(renumbered));
-    const changed = renumbered.filter((p) => prev.find((o) => o.id === p.id)?.sort_order !== p.sort_order);
-    const results = await Promise.all(changed.map((p) => supabase.from('gallery_media').update({ sort_order: p.sort_order }).eq('id', p.id)));
+    const changed = renumbered.filter(
+      (p) => prev.find((o) => o.id === p.id)?.sort_order !== p.sort_order,
+    );
+    const results = await Promise.all(
+      changed.map((p) =>
+        supabase.from("gallery_media").update({ sort_order: p.sort_order }).eq("id", p.id),
+      ),
+    );
     const failed = results.find((r: any) => r.error);
     if (failed) {
       toast.error(`Could not save the new order: ${failed.error.message}`);
@@ -349,7 +410,7 @@ export function EntryPhotosEditor({ tableId, recordId, primaryKey, values, onCha
 
   const dropZoneHandlers = {
     onDragOver: (e: React.DragEvent) => {
-      if (!e.dataTransfer.types.includes('Files')) return;
+      if (!e.dataTransfer.types.includes("Files")) return;
       e.preventDefault();
       setDropActive(true);
     },
@@ -382,154 +443,175 @@ export function EntryPhotosEditor({ tableId, recordId, primaryKey, values, onCha
         <>
           <input
             ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              multiple
-              className="hidden"
-              onChange={(e) => e.target.files && addFiles(e.target.files)}
-            />
+            type="file"
+            accept="image/*"
+            multiple
+            className="hidden"
+            onChange={(e) => e.target.files && addFiles(e.target.files)}
+          />
 
-            {loadingPhotos ? (
-              <div className="flex justify-center py-4">
-                <Loader2 className="h-5 w-5 animate-spin text-crimson" />
-              </div>
-            ) : photos.length > 0 ? (
-              <>
-                <ul className="grid grid-cols-3 gap-2">
-                  {photos.map((photo, index) => (
-                    <li
-                      key={photo.id}
-                      draggable
-                      onDragStart={(e) => {
-                        setDragIndex(index);
-                        e.dataTransfer.effectAllowed = 'move';
-                      }}
-                      onDragOver={(e) => {
-                        if (dragIndex === null) return;
-                        e.preventDefault();
-                        setOverIndex(index);
-                      }}
-                      onDrop={(e) => {
-                        if (dragIndex === null) return;
-                        e.preventDefault();
-                        move(dragIndex, index);
-                        setDragIndex(null);
-                        setOverIndex(null);
-                      }}
-                      onDragEnd={() => {
-                        setDragIndex(null);
-                        setOverIndex(null);
-                      }}
-                      className={`group space-y-1 ${dragIndex === index ? 'opacity-40' : ''}`}
+          {loadingPhotos ? (
+            <div className="flex justify-center py-4">
+              <Loader2 className="h-5 w-5 animate-spin text-crimson" />
+            </div>
+          ) : photos.length > 0 ? (
+            <>
+              <ul className="grid grid-cols-3 gap-2">
+                {photos.map((photo, index) => (
+                  <li
+                    key={photo.id}
+                    draggable
+                    onDragStart={(e) => {
+                      setDragIndex(index);
+                      e.dataTransfer.effectAllowed = "move";
+                    }}
+                    onDragOver={(e) => {
+                      if (dragIndex === null) return;
+                      e.preventDefault();
+                      setOverIndex(index);
+                    }}
+                    onDrop={(e) => {
+                      if (dragIndex === null) return;
+                      e.preventDefault();
+                      move(dragIndex, index);
+                      setDragIndex(null);
+                      setOverIndex(null);
+                    }}
+                    onDragEnd={() => {
+                      setDragIndex(null);
+                      setOverIndex(null);
+                    }}
+                    className={`group space-y-1 ${dragIndex === index ? "opacity-40" : ""}`}
+                  >
+                    <div
+                      className={`relative aspect-square cursor-grab overflow-hidden rounded border bg-white active:cursor-grabbing ${
+                        overIndex === index && dragIndex !== index
+                          ? "border-crimson ring-2 ring-crimson/40"
+                          : photo.isCover
+                            ? "border-crimson"
+                            : "border-slate-200"
+                      }`}
                     >
-                      <div
-                        className={`relative aspect-square cursor-grab overflow-hidden rounded border bg-white active:cursor-grabbing ${
-                          overIndex === index && dragIndex !== index
-                            ? 'border-crimson ring-2 ring-crimson/40'
-                            : photo.isCover
-                              ? 'border-crimson'
-                              : 'border-slate-200'
-                        }`}
+                      <img
+                        src={photo.url}
+                        alt={photo.caption || `Photo ${index + 1}`}
+                        className="h-full w-full object-cover"
+                        draggable={false}
+                      />
+                      {photo.isCover && (
+                        <div className="absolute top-1 left-1 flex items-center gap-1 rounded-full bg-crimson/90 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white">
+                          <Star className="h-2.5 w-2.5 fill-current" /> Cover
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => removePhoto(photo)}
+                        title="Remove photo"
+                        className="absolute top-1 right-1 rounded-full bg-white/90 p-1 text-slate-600 shadow hover:bg-red-50 hover:text-red-500"
                       >
-                        <img src={photo.url} alt={photo.caption || `Photo ${index + 1}`} className="h-full w-full object-cover" draggable={false} />
-                        {photo.isCover && (
-                          <div className="absolute top-1 left-1 flex items-center gap-1 rounded-full bg-crimson/90 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-white">
-                            <Star className="h-2.5 w-2.5 fill-current" /> Cover
-                          </div>
+                        <X className="h-3.5 w-3.5" />
+                      </button>
+                      <div className="absolute inset-x-1 bottom-1 flex items-center justify-between opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
+                        <button
+                          type="button"
+                          onClick={() => move(index, index - 1)}
+                          disabled={index === 0}
+                          title="Move earlier"
+                          className="rounded bg-white/90 p-1 text-slate-600 shadow hover:text-navy disabled:invisible"
+                        >
+                          <ArrowLeft className="h-3 w-3" />
+                        </button>
+                        {!photo.isCover && (
+                          <button
+                            type="button"
+                            onClick={() => setCover(photo)}
+                            disabled={settingCoverId === photo.id}
+                            title="Set as cover"
+                            className="rounded bg-white/90 px-1 py-1 text-[9px] font-bold uppercase tracking-wide text-slate-600 shadow hover:text-crimson disabled:opacity-50"
+                          >
+                            {settingCoverId === photo.id ? (
+                              <Loader2 className="h-3 w-3 animate-spin" />
+                            ) : (
+                              "Set cover"
+                            )}
+                          </button>
                         )}
                         <button
                           type="button"
-                          onClick={() => removePhoto(photo)}
-                          title="Remove photo"
-                          className="absolute top-1 right-1 rounded-full bg-white/90 p-1 text-slate-600 shadow hover:bg-red-50 hover:text-red-500"
+                          onClick={() => move(index, index + 1)}
+                          disabled={index === photos.length - 1}
+                          title="Move later"
+                          className="rounded bg-white/90 p-1 text-slate-600 shadow hover:text-navy disabled:invisible"
                         >
-                          <X className="h-3.5 w-3.5" />
+                          <ArrowRight className="h-3 w-3" />
                         </button>
-                        <div className="absolute inset-x-1 bottom-1 flex items-center justify-between opacity-0 transition group-hover:opacity-100 group-focus-within:opacity-100">
-                          <button
-                            type="button"
-                            onClick={() => move(index, index - 1)}
-                            disabled={index === 0}
-                            title="Move earlier"
-                            className="rounded bg-white/90 p-1 text-slate-600 shadow hover:text-navy disabled:invisible"
-                          >
-                            <ArrowLeft className="h-3 w-3" />
-                          </button>
-                          {!photo.isCover && (
-                            <button
-                              type="button"
-                              onClick={() => setCover(photo)}
-                              disabled={settingCoverId === photo.id}
-                              title="Set as cover"
-                              className="rounded bg-white/90 px-1 py-1 text-[9px] font-bold uppercase tracking-wide text-slate-600 shadow hover:text-crimson disabled:opacity-50"
-                            >
-                              {settingCoverId === photo.id ? <Loader2 className="h-3 w-3 animate-spin" /> : 'Set cover'}
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => move(index, index + 1)}
-                            disabled={index === photos.length - 1}
-                            title="Move later"
-                            className="rounded bg-white/90 p-1 text-slate-600 shadow hover:text-navy disabled:invisible"
-                          >
-                            <ArrowRight className="h-3 w-3" />
-                          </button>
-                        </div>
                       </div>
-                      <input
-                        type="text"
-                        defaultValue={photo.caption || ''}
-                        onBlur={(e) => {
-                          if (e.target.value.trim() !== (photo.caption || '')) updateCaption(photo, e.target.value);
-                        }}
-                        placeholder="Caption / alt text"
-                        title="Caption / alt text"
-                        className="w-full rounded border border-slate-200 bg-white px-1.5 py-1 text-[11px] text-slate-700 placeholder:text-slate-400 focus:border-crimson focus:outline-none"
-                      />
-                    </li>
-                  ))}
-                </ul>
-                <p className="text-[10px] text-slate-500">
-                  Drag photos to reorder. The first/starred photo is the cover shown on its Card — hover another photo and click "Set cover" to change it.
-                </p>
-              </>
-            ) : null}
+                    </div>
+                    <input
+                      type="text"
+                      defaultValue={photo.caption || ""}
+                      onBlur={(e) => {
+                        if (e.target.value.trim() !== (photo.caption || ""))
+                          updateCaption(photo, e.target.value);
+                      }}
+                      placeholder="Caption / alt text"
+                      title="Caption / alt text"
+                      className="w-full rounded border border-slate-200 bg-white px-1.5 py-1 text-[11px] text-slate-700 placeholder:text-slate-400 focus:border-crimson focus:outline-none"
+                    />
+                  </li>
+                ))}
+              </ul>
+              <p className="text-[10px] text-slate-500">
+                Drag photos to reorder. The first/starred photo is the cover shown on its Card —
+                hover another photo and click "Set cover" to change it.
+              </p>
+            </>
+          ) : null}
 
-            <div
-              {...dropZoneHandlers}
-              onClick={() => !busy && fileInputRef.current?.click()}
-              className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-5 text-center transition ${
-                dropActive ? 'border-crimson bg-crimson/5 text-crimson' : 'border-slate-300 bg-white text-slate-600 hover:border-slate-400 hover:bg-slate-100'
-              }`}
-            >
-              {busy ? (
-                <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
-                  <Loader2 className="h-5 w-5 animate-spin text-crimson" />
-                  Uploading {uploadingCount} photo{uploadingCount === 1 ? '' : 's'}...
-                </div>
-              ) : (
-                <>
-                  <ImagePlus className="mb-1 h-5 w-5" />
-                  <p className="text-sm font-semibold text-navy">
-                    {photos.length > 0 ? 'Drag in more photos' : 'Drag in photos'} or <span className="text-crimson">browse</span>
+          <div
+            {...dropZoneHandlers}
+            onClick={() => !busy && fileInputRef.current?.click()}
+            className={`flex cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed p-5 text-center transition ${
+              dropActive
+                ? "border-crimson bg-crimson/5 text-crimson"
+                : "border-slate-300 bg-white text-slate-600 hover:border-slate-400 hover:bg-slate-100"
+            }`}
+          >
+            {busy ? (
+              <div className="flex items-center gap-2 text-sm font-medium text-slate-600">
+                <Loader2 className="h-5 w-5 animate-spin text-crimson" />
+                Uploading {uploadingCount} photo{uploadingCount === 1 ? "" : "s"}...
+              </div>
+            ) : (
+              <>
+                <ImagePlus className="mb-1 h-5 w-5" />
+                <p className="text-sm font-semibold text-navy">
+                  {photos.length > 0 ? "Drag in more photos" : "Drag in photos"} or{" "}
+                  <span className="text-crimson">browse</span>
+                </p>
+                {photos.length === 0 && (
+                  <p className="mt-1 text-xs text-slate-400">
+                    The first one becomes the cover shown on its Card.
                   </p>
-                  {photos.length === 0 && <p className="mt-1 text-xs text-slate-400">The first one becomes the cover shown on its Card.</p>}
-                </>
-              )}
-            </div>
-          </>
+                )}
+              </>
+            )}
+          </div>
+        </>
       </div>
 
       {hasImageFitField && (
         <div className="space-y-1.5">
-          <label htmlFor="image_fit" className="text-xs font-semibold text-slate-900 uppercase tracking-wider">
+          <label
+            htmlFor="image_fit"
+            className="text-xs font-semibold text-slate-900 uppercase tracking-wider"
+          >
             Detail page image
           </label>
           <select
             id="image_fit"
-            value={values.image_fit === 'fit' ? 'fit' : 'fill'}
-            onChange={(e) => onChange('image_fit', e.target.value)}
+            value={values.image_fit === "fit" ? "fit" : "fill"}
+            onChange={(e) => onChange("image_fit", e.target.value)}
             className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-700"
           >
             <option value="fit">Fit: show the whole photo</option>
@@ -547,7 +629,7 @@ export function EntryPhotosEditor({ tableId, recordId, primaryKey, values, onCha
             type="checkbox"
             id="has_detail_page"
             checked={!!values.has_detail_page}
-            onChange={(e) => onChange('has_detail_page', e.target.checked)}
+            onChange={(e) => onChange("has_detail_page", e.target.checked)}
             className="h-4 w-4 rounded border-slate-200 bg-white text-crimson focus:ring-crimson focus:ring-offset-white disabled:opacity-50"
           />
           <label htmlFor="has_detail_page" className="ml-2 text-sm text-slate-600">

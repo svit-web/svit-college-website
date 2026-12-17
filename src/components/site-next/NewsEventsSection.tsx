@@ -9,13 +9,14 @@ import { CurtainImage } from "./CurtainImage";
 import { SplitHeading } from "./SplitHeading";
 import { pillLink } from "./site-styles";
 import type { EventRow, PostRow } from "@/lib/homepage";
+import { eventHref } from "@/lib/event-links";
 
 // The card's whole area is already a link (see CardLink below), so "Read
 // more" here is a decorative pill, not a nested <a> — a real link duplicates
 // it and nested <a> tags are invalid HTML.
 function ReadMorePill() {
   return (
-    <span className={pillLink}>
+    <span className={`${pillLink} w-fit justify-self-start self-start`}>
       Read more
       <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
     </span>
@@ -63,10 +64,13 @@ function formatDateRange(start: string, end: string | null): string {
 // Only a real link when there's a page behind it — events can be featured
 // without ever getting a Detail page (has_detail_page is admin-controlled,
 // separate from is_featured). Linking regardless would send someone to a
-// 404 on /campus-life/events/[slug] (that route calls notFound() when
-// has_detail_page is false — see campus-life/events/[slug]/page.tsx).
-function eventHref(event: { slug: string | null; has_detail_page?: boolean }) {
-  return event.has_detail_page && event.slug ? `/campus-life/events/${event.slug}` : null;
+// 404 (the event detail routes call notFound() when has_detail_page is false).
+function detailHref(event: {
+  slug: string | null;
+  has_detail_page?: boolean;
+  department?: { code: string } | null;
+}) {
+  return event.has_detail_page && event.slug ? eventHref(event.slug, event.department?.code) : null;
 }
 
 // This is a homepage teaser, not the full list (that's what "All news &
@@ -99,16 +103,13 @@ export function NewsEventsSection({ events, posts }: { events: EventRow[]; posts
   return (
     <section className="container-page py-20">
       <div className="relative pb-6">
-        <p className="text-xs font-bold uppercase tracking-[0.22em] text-crimson">
+        <p className="text-xs font-medium uppercase tracking-[0.22em] text-crimson">
           Latest from campus
         </p>
         <div className="mt-3 flex flex-wrap items-end justify-between gap-x-8 gap-y-6">
           <SplitHeading
-            parts={[
-              { text: "News &" },
-              { text: "Events", className: "font-display italic font-medium" },
-            ]}
-            className="font-display text-[clamp(2.1rem,4.6vw,3.6rem)] font-bold leading-[1.04] tracking-[-0.035em] text-navy"
+            parts={[{ text: "News &" }, { text: "Events", className: "font-display font-medium" }]}
+            className="font-display text-[clamp(2.1rem,4.6vw,3.6rem)] font-medium leading-[1.04] tracking-[-0.035em] text-navy"
           />
           <PillLink href="/campus-life/events">All news &amp; events</PillLink>
         </div>
@@ -134,9 +135,7 @@ export function NewsEventsSection({ events, posts }: { events: EventRow[]; posts
             instead of one narrow stacked list, to actually use that width. */}
         <div className={featured ? "md:pr-[clamp(1.5rem,3vw,3rem)]" : undefined}>
           {newsItems.length === 0 && (
-            <p className="py-10 text-sm text-muted-foreground">
-              No news posted yet — check back soon.
-            </p>
+            <p className="py-10 text-sm text-muted-foreground">No news posted yet</p>
           )}
           {featured ? (
             newsItems.map((item, i) => (
@@ -146,11 +145,11 @@ export function NewsEventsSection({ events, posts }: { events: EventRow[]; posts
                   className="group grid gap-5 border-b border-border py-[clamp(1.8rem,3.5vw,2.6rem)] first:pt-0"
                 >
                   <div className="flex flex-wrap items-baseline justify-between gap-4">
-                    <h3 className="max-w-[28ch] font-display text-[clamp(1.25rem,2.2vw,1.75rem)] font-bold leading-[1.16] tracking-[-0.02em] text-navy transition-colors group-hover:text-crimson">
+                    <h3 className="max-w-[28ch] font-display text-[clamp(1.25rem,2.2vw,1.75rem)] font-medium leading-[1.16] tracking-[-0.02em] text-navy transition-colors group-hover:text-crimson">
                       {item.title}
                     </h3>
                     {item.published_at && (
-                      <time className="whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      <time className="whitespace-nowrap text-xs font-medium text-muted-foreground">
                         {formatDate(item.published_at)}
                       </time>
                     )}
@@ -187,11 +186,11 @@ export function NewsEventsSection({ events, posts }: { events: EventRow[]; posts
                     )}
                     <div className="grid gap-2.5">
                       <div className="flex flex-wrap items-baseline justify-between gap-3">
-                        <h3 className="font-display text-[1.2rem] font-bold leading-[1.2] tracking-[-0.02em] text-navy transition-colors group-hover:text-crimson">
+                        <h3 className="font-display text-[1.2rem] font-medium leading-[1.2] tracking-[-0.02em] text-navy transition-colors group-hover:text-crimson">
                           {item.title}
                         </h3>
                         {item.published_at && (
-                          <time className="whitespace-nowrap text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                          <time className="whitespace-nowrap text-xs font-medium text-muted-foreground">
                             {formatDate(item.published_at)}
                           </time>
                         )}
@@ -213,13 +212,13 @@ export function NewsEventsSection({ events, posts }: { events: EventRow[]; posts
         {/* Events column */}
         {featured && (
           <aside className="border-t border-border pt-8 md:border-l md:border-t-0 md:pl-[clamp(1.5rem,3vw,3rem)] md:pt-0">
-            <h3 className="pb-3 font-display text-2xl font-bold tracking-[-0.02em] text-navy">
-              Upcoming <em className="font-medium italic">Events</em>
+            <h3 className="pb-3 font-display text-2xl font-medium tracking-[-0.02em] text-navy">
+              Upcoming <em className="font-medium">Events</em>
             </h3>
 
             <Reveal>
               <CardLink
-                href={eventHref(featured)}
+                href={detailHref(featured)}
                 className="group grid gap-3.5 border-b border-border pb-7"
               >
                 {featured.card_photo_url ? (
@@ -231,14 +230,14 @@ export function NewsEventsSection({ events, posts }: { events: EventRow[]; posts
                 ) : (
                   <div className="aspect-[4/3] w-full rounded-sm bg-paper-deep" aria-hidden />
                 )}
-                <h4 className="font-display text-[1.08rem] font-bold leading-[1.3] tracking-[-0.01em] text-navy transition-colors group-hover:text-crimson">
+                <h4 className="font-display text-[1.08rem] font-medium leading-[1.3] tracking-[-0.01em] text-navy transition-colors group-hover:text-crimson">
                   {featured.title}
                 </h4>
                 <div className="flex items-center justify-between gap-4">
-                  <time className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                  <time className="text-xs font-medium text-muted-foreground">
                     {formatDateRange(featured.start_date, featured.end_date)}
                   </time>
-                  {eventHref(featured) && <ReadMorePill />}
+                  {detailHref(featured) && <ReadMorePill />}
                 </div>
                 {featured.description && (
                   <p className="line-clamp-3 text-[0.9rem] text-muted-foreground">
@@ -253,7 +252,7 @@ export function NewsEventsSection({ events, posts }: { events: EventRow[]; posts
                 <Reveal key={event.id} delay={0.05 + i * 0.05}>
                   <li className="border-b border-border py-5 last:border-b-0">
                     <CardLink
-                      href={eventHref(event)}
+                      href={detailHref(event)}
                       className="group grid grid-cols-[4.5rem_1fr] items-center gap-3.5"
                     >
                       {event.card_photo_url ? (
@@ -269,14 +268,14 @@ export function NewsEventsSection({ events, posts }: { events: EventRow[]; posts
                         />
                       )}
                       <div className="grid gap-2.5">
-                        <h4 className="font-display text-[1.08rem] font-bold leading-[1.3] tracking-[-0.01em] text-navy transition-colors group-hover:text-crimson">
+                        <h4 className="font-display text-[1.08rem] font-medium leading-[1.3] tracking-[-0.01em] text-navy transition-colors group-hover:text-crimson">
                           {event.title}
                         </h4>
                         <div className="flex items-center justify-between gap-4">
-                          <time className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                          <time className="text-xs font-medium text-muted-foreground">
                             {formatDate(event.start_date)}
                           </time>
-                          {eventHref(event) && <ReadMorePill />}
+                          {detailHref(event) && <ReadMorePill />}
                         </div>
                       </div>
                     </CardLink>

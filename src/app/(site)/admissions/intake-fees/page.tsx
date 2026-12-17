@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const misc = await getMiscSettings().catch(() => null);
   const yr = misc?.admission_year;
   return {
-    title: yr ? `Intake & Fees ${yr} — SVIT Vasad` : "Intake & Fees — SVIT Vasad",
+    title: yr ? `Intake & Fees ${yr} - SVIT Vasad` : "Intake & Fees - SVIT Vasad",
     description:
       "Programme-wise annual intake and tuition fees per semester across all colleges at SVIT Vasad.",
     alternates: { canonical: "/admissions/intake-fees" },
@@ -28,8 +28,8 @@ const DEGREE_LABEL: Record<string, string> = {
 // Display order for the intake page only — independent of colleges.sort_order.
 const COLLEGE_DISPLAY_ORDER: Record<string, number> = {
   "svit-degree": 1,
-  "svica": 2,
-  "svion": 3,
+  svica: 2,
+  svion: 3,
   "svit-coa": 4,
 };
 
@@ -44,7 +44,7 @@ function groupByCollege(courses: CourseWithCollegeInfo[]) {
   return Array.from(map.values()).sort(
     (a, b) =>
       (COLLEGE_DISPLAY_ORDER[a.slug] ?? Number.MAX_SAFE_INTEGER) -
-      (COLLEGE_DISPLAY_ORDER[b.slug] ?? Number.MAX_SAFE_INTEGER)
+      (COLLEGE_DISPLAY_ORDER[b.slug] ?? Number.MAX_SAFE_INTEGER),
   );
 }
 
@@ -70,16 +70,14 @@ export default async function IntakeFeesPage() {
 
       <section className="container-page py-16 space-y-14">
         {groups.length === 0 && (
-          <p className="text-center text-ink-soft py-20">
-            Fee information will be published soon.
-          </p>
+          <p className="text-center text-ink-soft py-20">Fee information will be published soon.</p>
         )}
         {groups.map((college) => (
           <div key={college.slug}>
             <SectionHeading eyebrow="College" title={college.name} />
             <div className="mt-6 overflow-hidden border border-line bg-surface">
               <table className="w-full text-sm">
-                <thead className="border-b border-line bg-paper-deep text-[11px] uppercase tracking-[0.12em] text-navy">
+                <thead className="border-b border-line bg-paper-deep text-xs text-navy">
                   <tr>
                     <th className="p-4 text-left">Programme</th>
                     <th className="p-4 text-left">Level</th>
@@ -94,12 +92,12 @@ export default async function IntakeFeesPage() {
                       key={c.id}
                       className={`border-t border-line ${i % 2 === 1 ? "bg-paper-deep" : ""}`}
                     >
-                      <td className="p-4 font-semibold text-navy">{c.name}</td>
+                      <td className="p-4 font-medium text-navy">{c.name}</td>
                       <td className="p-4 text-ink-soft">
                         {DEGREE_LABEL[c.degree_level] ?? c.degree_level}
                       </td>
                       <td className="p-4 text-ink-soft">{c.duration ?? "—"}</td>
-                      <td className="p-4 text-center font-semibold text-navy">
+                      <td className="p-4 text-center font-medium text-navy">
                         {c.intake != null ? c.intake : "—"}
                       </td>
                       <td className="p-4 text-ink-soft">
@@ -110,13 +108,10 @@ export default async function IntakeFeesPage() {
                 </tbody>
                 <tfoot className="bg-paper-deep">
                   <tr className="border-t border-line">
-                    <td
-                      colSpan={3}
-                      className="p-4 text-xs font-semibold text-ink-soft uppercase tracking-wider"
-                    >
+                    <td colSpan={3} className="p-4 text-xs font-medium text-ink-soft">
                       Total Seats
                     </td>
-                    <td className="p-4 text-center font-bold text-navy">
+                    <td className="p-4 text-center font-medium text-navy">
                       {college.courses.reduce((s, c) => s + (c.intake ?? 0), 0) || "—"}
                     </td>
                     <td />

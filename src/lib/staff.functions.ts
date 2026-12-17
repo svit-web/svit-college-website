@@ -84,7 +84,9 @@ export async function getStaffByEmployeeCode(code: string): Promise<StaffMember 
       .order("year", { ascending: false }),
     supabase
       .from("staff_work_experience")
-      .select("id, category, position, organization, start_month, start_year, end_month, end_year, is_current, description")
+      .select(
+        "id, category, position, organization, start_month, start_year, end_month, end_year, is_current, description",
+      )
       .eq("staff_id", data.id)
       .is("deleted_at", null)
       .order("is_current", { ascending: false })

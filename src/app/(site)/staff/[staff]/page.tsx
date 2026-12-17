@@ -38,10 +38,28 @@ const ACHIEVEMENT_LABELS: Record<string, string> = {
 
 // Order the accordion sections appear in, after the bio-driven "Profile" card
 // and the Work Experience timeline.
-const ACHIEVEMENT_ORDER = ["qualification", "research", "publication", "patent", "award", "activity"];
+const ACHIEVEMENT_ORDER = [
+  "qualification",
+  "research",
+  "publication",
+  "patent",
+  "award",
+  "activity",
+];
 
 const MONTH_LABELS = [
-  "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
 ];
 
 function formatWorkExperienceRange(w: {
@@ -53,7 +71,7 @@ function formatWorkExperienceRange(w: {
 }) {
   const start = `${MONTH_LABELS[w.startMonth - 1]} ${w.startYear}`;
   const end = w.isCurrent ? "Present" : `${MONTH_LABELS[(w.endMonth ?? 1) - 1]} ${w.endYear}`;
-  return `${start} — ${end}`;
+  return `${start} – ${end}`;
 }
 
 export async function generateMetadata({
@@ -66,7 +84,7 @@ export async function generateMetadata({
   if (!profile) return { title: "Staff profile not found", robots: { index: false } };
   const role = [profile.designation, profile.department?.name].filter(Boolean).join(", ");
   return {
-    title: `${profile.name} — SVIT Vasad`,
+    title: `${profile.name} - SVIT Vasad`,
     description:
       metaDescription(profile.bio) ?? `${profile.name}${role ? `, ${role}` : ""} at SVIT Vasad.`,
     alternates: { canonical: `/staff/${encodeURIComponent(profile.employeeCode)}` },
@@ -106,16 +124,23 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
         <ol className="space-y-5">
           {profile.workExperience.map((w) => (
             <li key={w.id} className="relative border-l-2 border-line pl-4.5">
-              <div className="absolute -left-[5px] top-1 h-2 w-2 rounded-full bg-crimson" aria-hidden />
-              <p className="text-sm font-semibold text-navy">{w.position}</p>
+              <div
+                className="absolute -left-[5px] top-1 h-2 w-2 rounded-full bg-crimson"
+                aria-hidden
+              />
+              <p className="text-sm font-medium text-navy">{w.position}</p>
               <p className="text-sm text-ink">{w.organization}</p>
               <p className="mt-0.5 text-xs text-ink-soft">
                 {formatWorkExperienceRange(w)}
-                <span className="ml-2 rounded-full border border-line px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-ink-mute">
+                <span className="ml-2 rounded-[6px] border border-line px-1.5 py-0.5 text-xs font-medium text-ink-mute">
                   {w.category === "teaching" ? "Teaching" : "Industry"}
                 </span>
               </p>
-              {w.description && <p className="mt-1 text-sm text-justify leading-relaxed text-ink-soft">{w.description}</p>}
+              {w.description && (
+                <p className="mt-1 text-sm text-justify leading-relaxed text-ink-soft">
+                  {w.description}
+                </p>
+              )}
             </li>
           ))}
         </ol>
@@ -133,11 +158,11 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
         <ul className="space-y-2 pl-4.5 list-disc marker:text-crimson">
           {items.map((a) => (
             <li key={a.id} className="text-sm leading-relaxed text-ink">
-              <span className="font-semibold text-navy">{a.title}</span>
+              <span className="font-medium text-navy">{a.title}</span>
               {(a.year || a.description) && (
                 <span className="text-ink-soft">
                   {a.year && ` (${a.year})`}
-                  {a.description && ` — ${a.description}`}
+                  {a.description && `: ${a.description}`}
                 </span>
               )}
             </li>
@@ -152,7 +177,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
       {/* Breadcrumb */}
       <nav
         aria-label="Breadcrumb"
-        className="container-page hidden flex-wrap items-center gap-1.5 pb-6 pt-[clamp(112px,16vh,180px)] md:flex text-[0.72rem] font-semibold uppercase tracking-[0.12em] text-ink-mute"
+        className="container-page hidden flex-wrap items-center gap-1.5 pb-6 pt-[clamp(112px,16vh,180px)] md:flex text-xs font-medium text-ink-mute"
       >
         <Link href="/" className="-my-1.5 inline-block py-1.5 transition-colors hover:text-crimson">
           Home
@@ -186,14 +211,14 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
         {dept && (
           <Link
             href={`/departments/${dept.code}/staff`}
-            className="mb-4 inline-block py-1.5 text-xs font-semibold text-navy transition-colors hover:text-crimson"
+            className="mb-4 inline-block py-1.5 text-xs font-medium text-navy transition-colors hover:text-crimson"
           >
             ← Back to {dept.name} Staff
           </Link>
         )}
         {dept && (
           <div className="mb-5 border-b border-line pb-4 md:mb-8">
-            <div className="mb-1 text-xs font-bold uppercase tracking-widest text-crimson">
+            <div className="mb-1 text-xs font-medium uppercase tracking-widest text-crimson">
               Department
             </div>
             <h1 className="font-display text-3xl font-medium text-navy md:text-4xl">{dept.name}</h1>
@@ -221,7 +246,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
             )}
 
             {profile.rankGroup === "HOD" && (
-              <div className="mt-4.5 mb-1 inline-flex items-center rounded-full border border-crimson/30 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.16em] text-crimson">
+              <div className="mt-4.5 mb-1 inline-flex items-center rounded-[6px] border border-crimson/30 px-2.5 py-0.5 text-xs font-semibold text-crimson">
                 Head of Department
               </div>
             )}
@@ -229,21 +254,21 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
               {profile.name}
             </h2>
             {profile.designation && (
-              <p className="mt-1 text-sm font-bold text-crimson">{profile.designation}</p>
+              <p className="mt-1 text-sm font-medium text-crimson">{profile.designation}</p>
             )}
             {dept && <p className="mt-1 text-sm text-ink-soft">{dept.name}</p>}
             {profile.qualification && (
-              <p className="mt-1 text-sm font-semibold text-ink">{profile.qualification}</p>
+              <p className="mt-1 text-sm font-medium text-ink">{profile.qualification}</p>
             )}
             {topQualification && (
-              <p className="mt-1 text-sm font-semibold text-ink">{topQualification.title}</p>
+              <p className="mt-1 text-sm font-medium text-ink">{topQualification.title}</p>
             )}
 
             {profile.email && (
               <div className="mt-4.5 flex flex-col gap-2">
                 <a
                   href={`mailto:${profile.email}`}
-                  className="flex items-start gap-2 py-1 text-xs font-semibold text-navy transition-colors hover:text-crimson"
+                  className="flex items-start gap-2 py-1 text-xs font-medium text-navy transition-colors hover:text-crimson"
                 >
                   <Mail className="mt-px h-3.5 w-3.5 shrink-0" />
                   <span className="min-w-0 [overflow-wrap:anywhere]">{profile.email}</span>
@@ -261,7 +286,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
                       href={profile.socialLinks.linkedin}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft transition-colors hover:text-navy"
+                      className="flex items-center gap-1.5 text-xs font-medium text-ink-soft transition-colors hover:text-navy"
                     >
                       <Linkedin className="h-3.5 w-3.5" /> LinkedIn
                     </a>
@@ -271,7 +296,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
                       href={profile.socialLinks.googleScholar}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft transition-colors hover:text-navy"
+                      className="flex items-center gap-1.5 text-xs font-medium text-ink-soft transition-colors hover:text-navy"
                     >
                       <BookOpen className="h-3.5 w-3.5" /> Scholar
                     </a>
@@ -281,7 +306,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
                       href={profile.socialLinks.orcid}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex items-center gap-1.5 text-xs font-semibold text-ink-soft transition-colors hover:text-navy"
+                      className="flex items-center gap-1.5 text-xs font-medium text-ink-soft transition-colors hover:text-navy"
                     >
                       <ExternalLink className="h-3.5 w-3.5" /> ORCID
                     </a>
@@ -291,13 +316,13 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
 
             {profile.officeHours && profile.officeHours.length > 0 && (
               <div className="mt-4.5 border-t border-line pt-4.5">
-                <div className="mb-2 text-xs font-bold uppercase tracking-widest text-crimson">
+                <div className="mb-2 text-xs font-medium uppercase tracking-widest text-crimson">
                   Office Hours
                 </div>
                 <ul className="flex flex-col gap-1">
                   {profile.officeHours.map((oh: { day: string; time: string }, i: number) => (
                     <li key={i} className="text-xs text-ink">
-                      <span className="font-semibold text-navy">{oh.day}:</span> {oh.time}
+                      <span className="font-medium text-navy">{oh.day}:</span> {oh.time}
                     </li>
                   ))}
                 </ul>
@@ -309,7 +334,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
           <div className="min-w-0">
             {profile.expertise.length > 0 && (
               <p className="mb-7 text-sm text-justify leading-relaxed text-ink">
-                <span className="font-bold text-navy">Areas of Expertise: </span>
+                <span className="font-medium text-navy">Areas of Expertise: </span>
                 {profile.expertise.join(", ")}
               </p>
             )}
@@ -333,7 +358,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
                 ))}
               </div>
             ) : (
-              <p className="text-sm italic text-ink-soft">No additional details listed yet.</p>
+              <p className="text-sm text-ink-soft">No additional details listed yet.</p>
             )}
           </div>
         </div>

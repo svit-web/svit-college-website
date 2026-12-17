@@ -43,7 +43,11 @@ export function PageHero({
 }) {
   return (
     <section
-      className={flushBottom ? "relative overflow-hidden bg-paper" : "relative overflow-hidden border-b border-line bg-paper"}
+      className={
+        flushBottom
+          ? "relative overflow-hidden bg-paper"
+          : "relative overflow-hidden border-b border-line bg-paper"
+      }
       style={appearance ? heroTextVars(appearance) : undefined}
     >
       <div
@@ -59,12 +63,15 @@ export function PageHero({
           {crumbs && crumbs.length > 0 && (
             <nav
               aria-label="Breadcrumb"
-              className="flex flex-wrap items-center gap-1.5 text-[0.72rem] font-semibold uppercase tracking-[0.12em] text-ink-mute"
+              className="flex flex-wrap items-center gap-1.5 text-xs font-medium text-ink-mute"
             >
               {crumbs.map((c, i) => (
                 <span key={i} className="flex items-center gap-1.5">
                   {c.to ? (
-                    <Link href={c.to} className="-my-1.5 inline-block py-1.5 transition-colors hover:text-crimson">
+                    <Link
+                      href={c.to}
+                      className="-my-1.5 inline-block py-1.5 transition-colors hover:text-crimson"
+                    >
                       {c.label}
                     </Link>
                   ) : (
@@ -79,11 +86,11 @@ export function PageHero({
           )}
           <div className="mt-6 max-w-4xl">
             {accent && (
-              <p className="text-[0.65rem] font-bold uppercase tracking-[0.22em] text-crimson">
+              <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-crimson">
                 {accent}
               </p>
             )}
-            <h1 className="mt-2 text-[clamp(1.9rem,3.4vw,2.75rem)] font-bold leading-[1.05] tracking-[-0.03em] text-[var(--hero-text,var(--navy))]">
+            <h1 className="mt-2 text-[clamp(1.9rem,3.4vw,2.75rem)] font-medium leading-[1.05] tracking-[-0.03em] text-[var(--hero-text,var(--navy))]">
               {title}
             </h1>
             {subtitle && (

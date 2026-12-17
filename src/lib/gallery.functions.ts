@@ -1,10 +1,10 @@
-import { publicSupabase } from '@/lib/supabase-public';
-import type { EntryAlbum } from '@/lib/entry';
+import { publicSupabase } from "@/lib/supabase-public";
+import type { EntryAlbum } from "@/lib/entry";
 
 export interface GalleryMedia {
   id: string;
   album_id: string;
-  media_type: 'image';
+  media_type: "image";
   url: string;
   caption: string | null;
   sort_order: number;
@@ -29,24 +29,24 @@ export interface GalleryAlbumWithMedia extends GalleryAlbum {
 
 export type GalleryAlbumListItem = Pick<
   GalleryAlbum,
-  'id' | 'slug' | 'title' | 'description' | 'cover_image_url'
+  "id" | "slug" | "title" | "description" | "cover_image_url"
 >;
 
-export type GalleryMediaListItem = Pick<GalleryMedia, 'id' | 'url' | 'caption'>;
+export type GalleryMediaListItem = Pick<GalleryMedia, "id" | "url" | "caption">;
 
-export type GalleryAlbumDetail = Pick<GalleryAlbum, 'id' | 'slug' | 'title' | 'description'> & {
+export type GalleryAlbumDetail = Pick<GalleryAlbum, "id" | "slug" | "title" | "description"> & {
   media: GalleryMediaListItem[];
 };
 
 export async function getAllGalleryAlbums() {
   const supabase = publicSupabase();
   const { data, error } = await supabase
-    .from('gallery_albums')
-    .select('id, slug, title, description, cover_image_url')
-    .eq('status', 'published')
-    .eq('show_in_public_gallery', true)
-    .is('deleted_at', null)
-    .order('created_at', { ascending: false });
+    .from("gallery_albums")
+    .select("id, slug, title, description, cover_image_url")
+    .eq("status", "published")
+    .eq("show_in_public_gallery", true)
+    .is("deleted_at", null)
+    .order("created_at", { ascending: false });
 
   if (error) throw error;
   const albums = data as unknown as GalleryAlbumListItem[];
@@ -55,17 +55,17 @@ export async function getAllGalleryAlbums() {
   // cover_image_url on gallery_albums is unused by the admin's upload flow;
   // the cover photo is instead whichever gallery_media row has is_cover set.
   const { data: media, error: mediaError } = await supabase
-    .from('gallery_media')
-    .select('album_id, url, is_cover, sort_order')
+    .from("gallery_media")
+    .select("album_id, url, is_cover, sort_order")
     .in(
-      'album_id',
+      "album_id",
       albums.map((a) => a.id),
     )
-    .eq('status', 'published')
-    .eq('media_type', 'image')
-    .is('deleted_at', null)
-    .order('is_cover', { ascending: false })
-    .order('sort_order', { ascending: true });
+    .eq("status", "published")
+    .eq("media_type", "image")
+    .is("deleted_at", null)
+    .order("is_cover", { ascending: false })
+    .order("sort_order", { ascending: true });
   if (mediaError) throw mediaError;
 
   const coverByAlbum = new Map<string, string>();
@@ -82,29 +82,29 @@ export async function getAllGalleryAlbums() {
 export async function getGalleryAlbumWithMedia(slug: string) {
   const supabase = publicSupabase();
   const { data: album, error: albumError } = await supabase
-    .from('gallery_albums')
-    .select('id, slug, title, description')
-    .eq('slug', slug)
-    .eq('status', 'published')
-    .eq('show_in_public_gallery', true)
-    .is('deleted_at', null)
+    .from("gallery_albums")
+    .select("id, slug, title, description")
+    .eq("slug", slug)
+    .eq("status", "published")
+    .eq("show_in_public_gallery", true)
+    .is("deleted_at", null)
     .maybeSingle();
 
   if (albumError) throw albumError;
   if (!album) return null;
 
   const { data: media, error: mediaError } = await supabase
-    .from('gallery_media')
-    .select('id, url, caption')
-    .eq('album_id', album.id)
-    .eq('status', 'published')
-    .is('deleted_at', null)
-    .order('sort_order', { ascending: true });
+    .from("gallery_media")
+    .select("id, url, caption")
+    .eq("album_id", album.id)
+    .eq("status", "published")
+    .is("deleted_at", null)
+    .order("sort_order", { ascending: true });
 
   if (mediaError) throw mediaError;
 
   return {
-    ...(album as unknown as Omit<GalleryAlbumDetail, 'media'>),
+    ...(album as unknown as Omit<GalleryAlbumDetail, "media">),
     media: (media ?? []) as unknown as GalleryMediaListItem[],
   } as GalleryAlbumDetail;
 }
@@ -115,7 +115,9 @@ export async function getGalleryAlbumWithMedia(slug: string) {
  * no album id, the album isn't published, or it has no photos — callers then
  * fall back to the Card photo.
  */
-export async function getEntryAlbum(albumId: string | null | undefined): Promise<EntryAlbum | null> {
+export async function getEntryAlbum(
+  albumId: string | null | undefined,
+): Promise<EntryAlbum | null> {
   if (!albumId) return null;
   return (await getEntryAlbums([albumId])).get(albumId) ?? null;
 }
@@ -134,27 +136,27 @@ export async function getEntryAlbums(
 
   const supabase = publicSupabase();
   const { data: albums, error: albumError } = await supabase
-    .from('gallery_albums')
-    .select('id')
-    .in('id', ids)
-    .eq('status', 'published')
-    .is('deleted_at', null);
+    .from("gallery_albums")
+    .select("id")
+    .in("id", ids)
+    .eq("status", "published")
+    .is("deleted_at", null);
   if (albumError) throw albumError;
   const publishedIds = (albums ?? []).map((a) => a.id);
   if (publishedIds.length === 0) return result;
 
   const { data: media, error: mediaError } = await supabase
-    .from('gallery_media')
-    .select('id, album_id, url, caption, media_type, is_cover')
-    .in('album_id', publishedIds)
-    .eq('status', 'published')
-    .is('deleted_at', null)
-    .order('is_cover', { ascending: false })
-    .order('sort_order', { ascending: true });
+    .from("gallery_media")
+    .select("id, album_id, url, caption, media_type, is_cover")
+    .in("album_id", publishedIds)
+    .eq("status", "published")
+    .is("deleted_at", null)
+    .order("is_cover", { ascending: false })
+    .order("sort_order", { ascending: true });
   if (mediaError) throw mediaError;
 
   for (const m of media ?? []) {
-    if (m.media_type !== 'image' || !m.url) continue;
+    if (m.media_type !== "image" || !m.url) continue;
     const album = result.get(m.album_id) ?? { id: m.album_id, media: [], coverUrl: null };
     album.media.push({ id: m.id, url: m.url, caption: m.caption, isCover: !!m.is_cover });
     if (album.coverUrl === null) album.coverUrl = m.url;

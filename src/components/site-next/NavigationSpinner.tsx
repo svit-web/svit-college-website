@@ -82,11 +82,14 @@ export function NavigationHold() {
 }
 
 /**
- * Centred "Loading…" indicator over a faded screen, for route changes on the
- * public site and admin. Clicks pass through, so the menu and other links stay
- * usable behind it.
+ * Centred "Loading…" indicator over a faded screen, for route changes in the
+ * admin panel. The public site shows PageSkeleton fallbacks instead, so the
+ * overlay only renders under /admin. NavigationWatcher stays mounted on every
+ * route either way — it also drives PageTransition's slide-out animation.
+ * Clicks pass through, so the menu and other links stay usable behind it.
  */
 export function NavigationSpinner() {
+  const pathname = usePathname();
   const pending = useSyncExternalStore(subscribeToNavigation, isNavigationPending, () => false);
   const [visible, setVisible] = useState(false);
   const shownAt = useRef(0);
@@ -113,7 +116,7 @@ export function NavigationSpinner() {
         aria-live="polite"
         className="pointer-events-none fixed inset-0 z-[100] flex items-center justify-center"
       >
-        {visible && (
+        {visible && pathname.startsWith("/admin") && (
           <>
             <div className="absolute inset-0 bg-paper/70 animate-in fade-in-0 duration-200 motion-reduce:animate-none" />
             <div className="relative flex items-center gap-4 rounded-2xl border border-line bg-surface px-8 py-5 shadow-xl animate-in fade-in-0 duration-200 motion-reduce:animate-none">
@@ -121,7 +124,7 @@ export function NavigationSpinner() {
                 aria-hidden
                 className="h-9 w-9 animate-spin rounded-full border-[3px] border-crimson/25 border-t-crimson motion-reduce:hidden"
               />
-              <span className="text-lg font-semibold text-navy">Loading…</span>
+              <span className="text-lg font-medium text-navy">Loading…</span>
             </div>
           </>
         )}

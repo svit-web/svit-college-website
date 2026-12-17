@@ -1,5 +1,5 @@
 // Server functions for CMS pages and contact info from Supabase
-import { publicSupabase } from '@/lib/supabase-public';
+import { publicSupabase } from "@/lib/supabase-public";
 
 export interface AboutPageData {
   hero: { accent: string; title: string; introText: string; portraitUrl?: string };
@@ -65,10 +65,11 @@ export interface AboutPageData {
 export async function getAboutPage() {
   const supabase = publicSupabase();
   const { data, error } = await supabase
-    .from('pages')
-    .select('metadata')
-    .eq('slug', 'about')
-    .eq('status', 'published')
+    .from("pages")
+    .select("metadata")
+    .eq("slug", "about")
+    .eq("status", "published")
+    .is("deleted_at", null)
     .maybeSingle();
 
   if (error) throw error;
@@ -87,14 +88,14 @@ export interface AdmissionsPageData {
 export async function getAdmissionsPage() {
   const supabase = publicSupabase();
   const { data, error } = await supabase
-    .from('pages')
-    .select('metadata')
-    .eq('slug', 'admissions')
-    .eq('status', 'published')
+    .from("pages")
+    .select("metadata")
+    .eq("slug", "admissions")
+    .eq("status", "published")
+    .is("deleted_at", null)
     .maybeSingle();
 
   if (error) throw error;
 
   return data?.metadata as AdmissionsPageData | null;
 }
-

@@ -6,9 +6,9 @@ import { getMainNavigation } from "@/lib/menus.functions";
 import { AboutNav } from "./AboutNav";
 
 export const metadata: Metadata = {
-  title: "About SVIT Vasad — Legacy, Vision, Leadership & Campus",
+  title: "About SVIT Vasad - Legacy, Vision, Leadership & Campus",
   description:
-    "Established 1997 by NEST — SVIT Vasad's story, history, vision, leadership, accreditation, committees and campus facilities.",
+    "Established 1997 by NEST. SVIT Vasad's story, history, vision, leadership, accreditation, committees and campus facilities.",
 };
 
 export default async function AboutLayout({ children }: { children: React.ReactNode }) {
@@ -31,16 +31,16 @@ export default async function AboutLayout({ children }: { children: React.ReactN
         subtitle={c?.hero?.introText}
         crumbs={[{ label: "Home", to: "/" }, { label: "About" }]}
       >
-        <span className="rounded-full border border-line-strong px-4 py-2 text-xs font-semibold uppercase tracking-wider text-ink-soft">
+        <span className="rounded-[10px] border border-line-strong px-4 py-2 text-xs font-medium text-ink-soft">
           Est. {misc?.year_established}
         </span>
-        <span className="rounded-full border border-line-strong px-4 py-2 text-xs font-semibold uppercase tracking-wider text-ink-soft">
+        <span className="rounded-[10px] border border-line-strong px-4 py-2 text-xs font-medium text-ink-soft">
           AICTE Approved
         </span>
-        <span className="rounded-full border border-line-strong px-4 py-2 text-xs font-semibold uppercase tracking-wider text-ink-soft">
+        <span className="rounded-[10px] border border-line-strong px-4 py-2 text-xs font-medium text-ink-soft">
           NBA Accredited
         </span>
-        <span className="rounded-full border border-line-strong px-4 py-2 text-xs font-semibold uppercase tracking-wider text-ink-soft">
+        <span className="rounded-[10px] border border-line-strong px-4 py-2 text-xs font-medium text-ink-soft">
           GTU Affiliated
         </span>
       </PageHero>
@@ -67,4 +67,3 @@ export default async function AboutLayout({ children }: { children: React.ReactN
     </div>
   );
 }
-

@@ -1,11 +1,11 @@
-'use client';
+"use client";
 
-import { Suspense, useEffect, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
-import { toast } from 'sonner';
-import { BookOpen, Lock, Mail, Loader2, Eye, EyeOff } from 'lucide-react';
-import { login, loginWithGoogle, requestPasswordReset } from './actions';
-import { useFontScale } from '@/hooks/useFontScale';
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { toast } from "sonner";
+import { BookOpen, Lock, Mail, Loader2, Eye, EyeOff } from "lucide-react";
+import { login, loginWithGoogle, requestPasswordReset } from "./actions";
+import { useFontScale } from "@/hooks/useFontScale";
 
 function GoogleIcon() {
   return (
@@ -42,18 +42,18 @@ function AdminLoginForm() {
   // No visible control here — just keeps the page in sync with whatever
   // admin font-size preference was last saved (e.g. arriving from the
   // dashboard after logging out), rather than inheriting the public site's.
-  useFontScale('admin');
+  useFontScale("admin");
   const searchParams = useSearchParams();
-  const [email, setEmail] = useState('');
-  const [password, setPassword] = useState('');
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [resetMode, setResetMode] = useState(false);
 
   useEffect(() => {
-    if (searchParams.get('error') === 'oauth') {
-      toast.error('Google sign-in failed. Please try again.');
+    if (searchParams.get("error") === "oauth") {
+      toast.error("Google sign-in failed. Please try again.");
     }
   }, [searchParams]);
 
@@ -80,7 +80,7 @@ function AdminLoginForm() {
         if (result?.error) {
           toast.error(result.error);
         } else {
-          toast.success('Password reset email sent! Check your inbox.');
+          toast.success("Password reset email sent! Check your inbox.");
           setResetMode(false);
         }
       } else {
@@ -113,7 +113,7 @@ function AdminLoginForm() {
             SVIT <span className="text-gold">Vasad</span>
           </h2>
           <p className="mt-2 text-sm text-white/70">
-            {resetMode ? 'Reset your portal password' : 'Sign in to administrative dashboard'}
+            {resetMode ? "Reset your portal password" : "Sign in to administrative dashboard"}
           </p>
         </div>
 
@@ -125,11 +125,7 @@ function AdminLoginForm() {
             disabled={googleLoading}
             className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-crimson/20 disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            {googleLoading ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <GoogleIcon />
-            )}
+            {googleLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <GoogleIcon />}
             <span>Sign in with Google</span>
           </button>
 
@@ -177,7 +173,7 @@ function AdminLoginForm() {
                   <Lock className="absolute top-3 left-3 h-4 w-4 text-slate-500" />
                   <input
                     required
-                    type={showPassword ? 'text' : 'password'}
+                    type={showPassword ? "text" : "password"}
                     placeholder="••••••••"
                     minLength={8}
                     value={password}
@@ -206,7 +202,7 @@ function AdminLoginForm() {
                   <span>Processing...</span>
                 </>
               ) : (
-                <span>{resetMode ? 'Send Reset Email' : 'Access Portal'}</span>
+                <span>{resetMode ? "Send Reset Email" : "Access Portal"}</span>
               )}
             </button>
           </form>

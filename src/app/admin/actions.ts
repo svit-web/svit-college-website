@@ -1,9 +1,9 @@
-'use server';
+"use server";
 
-import { createServerClient } from '@supabase/ssr';
-import { cookies } from 'next/headers';
-import { revalidatePath } from 'next/cache';
-import { requireAdmin, isAdmin, getAdminUser } from '@/app/lib/auth/admin';
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+import { revalidatePath } from "next/cache";
+import { requireAdmin, isAdmin, getAdminUser } from "@/app/lib/auth/admin";
 
 /**
  * Drops every cached/prerendered page so the public site re-reads Supabase on
@@ -19,10 +19,12 @@ import { requireAdmin, isAdmin, getAdminUser } from '@/app/lib/auth/admin';
 export async function revalidatePublicSite() {
   const admin = await getAdminUser();
   if (!admin) {
-    console.error('revalidatePublicSite skipped: no admin session — public pages were NOT revalidated after a write');
+    console.error(
+      "revalidatePublicSite skipped: no admin session — public pages were NOT revalidated after a write",
+    );
     return;
   }
-  revalidatePath('/', 'layout');
+  revalidatePath("/", "layout");
 }
 
 /**
@@ -39,16 +41,16 @@ export async function revalidatePublicSite() {
 export async function sendPasswordResetForUser(userId: string) {
   const admin = await requireAdmin();
   if (!isAdmin(admin)) {
-    throw new Error('Forbidden: only a global admin can do this.');
+    throw new Error("Forbidden: only a global admin can do this.");
   }
 
-  const { supabaseAdmin } = await import('@/integrations/supabase/client.server');
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
   const { data: userData, error: userErr } = await supabaseAdmin.auth.admin.getUserById(userId);
   if (userErr) throw new Error(userErr.message);
 
   const email = userData?.user?.email;
-  if (!email) throw new Error('This user has no email on file to send a reset link to.');
+  if (!email) throw new Error("This user has no email on file to send a reset link to.");
 
   const cookieStore = await cookies();
   const supabase = createServerClient(
@@ -63,7 +65,7 @@ export async function sendPasswordResetForUser(userId: string) {
           // no-op: this action never needs to mutate the caller's session cookies
         },
       },
-    }
+    },
   );
 
   const { error: resetErr } = await supabase.auth.resetPasswordForEmail(email);

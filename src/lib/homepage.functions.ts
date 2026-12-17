@@ -1,5 +1,6 @@
 import { publicSupabase } from "@/lib/supabase-public";
 import { getEntryAlbums } from "@/lib/gallery.functions";
+import { eventHref } from "@/lib/event-links";
 
 export async function getGlobalHomepageItems() {
   const supabase = publicSupabase();
@@ -77,12 +78,14 @@ export async function resolveCampusLifeTileLinks(
     eventIds.length
       ? supabase
           .from("events")
-          .select("id, slug")
+          .select("id, slug, department:departments(code)")
           .in("id", eventIds)
           .eq("status", "published")
           .eq("has_detail_page", true)
           .is("deleted_at", null)
-      : Promise.resolve({ data: [] as { id: string; slug: string }[] }),
+      : Promise.resolve({
+          data: [] as { id: string; slug: string; department: { code: string } | null }[],
+        }),
   ]);
 
   const facilityMap = new Map((facilities.data ?? []).map((f) => [f.id, f]));
@@ -106,7 +109,7 @@ export async function resolveCampusLifeTileLinks(
       }
       case "event": {
         const e = tile.link_entity_id ? eventMap.get(tile.link_entity_id) : null;
-        result.set(tile.id, e ? `/campus-life/events/${e.slug}` : null);
+        result.set(tile.id, e ? eventHref(e.slug, e.department?.code) : null);
         break;
       }
       case "section":
@@ -178,6 +181,8 @@ export async function getCollegeHomepageItems(collegeSlug: string) {
     .from("colleges")
     .select("id")
     .eq("slug", collegeSlug)
+    .eq("status", "published")
+    .is("deleted_at", null)
     .maybeSingle();
   if (!college) return [];
 
@@ -202,7 +207,7 @@ export async function getLatestEvents() {
   const { data, error } = await supabase
     .from("events")
     .select(
-      "id, slug, title, tag, start_date, end_date, description, card_photo_url, album_id, registration_link, sort_order, has_detail_page",
+      "id, slug, title, tag, start_date, end_date, description, card_photo_url, album_id, registration_link, sort_order, has_detail_page, department:departments(code)",
     )
     .eq("status", "published")
     .eq("is_featured", true)

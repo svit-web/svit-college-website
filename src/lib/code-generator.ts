@@ -14,8 +14,8 @@ export function toSlug(name: string): string {
   return name
     .toLowerCase()
     .trim()
-    .replace(NON_ALPHANUMERIC_REGEX, '-')
-    .replace(LEADING_TRAILING_HYPHEN_REGEX, '');
+    .replace(NON_ALPHANUMERIC_REGEX, "-")
+    .replace(LEADING_TRAILING_HYPHEN_REGEX, "");
 }
 
 // Uppercase, hyphens allowed (departments.code, courses.code, facilities.code):
@@ -27,5 +27,5 @@ export function toCode(name: string): string {
 // Uppercase, no hyphens/separators (colleges.code): must satisfy
 // `^[A-Z0-9]+$`.
 export function toCodeStrict(name: string): string {
-  return name.toUpperCase().replace(NON_UPPER_ALPHANUMERIC_REGEX, '');
+  return name.toUpperCase().replace(NON_UPPER_ALPHANUMERIC_REGEX, "");
 }

@@ -16,7 +16,7 @@ const socialIcons: Record<string, ComponentType<{ className?: string }>> = {
 };
 
 export const metadata: Metadata = {
-  title: "SVIT Media — SVIT Vasad",
+  title: "SVIT Media - SVIT Vasad",
   description:
     "SVIT Vasad in the news, our publications, campus gallery and social media channels.",
   alternates: { canonical: "/about/media" },
@@ -34,13 +34,15 @@ export default async function MediaPage() {
         {(c?.media?.publications ?? []).map((p) => (
           <div key={p.name} className="border border-line bg-surface p-6">
             <h3 className="font-display text-lg font-medium text-navy">{p.name}</h3>
-            <p className="mt-2 text-justify text-sm text-ink-soft leading-relaxed">{p.description}</p>
+            <p className="mt-2 text-justify text-sm text-ink-soft leading-relaxed">
+              {p.description}
+            </p>
           </div>
         ))}
       </div>
 
       <div className="mt-8">
-        <div className="text-xs font-semibold uppercase tracking-wider text-crimson mb-3">
+        <div className="text-xs font-medium uppercase tracking-wider text-crimson mb-3">
           Photo Gallery
         </div>
         <Link href="/gallery" className={pillOutline}>
@@ -49,7 +51,7 @@ export default async function MediaPage() {
       </div>
 
       <div className="mt-8">
-        <div className="text-xs font-semibold uppercase tracking-wider text-crimson">Follow us</div>
+        <div className="text-xs font-medium uppercase tracking-wider text-crimson">Follow us</div>
         <div className="mt-4 flex flex-wrap gap-3">
           {(c?.media?.socialMedia ?? []).map((s) => {
             const Icon = socialIcons[s.platform] ?? ExternalLink;

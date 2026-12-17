@@ -31,7 +31,11 @@ export async function getLiveStats(): Promise<LiveStats> {
       .select("id", { count: "exact", head: true })
       .eq("status", "published")
       .is("deleted_at", null),
-    supabase.from("courses").select("id", { count: "exact", head: true }).eq("status", "published"),
+    supabase
+      .from("courses")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "published")
+      .is("deleted_at", null),
     getMiscSettings(),
   ]);
 

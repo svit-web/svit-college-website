@@ -11,14 +11,12 @@
 // Writes run in the browser with the admin's session so RLS sees `authenticated`.
 import { createClient as createNextBrowserClient } from "@/app/lib/supabase/client";
 import { publicSupabase } from "@/lib/supabase-public";
+import type { Json } from "@/integrations/supabase/types";
 
 /** The single placement_cells row that backs the unified page. */
 export const OVERVIEW_CODE = "overview";
 
-// `any` because src/integrations/supabase/types.ts is stale against the live
-// schema — it is missing placed_students entirely and the placement_cells
-// hero_title / hero_subtitle columns. Regenerating it is tracked separately.
-function serverClient(): any {
+function serverClient() {
   return publicSupabase();
 }
 
@@ -139,8 +137,7 @@ export const DEFAULT_SECTION_CONFIG: SectionConfig = {
 
 export const EMPTY_PLACEMENT_DATA: FullPlacementData = {
   heroTitle: "Training & Placement Cell",
-  heroSubtitle:
-    "Empowering SVIT graduates with world-class career opportunities, industry mentorship, and top campus recruitment.",
+  heroSubtitle: "Career training, industry mentorship and campus recruitment for SVIT graduates",
   highestPackage: "—",
   averagePackage: "—",
   aboutText: "",
@@ -186,72 +183,72 @@ export async function getPlacementContent(opts?: {
 }): Promise<FullPlacementData> {
   const sb = serverClient();
 
-    const [cellRes, studentsRes, recruitersRes] = await Promise.all([
-      sb
-        .from("placement_cells")
-        .select(
-          "about_text, hero_title, hero_subtitle, officer_name, officer_designation, officer_phone, officer_email, officer_photo_url, metadata",
-        )
-        .eq("college_code", OVERVIEW_CODE)
-        .maybeSingle(),
-      sb
-        .from("placed_students")
-        .select("id, student_name, company_name, batch_year, photo_url, status, colleges(slug)")
-        .in("status", opts?.includeDrafts ? ["published", "draft"] : ["published"])
-        .is("deleted_at", null)
-        .order("batch_year", { ascending: false })
-        .order("student_name", { ascending: true }),
-      sb
-        .from("recruiters")
-        .select("id, company_name, logo_url, sort_order")
-        .eq("status", "published")
-        .is("deleted_at", null)
-        .order("sort_order", { ascending: true }),
-    ]);
+  const [cellRes, studentsRes, recruitersRes] = await Promise.all([
+    sb
+      .from("placement_cells")
+      .select(
+        "about_text, hero_title, hero_subtitle, officer_name, officer_designation, officer_phone, officer_email, officer_photo_url, metadata",
+      )
+      .eq("college_code", OVERVIEW_CODE)
+      .maybeSingle(),
+    sb
+      .from("placed_students")
+      .select("id, student_name, company_name, batch_year, photo_url, status, colleges(slug)")
+      .in("status", opts?.includeDrafts ? ["published", "draft"] : ["published"])
+      .is("deleted_at", null)
+      .order("batch_year", { ascending: false })
+      .order("student_name", { ascending: true }),
+    sb
+      .from("recruiters")
+      .select("id, company_name, logo_url, sort_order")
+      .eq("status", "published")
+      .is("deleted_at", null)
+      .order("sort_order", { ascending: true }),
+  ]);
 
-    if (cellRes.error) throw new Error(cellRes.error.message);
-    if (studentsRes.error) throw new Error(studentsRes.error.message);
-    if (recruitersRes.error) throw new Error(recruitersRes.error.message);
+  if (cellRes.error) throw new Error(cellRes.error.message);
+  if (studentsRes.error) throw new Error(studentsRes.error.message);
+  if (recruitersRes.error) throw new Error(recruitersRes.error.message);
 
-    const cell = cellRes.data as Record<string, any> | null;
-    const meta = readMeta(cell?.metadata);
+  const cell = cellRes.data as Record<string, any> | null;
+  const meta = readMeta(cell?.metadata);
 
-    return {
-      heroTitle: cell?.hero_title || EMPTY_PLACEMENT_DATA.heroTitle,
-      heroSubtitle: cell?.hero_subtitle || EMPTY_PLACEMENT_DATA.heroSubtitle,
-      highestPackage: meta.highestPackage || EMPTY_PLACEMENT_DATA.highestPackage,
-      averagePackage: meta.averagePackage || EMPTY_PLACEMENT_DATA.averagePackage,
-      aboutText: cell?.about_text || "",
-      sectionConfig: {
-        sections: { ...DEFAULT_SECTION_CONFIG.sections, ...meta.sectionConfig?.sections },
-        order: meta.sectionConfig?.order || DEFAULT_SECTION_CONFIG.order,
-        highlights: meta.sectionConfig?.highlights || DEFAULT_HIGHLIGHTS,
-      },
-      officer: {
-        name: cell?.officer_name || "",
-        designation: cell?.officer_designation || "",
-        phone: cell?.officer_phone || "",
-        email: cell?.officer_email || "",
-        photo: cell?.officer_photo_url || null,
-      },
-      placedStudents: (studentsRes.data ?? []).map((s: any) => ({
-        id: s.id,
-        studentName: s.student_name,
-        companyName: s.company_name,
-        batchYear: s.batch_year ?? "",
-        photo: s.photo_url ?? null,
-        collegeId: s.colleges?.slug ?? "",
-        status: s.status === "draft" ? "draft" : "published",
-      })),
-      recruiters: (recruitersRes.data ?? []).map((r: any) => ({
-        id: r.id,
-        companyName: r.company_name,
-        company_name: r.company_name,
-        logo: r.logo_url ?? null,
-        sortOrder: r.sort_order ?? 0,
-      })),
-      graphicalData: meta.graphicalData ?? [],
-    };
+  return {
+    heroTitle: cell?.hero_title || EMPTY_PLACEMENT_DATA.heroTitle,
+    heroSubtitle: cell?.hero_subtitle || EMPTY_PLACEMENT_DATA.heroSubtitle,
+    highestPackage: meta.highestPackage || EMPTY_PLACEMENT_DATA.highestPackage,
+    averagePackage: meta.averagePackage || EMPTY_PLACEMENT_DATA.averagePackage,
+    aboutText: cell?.about_text || "",
+    sectionConfig: {
+      sections: { ...DEFAULT_SECTION_CONFIG.sections, ...meta.sectionConfig?.sections },
+      order: meta.sectionConfig?.order || DEFAULT_SECTION_CONFIG.order,
+      highlights: meta.sectionConfig?.highlights || DEFAULT_HIGHLIGHTS,
+    },
+    officer: {
+      name: cell?.officer_name || "",
+      designation: cell?.officer_designation || "",
+      phone: cell?.officer_phone || "",
+      email: cell?.officer_email || "",
+      photo: cell?.officer_photo_url || null,
+    },
+    placedStudents: (studentsRes.data ?? []).map((s) => ({
+      id: s.id,
+      studentName: s.student_name,
+      companyName: s.company_name,
+      batchYear: s.batch_year ?? "",
+      photo: s.photo_url ?? null,
+      collegeId: s.colleges?.slug ?? "",
+      status: s.status === "draft" ? "draft" : "published",
+    })),
+    recruiters: (recruitersRes.data ?? []).map((r) => ({
+      id: r.id,
+      companyName: r.company_name,
+      company_name: r.company_name,
+      logo: r.logo_url ?? null,
+      sortOrder: r.sort_order ?? 0,
+    })),
+    graphicalData: meta.graphicalData ?? [],
+  };
 }
 
 /** Recruiter list for pages outside the placement hub (e.g. course pages). */
@@ -264,13 +261,36 @@ export async function getAllRecruiters(): Promise<RecruiterItem[]> {
     .is("deleted_at", null)
     .order("sort_order", { ascending: true });
   if (error) throw new Error(error.message);
-  return (data ?? []).map((r: any) => ({
+  return (data ?? []).map((r) => ({
     id: r.id,
     companyName: r.company_name,
     company_name: r.company_name,
     logo: r.logo_url ?? null,
     sortOrder: r.sort_order ?? 0,
   }));
+}
+
+/**
+ * The placement % public pages display. Normally the admin-set figure
+ * (Settings → Placement %); when "use actual" is on, the most recent year of
+ * the Placement trend chart, falling back to the admin figure if the trend
+ * is empty or unreadable.
+ */
+export async function getDisplayedPlacementPercentage(
+  misc: { placement_percentage: number; placement_use_actual: boolean } | null,
+): Promise<number | null> {
+  if (!misc) return null;
+  if (!misc.placement_use_actual) return misc.placement_percentage;
+  const { data, error } = await serverClient()
+    .from("placement_cells")
+    .select("metadata")
+    .eq("college_code", OVERVIEW_CODE)
+    .maybeSingle();
+  if (error) return misc.placement_percentage;
+  const latest = [...(readMeta(data?.metadata).graphicalData ?? [])]
+    .filter((p) => Number.isFinite(Number(p.placementPercentage)))
+    .sort((a, b) => String(b.year).localeCompare(String(a.year), undefined, { numeric: true }))[0];
+  return latest ? Number(latest.placementPercentage) : misc.placement_percentage;
 }
 
 /** Colleges available to tag a placed student against. */
@@ -283,7 +303,7 @@ export async function getPlacementColleges(): Promise<CollegeOption[]> {
     .is("deleted_at", null)
     .order("sort_order", { ascending: true });
   if (error) throw new Error(error.message);
-  return (data ?? []).map((c: any) => ({ slug: c.slug, name: c.name, code: c.code }));
+  return (data ?? []).map((c) => ({ slug: c.slug, name: c.name, code: c.code }));
 }
 
 // ── Write ───────────────────────────────────────────────────────────
@@ -312,7 +332,7 @@ export async function getPlacementColleges(): Promise<CollegeOption[]> {
  * rows drafted elsewhere are never silently published or swept away.
  */
 export async function savePlacementContent(data: FullPlacementData): Promise<void> {
-  const sb = createNextBrowserClient() as any;
+  const sb = createNextBrowserClient();
 
   // Runs as one Postgres function (save_placement_content) so the overview
   // row, student cards, and recruiter list all commit or all roll back
@@ -328,9 +348,10 @@ export async function savePlacementContent(data: FullPlacementData): Promise<voi
       averagePackage: data.averagePackage,
       sectionConfig: data.sectionConfig,
       graphicalData: data.graphicalData,
-    },
-    p_students: data.placedStudents,
-    p_recruiters: data.recruiters,
+    } as unknown as Json,
+    // Interfaces lack Json's index signature; the shapes are plain JSON.
+    p_students: data.placedStudents as unknown as Json,
+    p_recruiters: data.recruiters as unknown as Json,
   });
   if (error) throw new Error(error.message);
 }

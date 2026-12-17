@@ -3,11 +3,11 @@
 // admin write (home-popup-next.ts), the public HomePopup component and the
 // admin editor's live preview.
 
-export const HOME_POPUP_KEY = 'home_popup';
+export const HOME_POPUP_KEY = "home_popup";
 
-export type HomePopupMode = 'text' | 'poster';
-export type HomePopupShape = 'portrait' | 'square' | 'landscape' | 'original';
-export type HomePopupFocus = 'center' | 'top' | 'bottom' | 'left' | 'right';
+export type HomePopupMode = "text" | "poster";
+export type HomePopupShape = "portrait" | "square" | "landscape" | "original";
+export type HomePopupFocus = "center" | "top" | "bottom" | "left" | "right";
 
 export interface HomePopupLink {
   label: string;
@@ -43,18 +43,18 @@ export interface HomePopup {
 export const HOME_POPUP_BODY_MAX = 160;
 
 export const HOME_POPUP_SHAPES: { value: HomePopupShape; label: string; hint: string }[] = [
-  { value: 'portrait', label: 'Portrait 4:5', hint: '1080 × 1350' },
-  { value: 'square', label: 'Square 1:1', hint: '1080 × 1080' },
-  { value: 'landscape', label: 'Landscape 16:9', hint: '1600 × 900' },
-  { value: 'original', label: 'Original', hint: 'no cropping' },
+  { value: "portrait", label: "Portrait 4:5", hint: "1080 × 1350" },
+  { value: "square", label: "Square 1:1", hint: "1080 × 1080" },
+  { value: "landscape", label: "Landscape 16:9", hint: "1600 × 900" },
+  { value: "original", label: "Original", hint: "no cropping" },
 ];
 
 export const HOME_POPUP_FOCUS: { value: HomePopupFocus; label: string }[] = [
-  { value: 'top', label: 'Top' },
-  { value: 'left', label: 'Left' },
-  { value: 'center', label: 'Center' },
-  { value: 'right', label: 'Right' },
-  { value: 'bottom', label: 'Bottom' },
+  { value: "top", label: "Top" },
+  { value: "left", label: "Left" },
+  { value: "center", label: "Center" },
+  { value: "right", label: "Right" },
+  { value: "bottom", label: "Bottom" },
 ];
 
 /** Starting content for a popup that has never been saved. */
@@ -63,23 +63,23 @@ export function defaultHomePopup(admissionYear: string): HomePopup {
     enabled: false,
     starts_at: null,
     ends_at: null,
-    mode: 'text',
+    mode: "text",
     eyebrow: `Admissions Open ${admissionYear}`,
-    title: 'Begin your',
-    title_accent: 'engineering journey',
-    body: 'AICTE-approved programmes on a 15-acre campus in Vasad, Gujarat. Talk to our admissions team today.',
-    primary: { label: 'Enquire Now', href: '/admissions' },
-    secondary: { label: 'Download Brochure', href: '/downloads' },
+    title: "Begin your",
+    title_accent: "engineering journey",
+    body: "AICTE-approved programmes on a 15-acre campus in Vasad, Gujarat. Talk to our admissions team today.",
+    primary: { label: "Enquire Now", href: "/admissions" },
+    secondary: { label: "Download Brochure", href: "/downloads" },
     image_url: null,
-    image_alt: '',
-    image_shape: 'portrait',
-    image_focus: 'center',
-    poster_href: '/admissions',
+    image_alt: "",
+    image_shape: "portrait",
+    image_focus: "center",
+    poster_href: "/admissions",
     minimized_label: `Admissions ${admissionYear}`,
   };
 }
 
-const str = (v: unknown, fallback = '') => (typeof v === 'string' ? v : fallback);
+const str = (v: unknown, fallback = "") => (typeof v === "string" ? v : fallback);
 const oneOf = <T extends string>(v: unknown, allowed: readonly T[], fallback: T): T =>
   allowed.includes(v as T) ? (v as T) : fallback;
 const link = (v: unknown, fallback: HomePopupLink): HomePopupLink => {
@@ -90,13 +90,13 @@ const link = (v: unknown, fallback: HomePopupLink): HomePopupLink => {
 /** Tolerant parse of the stored JSON; missing fields fall back to the defaults. */
 export function parseHomePopup(value: unknown, admissionYear: string): HomePopup {
   const d = defaultHomePopup(admissionYear);
-  if (!value || typeof value !== 'object') return d;
+  if (!value || typeof value !== "object") return d;
   const v = value as Partial<Record<keyof HomePopup, unknown>>;
   return {
     enabled: v.enabled === true,
-    starts_at: typeof v.starts_at === 'string' && v.starts_at ? v.starts_at : null,
-    ends_at: typeof v.ends_at === 'string' && v.ends_at ? v.ends_at : null,
-    mode: oneOf(v.mode, ['text', 'poster'] as const, d.mode),
+    starts_at: typeof v.starts_at === "string" && v.starts_at ? v.starts_at : null,
+    ends_at: typeof v.ends_at === "string" && v.ends_at ? v.ends_at : null,
+    mode: oneOf(v.mode, ["text", "poster"] as const, d.mode),
     eyebrow: str(v.eyebrow, d.eyebrow),
     title: str(v.title, d.title),
     // Missing on popups saved before the field existed: no accent, not the default one.
@@ -104,10 +104,18 @@ export function parseHomePopup(value: unknown, admissionYear: string): HomePopup
     body: str(v.body, d.body),
     primary: link(v.primary, d.primary),
     secondary: link(v.secondary, d.secondary),
-    image_url: typeof v.image_url === 'string' && v.image_url ? v.image_url : null,
+    image_url: typeof v.image_url === "string" && v.image_url ? v.image_url : null,
     image_alt: str(v.image_alt),
-    image_shape: oneOf(v.image_shape, ['portrait', 'square', 'landscape', 'original'] as const, d.image_shape),
-    image_focus: oneOf(v.image_focus, ['center', 'top', 'bottom', 'left', 'right'] as const, d.image_focus),
+    image_shape: oneOf(
+      v.image_shape,
+      ["portrait", "square", "landscape", "original"] as const,
+      d.image_shape,
+    ),
+    image_focus: oneOf(
+      v.image_focus,
+      ["center", "top", "bottom", "left", "right"] as const,
+      d.image_focus,
+    ),
     poster_href: str(v.poster_href, d.poster_href),
     minimized_label: str(v.minimized_label, d.minimized_label),
   };
@@ -118,21 +126,26 @@ const TOO_LONG = `Keep the text under ${HOME_POPUP_BODY_MAX} characters.`;
 /** Problems that stop the popup from being switched on. Empty = OK to publish. */
 export function homePopupProblems(p: HomePopup): string[] {
   const problems: string[] = [];
-  if (p.mode === 'text') {
-    if (!p.title.trim()) problems.push('Add a title.');
+  if (p.mode === "text") {
+    if (!p.title.trim()) problems.push("Add a title.");
     if (p.body.length > HOME_POPUP_BODY_MAX) problems.push(TOO_LONG);
-    if (p.image_url && !p.image_alt.trim()) problems.push('Add alt text for the image.');
+    if (p.image_url && !p.image_alt.trim()) problems.push("Add alt text for the image.");
   } else {
-    if (!p.image_url) problems.push('Upload a poster image.');
-    if (!p.image_alt.trim()) problems.push('Add alt text describing the poster.');
+    if (!p.image_url) problems.push("Upload a poster image.");
+    if (!p.image_alt.trim()) problems.push("Add alt text describing the poster.");
   }
-  for (const [name, l] of [['Main button', p.primary], ['Second button', p.secondary]] as const) {
-    if (Boolean(l.label.trim()) !== Boolean(l.href.trim())) problems.push(`${name} needs both text and a link (or neither).`);
+  for (const [name, l] of [
+    ["Main button", p.primary],
+    ["Second button", p.secondary],
+  ] as const) {
+    if (Boolean(l.label.trim()) !== Boolean(l.href.trim()))
+      problems.push(`${name} needs both text and a link (or neither).`);
   }
-  if (p.mode === 'text' && !(p.primary.label.trim() && p.primary.href.trim())) problems.push('Add a main button.');
-  if (!p.minimized_label.trim()) problems.push('Add a label for the minimized button.');
+  if (p.mode === "text" && !(p.primary.label.trim() && p.primary.href.trim()))
+    problems.push("Add a main button.");
+  if (!p.minimized_label.trim()) problems.push("Add a label for the minimized button.");
   if (p.starts_at && p.ends_at && new Date(p.ends_at) <= new Date(p.starts_at)) {
-    problems.push('The end date must be after the start date.');
+    problems.push("The end date must be after the start date.");
   }
   return problems;
 }
@@ -150,16 +163,16 @@ export function isHomePopupLive(p: HomePopup, now: Date = new Date()): boolean {
 const HTTP_URL_REGEX = /^https?:\/\//i;
 export const isExternalHref = (href: string) => HTTP_URL_REGEX.test(href.trim());
 
-export const SHAPE_ASPECT: Record<Exclude<HomePopupShape, 'original'>, string> = {
-  portrait: '4 / 5',
-  square: '1 / 1',
-  landscape: '16 / 9',
+export const SHAPE_ASPECT: Record<Exclude<HomePopupShape, "original">, string> = {
+  portrait: "4 / 5",
+  square: "1 / 1",
+  landscape: "16 / 9",
 };
 
 export const FOCUS_POSITION: Record<HomePopupFocus, string> = {
-  center: 'center',
-  top: 'center top',
-  bottom: 'center bottom',
-  left: 'left center',
-  right: 'right center',
+  center: "center",
+  top: "center top",
+  bottom: "center bottom",
+  left: "left center",
+  right: "right center",
 };

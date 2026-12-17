@@ -8,7 +8,7 @@ import type { EntryCardData } from "@/lib/entry";
 import { LIBRARY_FACILITY_SLUG, LIBRARY_PATH } from "@/lib/library-paths";
 
 export const metadata: Metadata = {
-  title: "Facilities — Campus Life — SVIT Vasad",
+  title: "Facilities - Campus Life - SVIT Vasad",
   description: "Academic and sports facilities across the SVIT Vasad campus.",
   alternates: { canonical: "/campus-life/facilities" },
 };

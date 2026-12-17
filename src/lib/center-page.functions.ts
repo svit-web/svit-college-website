@@ -11,6 +11,7 @@ import { compareEventsBySortOrder, formatEventDates } from "@/lib/event-types";
 import type { EntryAlbum, EntryCardData } from "@/lib/entry";
 import { notExpiredFilter } from "@/lib/mous.functions";
 import type { DeptStaffMember } from "@/lib/department-content.functions";
+import { eventHref } from "@/lib/event-links";
 
 export { COE_PATH, COE_SLUG, NSS_NCC_PATH, NSS_NCC_SLUG } from "@/lib/center-paths";
 
@@ -103,7 +104,9 @@ async function getCenterMous(centerId: string) {
 async function getCenterEvents(centerId: string): Promise<EntryCardData[]> {
   const result = await publicSupabase()
     .from("events")
-    .select("id, slug, title, description, start_date, end_date, has_detail_page, album_id, sort_order")
+    .select(
+      "id, slug, title, description, start_date, end_date, has_detail_page, album_id, sort_order, department:departments(code)",
+    )
     .eq("center_id", centerId)
     .eq("status", "published")
     .is("deleted_at", null);
@@ -123,7 +126,7 @@ async function getCenterEvents(centerId: string): Promise<EntryCardData[]> {
       description: e.description,
       cardPhotoUrl: album?.coverUrl ?? null,
       hasDetailPage: !!e.has_detail_page,
-      detailHref: e.has_detail_page ? `/campus-life/events/${e.slug}` : null,
+      detailHref: e.has_detail_page ? eventHref(e.slug, e.department?.code) : null,
       album: e.has_detail_page ? null : album,
     };
   });

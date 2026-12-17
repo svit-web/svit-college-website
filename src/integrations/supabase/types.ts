@@ -7,10 +7,30 @@ export type Json =
   | Json[]
 
 export type Database = {
-  // Allows to automatically instantiate createClient with right options
-  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
-  __InternalSupabase: {
-    PostgrestVersion: "14.5"
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
   }
   public: {
     Tables: {
@@ -73,21 +93,18 @@ export type Database = {
           {
             foreignKeyName: "accreditations_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "accreditations_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "accreditations_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -95,10 +112,10 @@ export type Database = {
       }
       achievements: {
         Row: {
-          center_id: string | null
           album_id: string | null
           card_photo_url: string | null
           category: string
+          center_id: string | null
           college_id: string | null
           created_at: string
           created_by: string | null
@@ -109,6 +126,7 @@ export type Database = {
           description: string | null
           has_detail_page: boolean
           id: string
+          image_fit: string
           metadata: Json
           scope_type: Database["public"]["Enums"]["scope_level"]
           slug: string
@@ -118,10 +136,10 @@ export type Database = {
           updated_by: string | null
         }
         Insert: {
-          center_id?: string | null
           album_id?: string | null
           card_photo_url?: string | null
           category: string
+          center_id?: string | null
           college_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -132,6 +150,7 @@ export type Database = {
           description?: string | null
           has_detail_page?: boolean
           id?: string
+          image_fit?: string
           metadata?: Json
           scope_type?: Database["public"]["Enums"]["scope_level"]
           slug: string
@@ -141,10 +160,10 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
-          center_id?: string | null
           album_id?: string | null
           card_photo_url?: string | null
           category?: string
+          center_id?: string | null
           college_id?: string | null
           created_at?: string
           created_by?: string | null
@@ -155,6 +174,7 @@ export type Database = {
           description?: string | null
           has_detail_page?: boolean
           id?: string
+          image_fit?: string
           metadata?: Json
           scope_type?: Database["public"]["Enums"]["scope_level"]
           slug?: string
@@ -167,42 +187,42 @@ export type Database = {
           {
             foreignKeyName: "achievements_album_id_fkey"
             columns: ["album_id"]
-            isOneToOne: false
             referencedRelation: "gallery_albums"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "achievements_center_id_fkey"
+            columns: ["center_id"]
+            referencedRelation: "centers"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "achievements_college_id_fkey"
             columns: ["college_id"]
-            isOneToOne: false
             referencedRelation: "colleges"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "achievements_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "achievements_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "achievements_department_id_fkey"
             columns: ["department_id"]
-            isOneToOne: false
             referencedRelation: "departments"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "achievements_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -276,14 +296,12 @@ export type Database = {
           {
             foreignKeyName: "app_settings_admin_section_id_fkey"
             columns: ["admin_section_id"]
-            isOneToOne: false
             referencedRelation: "admin_sections"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "app_settings_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -330,7 +348,6 @@ export type Database = {
           {
             foreignKeyName: "audit_logs_user_id_fkey"
             columns: ["user_id"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -389,28 +406,24 @@ export type Database = {
           {
             foreignKeyName: "board_members_college_id_fkey"
             columns: ["college_id"]
-            isOneToOne: false
             referencedRelation: "colleges"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "board_members_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "board_members_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "board_members_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -478,8 +491,25 @@ export type Database = {
           {
             foreignKeyName: "center_equipment_center_id_fkey"
             columns: ["center_id"]
-            isOneToOne: false
             referencedRelation: "centers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "center_equipment_created_by_fkey"
+            columns: ["created_by"]
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "center_equipment_deleted_by_fkey"
+            columns: ["deleted_by"]
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "center_equipment_updated_by_fkey"
+            columns: ["updated_by"]
+            referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -546,15 +576,31 @@ export type Database = {
           {
             foreignKeyName: "center_members_center_id_fkey"
             columns: ["center_id"]
-            isOneToOne: false
             referencedRelation: "centers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "center_members_created_by_fkey"
+            columns: ["created_by"]
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "center_members_deleted_by_fkey"
+            columns: ["deleted_by"]
+            referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "center_members_staff_id_fkey"
             columns: ["staff_id"]
-            isOneToOne: false
             referencedRelation: "staff_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "center_members_updated_by_fkey"
+            columns: ["updated_by"]
+            referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -627,8 +673,25 @@ export type Database = {
           {
             foreignKeyName: "center_programs_center_id_fkey"
             columns: ["center_id"]
-            isOneToOne: false
             referencedRelation: "centers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "center_programs_created_by_fkey"
+            columns: ["created_by"]
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "center_programs_deleted_by_fkey"
+            columns: ["deleted_by"]
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "center_programs_updated_by_fkey"
+            columns: ["updated_by"]
+            referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -701,21 +764,18 @@ export type Database = {
           {
             foreignKeyName: "centers_album_id_fkey"
             columns: ["album_id"]
-            isOneToOne: false
             referencedRelation: "gallery_albums"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "centers_college_id_fkey"
             columns: ["college_id"]
-            isOneToOne: false
             referencedRelation: "colleges"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "centers_institute_id_fkey"
             columns: ["institute_id"]
-            isOneToOne: false
             referencedRelation: "institutes"
             referencedColumns: ["id"]
           },
@@ -736,6 +796,10 @@ export type Database = {
           metadata: Json
           name: string
           nav_label: string | null
+          principal_message: string | null
+          principal_name: string | null
+          principal_photo_url: string | null
+          principal_title: string | null
           show_in_navigation: boolean
           slug: string
           sort_order: number
@@ -759,6 +823,10 @@ export type Database = {
           metadata?: Json
           name: string
           nav_label?: string | null
+          principal_message?: string | null
+          principal_name?: string | null
+          principal_photo_url?: string | null
+          principal_title?: string | null
           show_in_navigation?: boolean
           slug: string
           sort_order?: number
@@ -782,6 +850,10 @@ export type Database = {
           metadata?: Json
           name?: string
           nav_label?: string | null
+          principal_message?: string | null
+          principal_name?: string | null
+          principal_photo_url?: string | null
+          principal_title?: string | null
           show_in_navigation?: boolean
           slug?: string
           sort_order?: number
@@ -795,28 +867,24 @@ export type Database = {
           {
             foreignKeyName: "colleges_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "colleges_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "colleges_institute_id_fkey"
             columns: ["institute_id"]
-            isOneToOne: false
             referencedRelation: "institutes"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "colleges_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -887,42 +955,36 @@ export type Database = {
           {
             foreignKeyName: "committee_members_college_id_fkey"
             columns: ["college_id"]
-            isOneToOne: false
             referencedRelation: "colleges"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "committee_members_committee_id_fkey"
             columns: ["committee_id"]
-            isOneToOne: false
             referencedRelation: "committees"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "committee_members_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "committee_members_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "committee_members_staff_profile_id_fkey"
             columns: ["staff_profile_id"]
-            isOneToOne: false
             referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "committee_members_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -975,7 +1037,6 @@ export type Database = {
           {
             foreignKeyName: "committees_college_id_fkey"
             columns: ["college_id"]
-            isOneToOne: false
             referencedRelation: "colleges"
             referencedColumns: ["id"]
           },
@@ -1033,7 +1094,32 @@ export type Database = {
           updated_at?: string
           updated_by?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "contact_numbers_college_id_fkey"
+            columns: ["college_id"]
+            referencedRelation: "colleges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contact_numbers_created_by_fkey"
+            columns: ["created_by"]
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contact_numbers_deleted_by_fkey"
+            columns: ["deleted_by"]
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "contact_numbers_updated_by_fkey"
+            columns: ["updated_by"]
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       content_categories: {
         Row: {
@@ -1082,21 +1168,18 @@ export type Database = {
           {
             foreignKeyName: "content_categories_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "content_categories_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "content_categories_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -1197,28 +1280,24 @@ export type Database = {
           {
             foreignKeyName: "courses_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "courses_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "courses_department_id_fkey"
             columns: ["department_id"]
-            isOneToOne: false
             referencedRelation: "departments"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "courses_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -1313,35 +1392,30 @@ export type Database = {
           {
             foreignKeyName: "departments_college_id_fkey"
             columns: ["college_id"]
-            isOneToOne: false
             referencedRelation: "colleges"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "departments_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "departments_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "departments_head_of_department_id_fkey"
             columns: ["head_of_department_id"]
-            isOneToOne: false
             referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "departments_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -1394,21 +1468,18 @@ export type Database = {
           {
             foreignKeyName: "designations_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "designations_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "designations_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -1470,21 +1541,18 @@ export type Database = {
           {
             foreignKeyName: "downloads_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "downloads_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "downloads_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -1492,10 +1560,10 @@ export type Database = {
       }
       events: {
         Row: {
-          center_id: string | null
           accent_color: string | null
           album_id: string | null
           card_photo_url: string | null
+          center_id: string | null
           club_id: string | null
           college_id: string | null
           created_at: string
@@ -1528,10 +1596,10 @@ export type Database = {
           updated_by: string | null
         }
         Insert: {
-          center_id?: string | null
           accent_color?: string | null
           album_id?: string | null
           card_photo_url?: string | null
+          center_id?: string | null
           club_id?: string | null
           college_id?: string | null
           created_at?: string
@@ -1564,10 +1632,10 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
-          center_id?: string | null
           accent_color?: string | null
           album_id?: string | null
           card_photo_url?: string | null
+          center_id?: string | null
           club_id?: string | null
           college_id?: string | null
           created_at?: string
@@ -1603,63 +1671,60 @@ export type Database = {
           {
             foreignKeyName: "events_album_id_fkey"
             columns: ["album_id"]
-            isOneToOne: false
             referencedRelation: "gallery_albums"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "events_center_id_fkey"
+            columns: ["center_id"]
+            referencedRelation: "centers"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "events_club_id_fkey"
             columns: ["club_id"]
-            isOneToOne: false
             referencedRelation: "student_clubs"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "events_college_id_fkey"
             columns: ["college_id"]
-            isOneToOne: false
             referencedRelation: "colleges"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "events_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "events_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "events_department_id_fkey"
             columns: ["department_id"]
-            isOneToOne: false
             referencedRelation: "departments"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "events_featured_by_fkey"
             columns: ["featured_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "events_seo_id_fkey"
             columns: ["seo_id"]
-            isOneToOne: false
             referencedRelation: "seo_metadata"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "events_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -1757,63 +1822,54 @@ export type Database = {
           {
             foreignKeyName: "facilities_admin_section_id_fkey"
             columns: ["admin_section_id"]
-            isOneToOne: false
             referencedRelation: "admin_sections"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "facilities_album_id_fkey"
             columns: ["album_id"]
-            isOneToOne: false
             referencedRelation: "gallery_albums"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "facilities_college_id_fkey"
             columns: ["college_id"]
-            isOneToOne: false
             referencedRelation: "colleges"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "facilities_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "facilities_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "facilities_department_id_fkey"
             columns: ["department_id"]
-            isOneToOne: false
             referencedRelation: "departments"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "facilities_institute_id_fkey"
             columns: ["institute_id"]
-            isOneToOne: false
             referencedRelation: "institutes"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "facilities_parent_id_fkey"
             columns: ["parent_id"]
-            isOneToOne: false
             referencedRelation: "facilities"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "facilities_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -1884,35 +1940,30 @@ export type Database = {
           {
             foreignKeyName: "gallery_albums_college_id_fkey"
             columns: ["college_id"]
-            isOneToOne: false
             referencedRelation: "colleges"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "gallery_albums_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "gallery_albums_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "gallery_albums_department_id_fkey"
             columns: ["department_id"]
-            isOneToOne: false
             referencedRelation: "departments"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "gallery_albums_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -1974,28 +2025,24 @@ export type Database = {
           {
             foreignKeyName: "gallery_media_album_id_fkey"
             columns: ["album_id"]
-            isOneToOne: false
             referencedRelation: "gallery_albums"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "gallery_media_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "gallery_media_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "gallery_media_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -2099,35 +2146,30 @@ export type Database = {
           {
             foreignKeyName: "homepage_items_college_id_fkey"
             columns: ["college_id"]
-            isOneToOne: false
             referencedRelation: "colleges"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "homepage_items_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "homepage_items_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "homepage_items_department_id_fkey"
             columns: ["department_id"]
-            isOneToOne: false
             referencedRelation: "departments"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "homepage_items_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -2183,21 +2225,18 @@ export type Database = {
           {
             foreignKeyName: "inquiry_forms_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "inquiry_forms_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "inquiry_forms_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -2253,28 +2292,24 @@ export type Database = {
           {
             foreignKeyName: "inquiry_submissions_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "inquiry_submissions_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "inquiry_submissions_form_id_fkey"
             columns: ["form_id"]
-            isOneToOne: false
             referencedRelation: "inquiry_forms"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "inquiry_submissions_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -2336,28 +2371,24 @@ export type Database = {
           {
             foreignKeyName: "institutes_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "institutes_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "institutes_trust_id_fkey"
             columns: ["trust_id"]
-            isOneToOne: false
             referencedRelation: "trusts"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "institutes_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -2412,7 +2443,26 @@ export type Database = {
           updated_by?: string | null
           value?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "library_info_items_created_by_fkey"
+            columns: ["created_by"]
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_info_items_deleted_by_fkey"
+            columns: ["deleted_by"]
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_info_items_updated_by_fkey"
+            columns: ["updated_by"]
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       library_resources: {
         Row: {
@@ -2472,7 +2522,26 @@ export type Database = {
           updated_by?: string | null
           website_url?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "library_resources_created_by_fkey"
+            columns: ["created_by"]
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_resources_deleted_by_fkey"
+            columns: ["deleted_by"]
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "library_resources_updated_by_fkey"
+            columns: ["updated_by"]
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       media_files: {
         Row: {
@@ -2542,35 +2611,30 @@ export type Database = {
           {
             foreignKeyName: "media_files_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "media_files_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "media_files_department_id_fkey"
             columns: ["department_id"]
-            isOneToOne: false
             referencedRelation: "departments"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "media_files_folder_id_fkey"
             columns: ["folder_id"]
-            isOneToOne: false
             referencedRelation: "media_folders"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "media_files_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -2626,35 +2690,30 @@ export type Database = {
           {
             foreignKeyName: "media_folders_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "media_folders_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "media_folders_department_id_fkey"
             columns: ["department_id"]
-            isOneToOne: false
             referencedRelation: "departments"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "media_folders_parent_id_fkey"
             columns: ["parent_id"]
-            isOneToOne: false
             referencedRelation: "media_folders"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "media_folders_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -2731,42 +2790,36 @@ export type Database = {
           {
             foreignKeyName: "menu_items_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "menu_items_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "menu_items_menu_id_fkey"
             columns: ["menu_id"]
-            isOneToOne: false
             referencedRelation: "menus"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "menu_items_page_id_fkey"
             columns: ["page_id"]
-            isOneToOne: false
             referencedRelation: "pages"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "menu_items_parent_id_fkey"
             columns: ["parent_id"]
-            isOneToOne: false
             referencedRelation: "menu_items"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "menu_items_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -2816,21 +2869,18 @@ export type Database = {
           {
             foreignKeyName: "menus_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "menus_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "menus_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -2838,9 +2888,9 @@ export type Database = {
       }
       mous: {
         Row: {
+          activities: string[] | null
           center_id: string | null
           college_id: string | null
-          activities: string[] | null
           created_at: string
           created_by: string | null
           deleted_at: string | null
@@ -2860,9 +2910,9 @@ export type Database = {
           updated_by: string | null
         }
         Insert: {
+          activities?: string[] | null
           center_id?: string | null
           college_id?: string | null
-          activities?: string[] | null
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
@@ -2882,9 +2932,9 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
+          activities?: string[] | null
           center_id?: string | null
           college_id?: string | null
-          activities?: string[] | null
           created_at?: string
           created_by?: string | null
           deleted_at?: string | null
@@ -2905,23 +2955,38 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "mous_center_id_fkey"
+            columns: ["center_id"]
+            referencedRelation: "centers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mous_college_id_fkey"
+            columns: ["college_id"]
+            referencedRelation: "colleges"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "mous_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "mous_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mous_department_id_fkey"
+            columns: ["department_id"]
+            referencedRelation: "departments"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "mous_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -2989,35 +3054,30 @@ export type Database = {
           {
             foreignKeyName: "pages_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "pages_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "pages_parent_id_fkey"
             columns: ["parent_id"]
-            isOneToOne: false
             referencedRelation: "pages"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "pages_seo_id_fkey"
             columns: ["seo_id"]
-            isOneToOne: false
             referencedRelation: "seo_metadata"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "pages_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -3073,21 +3133,18 @@ export type Database = {
           {
             foreignKeyName: "placed_students_college_id_fkey"
             columns: ["college_id"]
-            isOneToOne: false
             referencedRelation: "colleges"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "placed_students_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "placed_students_department_id_fkey"
             columns: ["department_id"]
-            isOneToOne: false
             referencedRelation: "departments"
             referencedColumns: ["id"]
           },
@@ -3156,60 +3213,6 @@ export type Database = {
         }
         Relationships: []
       }
-      principal_messages: {
-        Row: {
-          college_id: string | null
-          created_at: string
-          created_by: string | null
-          deleted_at: string | null
-          deleted_by: string | null
-          id: string
-          content: string
-          metadata: Json
-          name: string
-          photo_url: string | null
-          sort_order: number
-          status: Database["public"]["Enums"]["content_status"]
-          title: string | null
-          updated_at: string
-          updated_by: string | null
-        }
-        Insert: {
-          college_id?: string | null
-          created_at?: string
-          created_by?: string | null
-          deleted_at?: string | null
-          deleted_by?: string | null
-          id?: string
-          content?: string
-          metadata?: Json
-          name: string
-          photo_url?: string | null
-          sort_order?: number
-          status?: Database["public"]["Enums"]["content_status"]
-          title?: string | null
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Update: {
-          college_id?: string | null
-          created_at?: string
-          created_by?: string | null
-          deleted_at?: string | null
-          deleted_by?: string | null
-          id?: string
-          content?: string
-          metadata?: Json
-          name?: string
-          photo_url?: string | null
-          sort_order?: number
-          status?: Database["public"]["Enums"]["content_status"]
-          title?: string | null
-          updated_at?: string
-          updated_by?: string | null
-        }
-        Relationships: []
-      }
       posts: {
         Row: {
           album_id: string | null
@@ -3224,6 +3227,7 @@ export type Database = {
           department_id: string | null
           expires_at: string | null
           id: string
+          image_fit: string
           is_featured: boolean
           metadata: Json
           published_at: string | null
@@ -3249,6 +3253,7 @@ export type Database = {
           department_id?: string | null
           expires_at?: string | null
           id?: string
+          image_fit?: string
           is_featured?: boolean
           metadata?: Json
           published_at?: string | null
@@ -3274,6 +3279,7 @@ export type Database = {
           department_id?: string | null
           expires_at?: string | null
           id?: string
+          image_fit?: string
           is_featured?: boolean
           metadata?: Json
           published_at?: string | null
@@ -3290,56 +3296,127 @@ export type Database = {
           {
             foreignKeyName: "posts_album_id_fkey"
             columns: ["album_id"]
-            isOneToOne: false
             referencedRelation: "gallery_albums"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "posts_category_id_fkey"
             columns: ["category_id"]
-            isOneToOne: false
             referencedRelation: "content_categories"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "posts_college_id_fkey"
             columns: ["college_id"]
-            isOneToOne: false
             referencedRelation: "colleges"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "posts_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "posts_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "posts_department_id_fkey"
             columns: ["department_id"]
-            isOneToOne: false
             referencedRelation: "departments"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "posts_seo_id_fkey"
             columns: ["seo_id"]
-            isOneToOne: false
             referencedRelation: "seo_metadata"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "posts_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      principal_messages: {
+        Row: {
+          college_id: string | null
+          content: string
+          created_at: string
+          created_by: string | null
+          deleted_at: string | null
+          deleted_by: string | null
+          id: string
+          metadata: Json
+          name: string
+          photo_url: string | null
+          sort_order: number
+          status: Database["public"]["Enums"]["content_status"]
+          title: string | null
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          college_id?: string | null
+          content?: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          id?: string
+          metadata?: Json
+          name: string
+          photo_url?: string | null
+          sort_order?: number
+          status?: Database["public"]["Enums"]["content_status"]
+          title?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          college_id?: string | null
+          content?: string
+          created_at?: string
+          created_by?: string | null
+          deleted_at?: string | null
+          deleted_by?: string | null
+          id?: string
+          metadata?: Json
+          name?: string
+          photo_url?: string | null
+          sort_order?: number
+          status?: Database["public"]["Enums"]["content_status"]
+          title?: string | null
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "principal_messages_college_id_fkey"
+            columns: ["college_id"]
+            referencedRelation: "colleges"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "principal_messages_created_by_fkey"
+            columns: ["created_by"]
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "principal_messages_deleted_by_fkey"
+            columns: ["deleted_by"]
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "principal_messages_updated_by_fkey"
+            columns: ["updated_by"]
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -3395,21 +3472,18 @@ export type Database = {
           {
             foreignKeyName: "recruiters_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "recruiters_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "recruiters_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -3459,21 +3533,18 @@ export type Database = {
           {
             foreignKeyName: "roles_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "roles_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "roles_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -3535,7 +3606,6 @@ export type Database = {
           {
             foreignKeyName: "scholarships_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -3609,21 +3679,18 @@ export type Database = {
           {
             foreignKeyName: "seo_metadata_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "seo_metadata_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "seo_metadata_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -3706,28 +3773,24 @@ export type Database = {
           {
             foreignKeyName: "sports_album_id_fkey"
             columns: ["album_id"]
-            isOneToOne: false
             referencedRelation: "gallery_albums"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "sports_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "sports_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "sports_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -3780,21 +3843,18 @@ export type Database = {
           {
             foreignKeyName: "staff_achievements_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "staff_achievements_staff_id_fkey"
             columns: ["staff_id"]
-            isOneToOne: false
             referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "staff_achievements_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -3859,42 +3919,36 @@ export type Database = {
           {
             foreignKeyName: "staff_department_assignments_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "staff_department_assignments_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "staff_department_assignments_department_id_fkey"
             columns: ["department_id"]
-            isOneToOne: false
             referencedRelation: "departments"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "staff_department_assignments_designation_id_fkey"
             columns: ["designation_id"]
-            isOneToOne: false
             referencedRelation: "designations"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "staff_department_assignments_staff_id_fkey"
             columns: ["staff_id"]
-            isOneToOne: false
             referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "staff_department_assignments_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -3947,21 +4001,18 @@ export type Database = {
           {
             foreignKeyName: "staff_posts_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "staff_posts_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "staff_posts_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -4059,28 +4110,24 @@ export type Database = {
           {
             foreignKeyName: "staff_profiles_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "staff_profiles_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "staff_profiles_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "staff_profiles_user_id_fkey"
             columns: ["user_id"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -4148,28 +4195,24 @@ export type Database = {
           {
             foreignKeyName: "staff_work_experience_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "staff_work_experience_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "staff_work_experience_staff_id_fkey"
             columns: ["staff_id"]
-            isOneToOne: false
             referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "staff_work_experience_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -4190,6 +4233,7 @@ export type Database = {
           featured: boolean | null
           has_detail_page: boolean
           id: string
+          image_fit: string
           logo_url: string | null
           metadata: Json
           name: string
@@ -4214,6 +4258,7 @@ export type Database = {
           featured?: boolean | null
           has_detail_page?: boolean
           id?: string
+          image_fit?: string
           logo_url?: string | null
           metadata?: Json
           name: string
@@ -4238,6 +4283,7 @@ export type Database = {
           featured?: boolean | null
           has_detail_page?: boolean
           id?: string
+          image_fit?: string
           logo_url?: string | null
           metadata?: Json
           name?: string
@@ -4252,42 +4298,36 @@ export type Database = {
           {
             foreignKeyName: "student_clubs_album_id_fkey"
             columns: ["album_id"]
-            isOneToOne: false
             referencedRelation: "gallery_albums"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "student_clubs_coordinator_id_fkey"
             columns: ["coordinator_id"]
-            isOneToOne: false
             referencedRelation: "staff_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "student_clubs_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "student_clubs_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "student_clubs_department_id_fkey"
             columns: ["department_id"]
-            isOneToOne: false
             referencedRelation: "departments"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "student_clubs_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -4346,21 +4386,18 @@ export type Database = {
           {
             foreignKeyName: "trusts_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "trusts_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "trusts_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -4473,63 +4510,54 @@ export type Database = {
           {
             foreignKeyName: "user_roles_college_id_fkey"
             columns: ["college_id"]
-            isOneToOne: false
             referencedRelation: "colleges"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "user_roles_created_by_fkey"
             columns: ["created_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "user_roles_deleted_by_fkey"
             columns: ["deleted_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "user_roles_department_id_fkey"
             columns: ["department_id"]
-            isOneToOne: false
             referencedRelation: "departments"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "user_roles_institute_id_fkey"
             columns: ["institute_id"]
-            isOneToOne: false
             referencedRelation: "institutes"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "user_roles_role_id_fkey"
             columns: ["role_id"]
-            isOneToOne: false
             referencedRelation: "roles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "user_roles_trust_id_fkey"
             columns: ["trust_id"]
-            isOneToOne: false
             referencedRelation: "trusts"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "user_roles_updated_by_fkey"
             columns: ["updated_by"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
           {
             foreignKeyName: "user_roles_user_id_fkey"
             columns: ["user_id"]
-            isOneToOne: false
             referencedRelation: "user_profiles"
             referencedColumns: ["id"]
           },
@@ -4594,7 +4622,6 @@ export type Database = {
           {
             foreignKeyName: "user_section_grants_section_id_fkey"
             columns: ["section_id"]
-            isOneToOne: false
             referencedRelation: "admin_sections"
             referencedColumns: ["id"]
           },
@@ -4605,6 +4632,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      can_write_center: { Args: { p_center_id: string }; Returns: boolean }
       can_write_entry_album: {
         Args: { target_album_id: string }
         Returns: boolean
@@ -4635,9 +4663,33 @@ export type Database = {
         }
         Returns: boolean
       }
+      delete_unassigned_staff: {
+        Args: { p_staff_id: string }
+        Returns: undefined
+      }
       get_table_schema_info: { Args: { target_table: string }; Returns: Json }
       is_any_admin: { Args: never; Returns: boolean }
       is_global_admin: { Args: never; Returns: boolean }
+      list_unassigned_staff: {
+        Args: { p_include_deleted?: boolean }
+        Returns: {
+          created_at: string
+          deleted_at: string
+          email: string
+          employee_code: string
+          first_name: string
+          id: string
+          last_name: string
+          middle_name: string
+          photo_url: string
+          status: string
+          title: string
+        }[]
+      }
+      restore_unassigned_staff: {
+        Args: { p_staff_id: string }
+        Returns: undefined
+      }
       save_placement_content: {
         Args: { p_cell: Json; p_recruiters: Json; p_students: Json }
         Returns: undefined
@@ -4685,12 +4737,12 @@ export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -4714,11 +4766,11 @@ export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -4739,11 +4791,11 @@ export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
     | keyof DefaultSchema["Tables"]
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
+  TableName extends DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -4764,11 +4816,11 @@ export type Enums<
   DefaultSchemaEnumNameOrOptions extends
     | keyof DefaultSchema["Enums"]
     | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaEnumNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -4781,11 +4833,11 @@ export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
     | keyof DefaultSchema["CompositeTypes"]
     | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never) = never,
+    : never = never,
 > = PublicCompositeTypeNameOrOptions extends {
   schema: keyof DatabaseWithoutInternals
 }
@@ -4795,6 +4847,9 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {
       content_status: ["draft", "published", "archived"],

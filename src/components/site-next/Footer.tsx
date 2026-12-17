@@ -131,8 +131,8 @@ export function Footer({ contactInfo, contactNumbers, footerNav, misc, logoUrl }
           <div className="lg:col-span-2 mb-2 md:mb-0">
             <Logo logoUrl={logoUrl} instituteName={site.fullName} />
             <p className="mt-4 text-sm text-ink-soft max-w-sm">
-              {site.fullName} — a premier institute committed to excellence in education, research
-              and community impact{misc?.year_established ? ` since ${misc.year_established}` : ""}.
+              {site.fullName}, an AICTE-approved institute for education, research and community
+              impact{misc?.year_established ? ` since ${misc.year_established}` : ""}.
             </p>
             <div className="mt-5 space-y-2 text-sm">
               {site.address && (
@@ -228,7 +228,9 @@ function ContactNumberLine({ number: n }: { number: ContactNumber }) {
   // Fax numbers aren't dialable from a browser — plain text.
   if (n.kind === "fax") return <div className="flex items-center gap-2 py-1">{content}</div>;
   const href =
-    n.kind === "whatsapp" ? `https://wa.me/${digits.replace(LEADING_PLUS_REGEX, "")}` : `tel:${digits}`;
+    n.kind === "whatsapp"
+      ? `https://wa.me/${digits.replace(LEADING_PLUS_REGEX, "")}`
+      : `tel:${digits}`;
   return (
     <a
       href={href}
@@ -257,11 +259,11 @@ function FooterCol({
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
         className="flex w-full items-center justify-between py-3 md:hidden"
       >
-        <h4 className="font-display text-sm font-bold uppercase tracking-widest text-navy">
-          {title}
-        </h4>
+        {/* A heading is not valid inside a button; keep the look on a span. */}
+        <span className="font-display text-sm font-medium text-navy">{title}</span>
         <motion.div
           animate={{ rotate: open ? 180 : 0 }}
           transition={{ type: "spring", bounce: 0, duration: 0.25 }}
@@ -271,9 +273,7 @@ function FooterCol({
       </button>
 
       {/* Desktop: always visible heading */}
-      <h4 className="hidden md:block font-display text-sm font-bold uppercase tracking-widest text-navy">
-        {title}
-      </h4>
+      <h4 className="hidden md:block font-display text-sm font-medium text-navy">{title}</h4>
 
       {/* Mobile: animated accordion */}
       <AnimatePresence initial={false}>

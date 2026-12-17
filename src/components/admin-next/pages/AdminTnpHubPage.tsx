@@ -1,9 +1,24 @@
-'use client';
+"use client";
 
-import { useState, useEffect } from 'react';
-import { toast } from 'sonner';
-import { Sparkles, ExternalLink, Eye, EyeOff, Save, Plus, Trash2, Pencil, GraduationCap, ShieldCheck, UserCircle2, BarChart3, FileText, LayoutDashboard } from 'lucide-react';
-import { MediaUploader } from '@/components/admin-next/MediaUploader';
+import { useState, useEffect } from "react";
+import { toast } from "sonner";
+import {
+  Sparkles,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  Save,
+  Plus,
+  Trash2,
+  Pencil,
+  GraduationCap,
+  ShieldCheck,
+  UserCircle2,
+  BarChart3,
+  FileText,
+  LayoutDashboard,
+} from "lucide-react";
+import { MediaUploader } from "@/components/admin-next/MediaUploader";
 import {
   getPlacementContent,
   getPlacementColleges,
@@ -16,21 +31,21 @@ import {
   type PlacedStudent,
   type RecruiterItem,
   type SectionVisibility,
-} from '@/lib/placement.functions';
+} from "@/lib/placement.functions";
 
 const ICON_OPTIONS = [
-  'Target',
-  'MessagesSquare',
-  'Briefcase',
-  'CalendarCheck',
-  'UserCheck',
-  'Award',
-  'BookOpen',
-  'GraduationCap',
-  'Building2',
-  'Sparkles',
-  'CheckCircle2',
-  'TrendingUp',
+  "Target",
+  "MessagesSquare",
+  "Briefcase",
+  "CalendarCheck",
+  "UserCheck",
+  "Award",
+  "BookOpen",
+  "GraduationCap",
+  "Building2",
+  "Sparkles",
+  "CheckCircle2",
+  "TrendingUp",
 ];
 
 export function AdminTnpHubPage() {
@@ -38,7 +53,9 @@ export function AdminTnpHubPage() {
   const [colleges, setColleges] = useState<CollegeOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState<'toggles' | 'hero' | 'about' | 'trend' | 'students' | 'recruiters' | 'officer'>('toggles');
+  const [activeTab, setActiveTab] = useState<
+    "toggles" | "hero" | "about" | "trend" | "students" | "recruiters" | "officer"
+  >("toggles");
 
   useEffect(() => {
     let cancelled = false;
@@ -66,7 +83,7 @@ export function AdminTnpHubPage() {
       await savePlacementContent(data);
       const fresh = await getPlacementContent({ includeDrafts: true });
       setData(fresh);
-      toast.success('Training & Placement Cell content saved successfully!');
+      toast.success("Training & Placement Cell content saved successfully!");
     } catch (err) {
       toast.error(`Save failed: ${(err as Error).message}`);
     } finally {
@@ -87,12 +104,12 @@ export function AdminTnpHubPage() {
     }));
   };
 
-  const [newHighlightIcon, setNewHighlightIcon] = useState('Target');
-  const [newHighlightLabel, setNewHighlightLabel] = useState('');
+  const [newHighlightIcon, setNewHighlightIcon] = useState("Target");
+  const [newHighlightLabel, setNewHighlightLabel] = useState("");
 
   const addHighlight = () => {
     if (!newHighlightLabel.trim()) {
-      toast.error('Highlight label is required');
+      toast.error("Highlight label is required");
       return;
     }
     const item: PlacementHighlight = {
@@ -107,8 +124,8 @@ export function AdminTnpHubPage() {
         highlights: [...(prev.sectionConfig?.highlights || []), item],
       },
     }));
-    setNewHighlightLabel('');
-    toast.success('Highlight added');
+    setNewHighlightLabel("");
+    toast.success("Highlight added");
   };
 
   const deleteHighlight = (id: string) => {
@@ -121,13 +138,13 @@ export function AdminTnpHubPage() {
     }));
   };
 
-  const [newYear, setNewYear] = useState('2026');
-  const [newPlaced, setNewPlaced] = useState('220');
-  const [newPct, setNewPct] = useState('95');
+  const [newYear, setNewYear] = useState("2026");
+  const [newPlaced, setNewPlaced] = useState("220");
+  const [newPct, setNewPct] = useState("95");
 
   const addTrendYear = () => {
     if (!newYear.trim()) {
-      toast.error('Year is required');
+      toast.error("Year is required");
       return;
     }
     const point: PlacementYearPoint = {
@@ -140,7 +157,7 @@ export function AdminTnpHubPage() {
       graphicalData: [...prev.graphicalData, point],
     }));
     setNewYear(`${parseInt(newYear, 10) + 1 || 2027}`);
-    toast.success('Trend data point added');
+    toast.success("Trend data point added");
   };
 
   const deleteTrendYear = (year: string) => {
@@ -153,25 +170,25 @@ export function AdminTnpHubPage() {
   const [showStudentModal, setShowStudentModal] = useState(false);
   const [editingStudentId, setEditingStudentId] = useState<string | null>(null);
   const [studentForm, setStudentForm] = useState<PlacedStudent>({
-    id: '',
-    studentName: '',
-    companyName: '',
-    batchYear: '2024',
+    id: "",
+    studentName: "",
+    companyName: "",
+    batchYear: "2024",
     photo: null,
-    collegeId: '',
-    status: 'published',
+    collegeId: "",
+    status: "published",
   });
 
   const openAddStudent = () => {
     setEditingStudentId(null);
     setStudentForm({
       id: `s_${Date.now()}`,
-      studentName: '',
-      companyName: '',
-      batchYear: '2024',
+      studentName: "",
+      companyName: "",
+      batchYear: "2024",
       photo: null,
-      collegeId: colleges[0]?.slug ?? '',
-      status: 'published',
+      collegeId: colleges[0]?.slug ?? "",
+      status: "published",
     });
     setShowStudentModal(true);
   };
@@ -184,26 +201,28 @@ export function AdminTnpHubPage() {
 
   const saveStudent = () => {
     if (!studentForm.studentName.trim() || !studentForm.companyName.trim()) {
-      toast.error('Student name and company name are required');
+      toast.error("Student name and company name are required");
       return;
     }
     if (!studentForm.collegeId) {
-      toast.error('Pick the college this student belongs to');
+      toast.error("Pick the college this student belongs to");
       return;
     }
 
     if (editingStudentId) {
       setData((prev) => ({
         ...prev,
-        placedStudents: prev.placedStudents.map((s) => (s.id === editingStudentId ? studentForm : s)),
+        placedStudents: prev.placedStudents.map((s) =>
+          s.id === editingStudentId ? studentForm : s,
+        ),
       }));
-      toast.success('Student card updated');
+      toast.success("Student card updated");
     } else {
       setData((prev) => ({
         ...prev,
         placedStudents: [studentForm, ...prev.placedStudents],
       }));
-      toast.success('Student card added');
+      toast.success("Student card added");
     }
     setShowStudentModal(false);
   };
@@ -213,16 +232,20 @@ export function AdminTnpHubPage() {
       ...prev,
       placedStudents: prev.placedStudents.filter((s) => s.id !== id),
     }));
-    toast.success('Student card deleted');
+    toast.success("Student card deleted");
   };
 
   const [showRecruiterModal, setShowRecruiterModal] = useState(false);
   const [editingRecruiterId, setEditingRecruiterId] = useState<string | null>(null);
-  const [recruiterForm, setRecruiterForm] = useState<RecruiterItem>({ id: '', companyName: '', logo: null });
+  const [recruiterForm, setRecruiterForm] = useState<RecruiterItem>({
+    id: "",
+    companyName: "",
+    logo: null,
+  });
 
   const openAddRecruiter = () => {
     setEditingRecruiterId(null);
-    setRecruiterForm({ id: `r_${Date.now()}`, companyName: '', logo: null });
+    setRecruiterForm({ id: `r_${Date.now()}`, companyName: "", logo: null });
     setShowRecruiterModal(true);
   };
 
@@ -234,7 +257,7 @@ export function AdminTnpHubPage() {
 
   const saveRecruiter = () => {
     if (!recruiterForm.companyName.trim()) {
-      toast.error('Company name is required');
+      toast.error("Company name is required");
       return;
     }
 
@@ -243,13 +266,13 @@ export function AdminTnpHubPage() {
         ...prev,
         recruiters: prev.recruiters.map((r) => (r.id === editingRecruiterId ? recruiterForm : r)),
       }));
-      toast.success('Recruiter logo updated');
+      toast.success("Recruiter logo updated");
     } else {
       setData((prev) => ({
         ...prev,
         recruiters: [...prev.recruiters, recruiterForm],
       }));
-      toast.success('Recruiter logo added');
+      toast.success("Recruiter logo added");
     }
     setShowRecruiterModal(false);
   };
@@ -259,11 +282,15 @@ export function AdminTnpHubPage() {
       ...prev,
       recruiters: prev.recruiters.filter((r) => r.id !== id),
     }));
-    toast.success('Recruiter deleted');
+    toast.success("Recruiter deleted");
   };
 
   if (loading) {
-    return <div className="max-w-5xl py-20 text-center text-sm font-semibold text-slate-500">Loading Training &amp; Placement content…</div>;
+    return (
+      <div className="max-w-5xl py-20 text-center text-sm font-semibold text-slate-500">
+        Loading Training &amp; Placement content…
+      </div>
+    );
   }
 
   return (
@@ -275,12 +302,18 @@ export function AdminTnpHubPage() {
             Training &amp; Placement Hub Manager
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Full control over /placement hero, metric ticker, about block, trend statistics, placed student showcase, recruiter wall, and officer contact card.
+            Full control over /placement hero, metric ticker, about block, trend statistics, placed
+            student showcase, recruiter wall, and officer contact card.
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <a href="/placement" target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition">
+          <a
+            href="/placement"
+            target="_blank"
+            rel="noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition"
+          >
             <ExternalLink className="h-3.5 w-3.5 text-slate-400" />
             Preview Public /placement
           </a>
@@ -290,20 +323,20 @@ export function AdminTnpHubPage() {
             className="inline-flex items-center gap-1.5 rounded-lg bg-navy px-4 py-1.5 text-xs font-bold text-white hover:bg-navy/90 transition shadow-xs disabled:opacity-60"
           >
             <Save className="h-3.5 w-3.5 text-gold" />
-            {saving ? 'Saving…' : 'Save Changes'}
+            {saving ? "Saving…" : "Save Changes"}
           </button>
         </div>
       </div>
 
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
         {[
-          { id: 'toggles', label: 'Section Toggles', icon: Eye },
-          { id: 'hero', label: 'Hero & Ticker', icon: LayoutDashboard },
-          { id: 'about', label: 'About & Services', icon: FileText },
-          { id: 'trend', label: 'Trend Graph', icon: BarChart3 },
-          { id: 'students', label: 'Placed Students', icon: GraduationCap },
-          { id: 'recruiters', label: 'Recruiters', icon: ShieldCheck },
-          { id: 'officer', label: 'TNP Officer', icon: UserCircle2 },
+          { id: "toggles", label: "Section Toggles", icon: Eye },
+          { id: "hero", label: "Hero & Ticker", icon: LayoutDashboard },
+          { id: "about", label: "About & Services", icon: FileText },
+          { id: "trend", label: "Trend Graph", icon: BarChart3 },
+          { id: "students", label: "Placed Students", icon: GraduationCap },
+          { id: "recruiters", label: "Recruiters", icon: ShieldCheck },
+          { id: "officer", label: "TNP Officer", icon: UserCircle2 },
         ].map((t) => {
           const Icon = t.icon;
           const isActive = activeTab === t.id;
@@ -311,7 +344,7 @@ export function AdminTnpHubPage() {
             <button
               key={t.id}
               onClick={() => setActiveTab(t.id as any)}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${isActive ? 'bg-navy text-white shadow-xs' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900'}`}
+              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${isActive ? "bg-navy text-white shadow-xs" : "bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900"}`}
             >
               <Icon className="h-3.5 w-3.5" />
               {t.label}
@@ -320,28 +353,58 @@ export function AdminTnpHubPage() {
         })}
       </div>
 
-      {activeTab === 'toggles' && (
+      {activeTab === "toggles" && (
         <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
           <div>
             <h2 className="text-sm font-bold text-slate-900">Public Section Toggles</h2>
-            <p className="text-xs text-slate-500 mt-0.5">Toggle any of the body sections on or off. Disabled sections will be hidden on the public /placement page without code changes.</p>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Toggle any of the body sections on or off. Disabled sections will be hidden on the
+              public /placement page without code changes.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 pt-2">
             {[
-              { key: 'about', label: 'About T&P Cell Block', desc: 'Highlights list & institutional overview card' },
-              { key: 'trend', label: 'Year-on-Year Trend Chart', desc: 'Interactive bar chart & summary stats' },
-              { key: 'placedStudents', label: 'Placed Students Showcase', desc: 'Student cards with photos & pagination' },
-              { key: 'recruiters', label: 'Recruiting Partners Logo Wall', desc: 'Partner logo grid with pagination' },
-              { key: 'officer', label: 'T&P Officer Contact Card', desc: 'Leadership details, phone & email' },
+              {
+                key: "about",
+                label: "About T&P Cell Block",
+                desc: "Highlights list & institutional overview card",
+              },
+              {
+                key: "trend",
+                label: "Year-on-Year Trend Chart",
+                desc: "Interactive bar chart & summary stats",
+              },
+              {
+                key: "placedStudents",
+                label: "Placed Students Showcase",
+                desc: "Student cards with photos & pagination",
+              },
+              {
+                key: "recruiters",
+                label: "Recruiting Partners Logo Wall",
+                desc: "Partner logo grid with pagination",
+              },
+              {
+                key: "officer",
+                label: "T&P Officer Contact Card",
+                desc: "Leadership details, phone & email",
+              },
             ].map((s) => {
               const key = s.key as keyof SectionVisibility;
               const isEnabled = data.sectionConfig?.sections?.[key] ?? true;
               return (
-                <div key={s.key} className={`flex items-start justify-between rounded-xl border p-4 transition ${isEnabled ? 'border-navy/30 bg-navy/5' : 'border-slate-200 bg-slate-50 opacity-60'}`}>
+                <div
+                  key={s.key}
+                  className={`flex items-start justify-between rounded-xl border p-4 transition ${isEnabled ? "border-navy/30 bg-navy/5" : "border-slate-200 bg-slate-50 opacity-60"}`}
+                >
                   <div className="space-y-1">
                     <div className="text-xs font-bold text-navy flex items-center gap-1.5">
-                      {isEnabled ? <Eye className="h-3.5 w-3.5 text-emerald-600" /> : <EyeOff className="h-3.5 w-3.5 text-slate-400" />}
+                      {isEnabled ? (
+                        <Eye className="h-3.5 w-3.5 text-emerald-600" />
+                      ) : (
+                        <EyeOff className="h-3.5 w-3.5 text-slate-400" />
+                      )}
                       {s.label}
                     </div>
                     <p className="text-[11px] text-slate-500 leading-tight">{s.desc}</p>
@@ -350,9 +413,11 @@ export function AdminTnpHubPage() {
                   <button
                     type="button"
                     onClick={() => updateSections(key, !isEnabled)}
-                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${isEnabled ? 'bg-navy' : 'bg-slate-300'}`}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out ${isEnabled ? "bg-navy" : "bg-slate-300"}`}
                   >
-                    <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${isEnabled ? 'translate-x-5' : 'translate-x-0'}`} />
+                    <span
+                      className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${isEnabled ? "translate-x-5" : "translate-x-0"}`}
+                    />
                   </button>
                 </div>
               );
@@ -361,23 +426,35 @@ export function AdminTnpHubPage() {
         </div>
       )}
 
-      {activeTab === 'hero' && (
+      {activeTab === "hero" && (
         <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
           <h2 className="text-sm font-bold text-slate-900">Hero Banner &amp; Metric Ticker Data</h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1">
               <label className="text-xs font-semibold text-slate-700">Hero Title</label>
-              <input type="text" value={data.heroTitle} onChange={(e) => setData({ ...data, heroTitle: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-navy focus:outline-none" />
+              <input
+                type="text"
+                value={data.heroTitle}
+                onChange={(e) => setData({ ...data, heroTitle: e.target.value })}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-navy focus:outline-none"
+              />
             </div>
 
             <div className="space-y-1">
               <label className="text-xs font-semibold text-slate-700">Hero Subtitle</label>
-              <input type="text" value={data.heroSubtitle} onChange={(e) => setData({ ...data, heroSubtitle: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-navy focus:outline-none" />
+              <input
+                type="text"
+                value={data.heroSubtitle}
+                onChange={(e) => setData({ ...data, heroSubtitle: e.target.value })}
+                className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-navy focus:outline-none"
+              />
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-700">Highest Package (Free text)</label>
+              <label className="text-xs font-semibold text-slate-700">
+                Highest Package (Free text)
+              </label>
               <input
                 type="text"
                 value={data.highestPackage}
@@ -388,7 +465,9 @@ export function AdminTnpHubPage() {
             </div>
 
             <div className="space-y-1">
-              <label className="text-xs font-semibold text-slate-700">Average Package (Free text)</label>
+              <label className="text-xs font-semibold text-slate-700">
+                Average Package (Free text)
+              </label>
               <input
                 type="text"
                 value={data.averagePackage}
@@ -401,18 +480,29 @@ export function AdminTnpHubPage() {
         </div>
       )}
 
-      {activeTab === 'about' && (
+      {activeTab === "about" && (
         <div className="space-y-5">
           <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
             <h2 className="text-sm font-bold text-slate-900">Institutional About Paragraph</h2>
-            <textarea rows={4} value={data.aboutText} onChange={(e) => setData({ ...data, aboutText: e.target.value })} className="w-full rounded-lg border border-slate-300 p-3 text-xs text-slate-800 focus:border-navy focus:outline-none" />
+            <textarea
+              rows={4}
+              value={data.aboutText}
+              onChange={(e) => setData({ ...data, aboutText: e.target.value })}
+              className="w-full rounded-lg border border-slate-300 p-3 text-xs text-slate-800 focus:border-navy focus:outline-none"
+            />
           </div>
 
           <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
-            <h2 className="text-sm font-bold text-slate-900">Support Services &amp; Highlight Badges</h2>
+            <h2 className="text-sm font-bold text-slate-900">
+              Support Services &amp; Highlight Badges
+            </h2>
 
             <div className="flex flex-wrap items-center gap-2 bg-slate-50 p-3 rounded-lg border border-slate-200">
-              <select value={newHighlightIcon} onChange={(e) => setNewHighlightIcon(e.target.value)} className="rounded-lg border border-slate-300 px-2 py-1.5 text-xs text-slate-800 focus:outline-none bg-white">
+              <select
+                value={newHighlightIcon}
+                onChange={(e) => setNewHighlightIcon(e.target.value)}
+                className="rounded-lg border border-slate-300 px-2 py-1.5 text-xs text-slate-800 focus:outline-none bg-white"
+              >
                 {ICON_OPTIONS.map((icon) => (
                   <option key={icon} value={icon}>
                     {icon}
@@ -428,19 +518,32 @@ export function AdminTnpHubPage() {
                 className="flex-1 min-w-[200px] rounded-lg border border-slate-300 px-3 py-1.5 text-xs text-slate-800 focus:outline-none bg-white"
               />
 
-              <button type="button" onClick={addHighlight} className="inline-flex items-center gap-1 rounded-lg bg-navy px-3 py-1.5 text-xs font-bold text-white hover:bg-navy/90 transition">
+              <button
+                type="button"
+                onClick={addHighlight}
+                className="inline-flex items-center gap-1 rounded-lg bg-navy px-3 py-1.5 text-xs font-bold text-white hover:bg-navy/90 transition"
+              >
                 <Plus className="h-3.5 w-3.5" /> Add
               </button>
             </div>
 
             <div className="space-y-2">
               {(data.sectionConfig?.highlights || []).map((h) => (
-                <div key={h.id} className="flex items-center justify-between rounded-lg border border-slate-200 bg-white p-3">
+                <div
+                  key={h.id}
+                  className="flex items-center justify-between rounded-lg border border-slate-200 bg-white p-3"
+                >
                   <div className="flex items-center gap-2">
-                    <span className="rounded bg-navy/10 px-2 py-0.5 text-[10px] font-bold text-navy">{h.icon}</span>
+                    <span className="rounded bg-navy/10 px-2 py-0.5 text-[10px] font-bold text-navy">
+                      {h.icon}
+                    </span>
                     <span className="text-xs font-semibold text-slate-800">{h.label}</span>
                   </div>
-                  <button type="button" onClick={() => deleteHighlight(h.id)} className="text-rose-500 hover:text-rose-700 p-1">
+                  <button
+                    type="button"
+                    onClick={() => deleteHighlight(h.id)}
+                    className="text-rose-500 hover:text-rose-700 p-1"
+                  >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -450,73 +553,135 @@ export function AdminTnpHubPage() {
         </div>
       )}
 
-      {activeTab === 'trend' && (
+      {activeTab === "trend" && (
         <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
           <h2 className="text-sm font-bold text-slate-900">Year-on-Year Trend Graph Points</h2>
 
           <div className="flex flex-wrap items-center gap-3 bg-slate-50 p-3 rounded-lg border border-slate-200">
             <div className="space-y-1">
               <label className="text-[10px] font-bold uppercase text-slate-500">Year</label>
-              <input type="text" value={newYear} onChange={(e) => setNewYear(e.target.value)} placeholder="2026" className="w-20 rounded-lg border border-slate-300 px-2 py-1 text-xs text-slate-800 bg-white" />
+              <input
+                type="text"
+                value={newYear}
+                onChange={(e) => setNewYear(e.target.value)}
+                placeholder="2026"
+                className="w-20 rounded-lg border border-slate-300 px-2 py-1 text-xs text-slate-800 bg-white"
+              />
             </div>
             <div className="space-y-1">
-              <label className="text-[10px] font-bold uppercase text-slate-500">Students Placed</label>
-              <input type="number" value={newPlaced} onChange={(e) => setNewPlaced(e.target.value)} placeholder="220" className="w-28 rounded-lg border border-slate-300 px-2 py-1 text-xs text-slate-800 bg-white" />
+              <label className="text-[10px] font-bold uppercase text-slate-500">
+                Students Placed
+              </label>
+              <input
+                type="number"
+                value={newPlaced}
+                onChange={(e) => setNewPlaced(e.target.value)}
+                placeholder="220"
+                className="w-28 rounded-lg border border-slate-300 px-2 py-1 text-xs text-slate-800 bg-white"
+              />
             </div>
             <div className="space-y-1">
               <label className="text-[10px] font-bold uppercase text-slate-500">Placement %</label>
-              <input type="number" value={newPct} onChange={(e) => setNewPct(e.target.value)} placeholder="95" className="w-24 rounded-lg border border-slate-300 px-2 py-1 text-xs text-slate-800 bg-white" />
+              <input
+                type="number"
+                value={newPct}
+                onChange={(e) => setNewPct(e.target.value)}
+                placeholder="95"
+                className="w-24 rounded-lg border border-slate-300 px-2 py-1 text-xs text-slate-800 bg-white"
+              />
             </div>
-            <button type="button" onClick={addTrendYear} className="inline-flex items-center gap-1 rounded-lg bg-navy px-3 py-1.5 text-xs font-bold text-white hover:bg-navy/90 transition mt-4">
+            <button
+              type="button"
+              onClick={addTrendYear}
+              className="inline-flex items-center gap-1 rounded-lg bg-navy px-3 py-1.5 text-xs font-bold text-white hover:bg-navy/90 transition mt-4"
+            >
               <Plus className="h-3.5 w-3.5" /> Add Year Point
             </button>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-3 pt-2">
             {data.graphicalData.map((pt) => (
-              <div key={pt.year} className="relative flex flex-col items-center justify-between rounded-xl border border-slate-200 bg-white p-3 text-center">
-                <button type="button" onClick={() => deleteTrendYear(pt.year)} className="absolute top-1.5 right-1.5 text-slate-400 hover:text-rose-500">
+              <div
+                key={pt.year}
+                className="relative flex flex-col items-center justify-between rounded-xl border border-slate-200 bg-white p-3 text-center"
+              >
+                <button
+                  type="button"
+                  onClick={() => deleteTrendYear(pt.year)}
+                  className="absolute top-1.5 right-1.5 text-slate-400 hover:text-rose-500"
+                >
                   <Trash2 className="h-3 w-3" />
                 </button>
                 <div className="font-display text-base font-extrabold text-navy">{pt.year}</div>
-                <div className="text-xs font-bold text-emerald-600 mt-1">{pt.placementPercentage}%</div>
-                <div className="text-[10px] font-semibold text-slate-500 mt-0.5">{pt.studentsPlaced} Placed</div>
+                <div className="text-xs font-bold text-emerald-600 mt-1">
+                  {pt.placementPercentage}%
+                </div>
+                <div className="text-[10px] font-semibold text-slate-500 mt-0.5">
+                  {pt.studentsPlaced} Placed
+                </div>
               </div>
             ))}
           </div>
         </div>
       )}
 
-      {activeTab === 'students' && (
+      {activeTab === "students" && (
         <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
               <h2 className="text-sm font-bold text-slate-900">Placed Student Cards</h2>
-              <p className="text-xs text-slate-500">Manage student photos, company names, and batch years for the showcase grid.</p>
+              <p className="text-xs text-slate-500">
+                Manage student photos, company names, and batch years for the showcase grid.
+              </p>
             </div>
-            <button type="button" onClick={openAddStudent} className="inline-flex items-center gap-1.5 rounded-lg bg-navy px-3 py-1.5 text-xs font-bold text-white hover:bg-navy/90 transition">
+            <button
+              type="button"
+              onClick={openAddStudent}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-navy px-3 py-1.5 text-xs font-bold text-white hover:bg-navy/90 transition"
+            >
               <Plus className="h-3.5 w-3.5 text-gold" /> Add Student
             </button>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
             {data.placedStudents.map((s) => (
-              <div key={s.id} className={`group relative flex flex-col items-center rounded-xl border p-3 text-center transition ${s.status === 'draft' ? 'border-amber-300 bg-amber-50/50' : 'border-slate-200 bg-white hover:border-navy'}`}>
-                {s.status === 'draft' && (
-                  <span className="absolute top-1.5 right-1.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-700 border border-amber-300">Draft</span>
+              <div
+                key={s.id}
+                className={`group relative flex flex-col items-center rounded-xl border p-3 text-center transition ${s.status === "draft" ? "border-amber-300 bg-amber-50/50" : "border-slate-200 bg-white hover:border-navy"}`}
+              >
+                {s.status === "draft" && (
+                  <span className="absolute top-1.5 right-1.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-700 border border-amber-300">
+                    Draft
+                  </span>
                 )}
                 <div className="h-14 w-14 rounded-full bg-navy/10 overflow-hidden flex items-center justify-center mb-2">
-                  {s.photo ? <img src={s.photo} alt={s.studentName} className="h-full w-full object-cover" /> : <span className="font-bold text-xs text-navy">{s.studentName.slice(0, 2).toUpperCase()}</span>}
+                  {s.photo ? (
+                    <img src={s.photo} alt={s.studentName} className="h-full w-full object-cover" />
+                  ) : (
+                    <span className="font-bold text-xs text-navy">
+                      {s.studentName.slice(0, 2).toUpperCase()}
+                    </span>
+                  )}
                 </div>
                 <div className="text-xs font-bold text-navy truncate w-full">{s.studentName}</div>
-                <div className="text-[11px] font-semibold text-slate-600 truncate w-full">{s.companyName}</div>
+                <div className="text-[11px] font-semibold text-slate-600 truncate w-full">
+                  {s.companyName}
+                </div>
                 <div className="text-[10px] text-slate-400 mt-1">Batch {s.batchYear}</div>
 
                 <div className="mt-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <button type="button" onClick={() => openEditStudent(s)} className="p-1 text-slate-500 hover:text-navy">
+                  <button
+                    type="button"
+                    onClick={() => openEditStudent(s)}
+                    className="p-1 text-slate-500 hover:text-navy"
+                  >
                     <Pencil className="h-3 w-3" />
                   </button>
-                  <button type="button" onClick={() => deleteStudent(s.id)} className="p-1 text-rose-500 hover:text-rose-700">
+                  <button
+                    type="button"
+                    onClick={() => deleteStudent(s.id)}
+                    className="p-1 text-rose-500 hover:text-rose-700"
+                  >
                     <Trash2 className="h-3 w-3" />
                   </button>
                 </div>
@@ -526,31 +691,56 @@ export function AdminTnpHubPage() {
         </div>
       )}
 
-      {activeTab === 'recruiters' && (
+      {activeTab === "recruiters" && (
         <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
           <div className="flex items-center justify-between border-b border-slate-100 pb-3">
             <div>
               <h2 className="text-sm font-bold text-slate-900">Recruiting Partner Logos</h2>
               <p className="text-xs text-slate-500">Manage corporate recruiter names and logos.</p>
             </div>
-            <button type="button" onClick={openAddRecruiter} className="inline-flex items-center gap-1.5 rounded-lg bg-navy px-3 py-1.5 text-xs font-bold text-white hover:bg-navy/90 transition">
+            <button
+              type="button"
+              onClick={openAddRecruiter}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-navy px-3 py-1.5 text-xs font-bold text-white hover:bg-navy/90 transition"
+            >
               <Plus className="h-3.5 w-3.5 text-gold" /> Add Recruiter
             </button>
           </div>
 
           <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 gap-3">
             {data.recruiters.map((r) => (
-              <div key={r.id} className="group relative flex flex-col items-center justify-between rounded-xl border border-slate-200 bg-white p-3 text-center hover:border-navy transition">
+              <div
+                key={r.id}
+                className="group relative flex flex-col items-center justify-between rounded-xl border border-slate-200 bg-white p-3 text-center hover:border-navy transition"
+              >
                 <div className="h-10 w-full flex items-center justify-center">
-                  {r.logo ? <img src={r.logo} alt={r.companyName} className="max-h-8 max-w-[80%] object-contain" /> : <span className="font-bold text-xs text-navy">{r.companyName}</span>}
+                  {r.logo ? (
+                    <img
+                      src={r.logo}
+                      alt={r.companyName}
+                      className="max-h-8 max-w-[80%] object-contain"
+                    />
+                  ) : (
+                    <span className="font-bold text-xs text-navy">{r.companyName}</span>
+                  )}
                 </div>
-                <div className="text-xs font-bold text-slate-800 truncate w-full mt-2">{r.companyName}</div>
+                <div className="text-xs font-bold text-slate-800 truncate w-full mt-2">
+                  {r.companyName}
+                </div>
 
                 <div className="mt-2 flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                  <button type="button" onClick={() => openEditRecruiter(r)} className="p-1 text-slate-500 hover:text-navy">
+                  <button
+                    type="button"
+                    onClick={() => openEditRecruiter(r)}
+                    className="p-1 text-slate-500 hover:text-navy"
+                  >
                     <Pencil className="h-3 w-3" />
                   </button>
-                  <button type="button" onClick={() => deleteRecruiter(r.id)} className="p-1 text-rose-500 hover:text-rose-700">
+                  <button
+                    type="button"
+                    onClick={() => deleteRecruiter(r.id)}
+                    className="p-1 text-rose-500 hover:text-rose-700"
+                  >
                     <Trash2 className="h-3 w-3" />
                   </button>
                 </div>
@@ -560,14 +750,22 @@ export function AdminTnpHubPage() {
         </div>
       )}
 
-      {activeTab === 'officer' && (
+      {activeTab === "officer" && (
         <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-4">
-          <h2 className="text-sm font-bold text-slate-900">Placement Officer &amp; Leadership Details</h2>
+          <h2 className="text-sm font-bold text-slate-900">
+            Placement Officer &amp; Leadership Details
+          </h2>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-2">
               <label className="text-xs font-semibold text-slate-700">Officer Photo</label>
-              <MediaUploader value={data.officer.photo || ''} onChange={(url) => setData({ ...data, officer: { ...data.officer, photo: url || null } })} type="image" />
+              <MediaUploader
+                value={data.officer.photo || ""}
+                onChange={(url) =>
+                  setData({ ...data, officer: { ...data.officer, photo: url || null } })
+                }
+                type="image"
+              />
             </div>
 
             <div className="space-y-3">
@@ -576,7 +774,9 @@ export function AdminTnpHubPage() {
                 <input
                   type="text"
                   value={data.officer.name}
-                  onChange={(e) => setData({ ...data, officer: { ...data.officer, name: e.target.value } })}
+                  onChange={(e) =>
+                    setData({ ...data, officer: { ...data.officer, name: e.target.value } })
+                  }
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-navy focus:outline-none"
                 />
               </div>
@@ -586,7 +786,9 @@ export function AdminTnpHubPage() {
                 <input
                   type="text"
                   value={data.officer.designation}
-                  onChange={(e) => setData({ ...data, officer: { ...data.officer, designation: e.target.value } })}
+                  onChange={(e) =>
+                    setData({ ...data, officer: { ...data.officer, designation: e.target.value } })
+                  }
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-navy focus:outline-none"
                 />
               </div>
@@ -597,7 +799,9 @@ export function AdminTnpHubPage() {
                   <input
                     type="text"
                     value={data.officer.phone}
-                    onChange={(e) => setData({ ...data, officer: { ...data.officer, phone: e.target.value } })}
+                    onChange={(e) =>
+                      setData({ ...data, officer: { ...data.officer, phone: e.target.value } })
+                    }
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-navy focus:outline-none"
                   />
                 </div>
@@ -607,7 +811,9 @@ export function AdminTnpHubPage() {
                   <input
                     type="text"
                     value={data.officer.email}
-                    onChange={(e) => setData({ ...data, officer: { ...data.officer, email: e.target.value } })}
+                    onChange={(e) =>
+                      setData({ ...data, officer: { ...data.officer, email: e.target.value } })
+                    }
                     className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-800 focus:border-navy focus:outline-none"
                   />
                 </div>
@@ -620,7 +826,9 @@ export function AdminTnpHubPage() {
       {showStudentModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
-            <h3 className="text-base font-bold text-slate-900">{editingStudentId ? 'Edit Placed Student Card' : 'Add Placed Student Card'}</h3>
+            <h3 className="text-base font-bold text-slate-900">
+              {editingStudentId ? "Edit Placed Student Card" : "Add Placed Student Card"}
+            </h3>
 
             <div className="space-y-3">
               <div className="space-y-1">
@@ -659,7 +867,11 @@ export function AdminTnpHubPage() {
 
                 <div className="space-y-1">
                   <label className="text-xs font-semibold text-slate-700">College</label>
-                  <select value={studentForm.collegeId} onChange={(e) => setStudentForm({ ...studentForm, collegeId: e.target.value })} className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-800 bg-white">
+                  <select
+                    value={studentForm.collegeId}
+                    onChange={(e) => setStudentForm({ ...studentForm, collegeId: e.target.value })}
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-800 bg-white"
+                  >
                     <option value="">Select a college…</option>
                     {colleges.map((c) => (
                       <option key={c.slug} value={c.slug}>
@@ -673,8 +885,13 @@ export function AdminTnpHubPage() {
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700">Visibility</label>
                 <select
-                  value={studentForm.status ?? 'published'}
-                  onChange={(e) => setStudentForm({ ...studentForm, status: e.target.value as PlacedStudent["status"] })}
+                  value={studentForm.status ?? "published"}
+                  onChange={(e) =>
+                    setStudentForm({
+                      ...studentForm,
+                      status: e.target.value as PlacedStudent["status"],
+                    })
+                  }
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-800 bg-white"
                 >
                   <option value="published">Published — shown on the Placement page</option>
@@ -684,15 +901,27 @@ export function AdminTnpHubPage() {
 
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700">Student Photo</label>
-                <MediaUploader value={studentForm.photo || ''} onChange={(url) => setStudentForm({ ...studentForm, photo: url || null })} type="image" />
+                <MediaUploader
+                  value={studentForm.photo || ""}
+                  onChange={(url) => setStudentForm({ ...studentForm, photo: url || null })}
+                  type="image"
+                />
               </div>
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setShowStudentModal(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+              <button
+                type="button"
+                onClick={() => setShowStudentModal(false)}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
                 Cancel
               </button>
-              <button type="button" onClick={saveStudent} className="rounded-lg bg-navy px-4 py-2 text-xs font-bold text-white hover:bg-navy/90">
+              <button
+                type="button"
+                onClick={saveStudent}
+                className="rounded-lg bg-navy px-4 py-2 text-xs font-bold text-white hover:bg-navy/90"
+              >
                 Save Card
               </button>
             </div>
@@ -703,7 +932,9 @@ export function AdminTnpHubPage() {
       {showRecruiterModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 backdrop-blur-xs p-4">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl space-y-4">
-            <h3 className="text-base font-bold text-slate-900">{editingRecruiterId ? 'Edit Recruiter Logo' : 'Add Recruiter Logo'}</h3>
+            <h3 className="text-base font-bold text-slate-900">
+              {editingRecruiterId ? "Edit Recruiter Logo" : "Add Recruiter Logo"}
+            </h3>
 
             <div className="space-y-3">
               <div className="space-y-1">
@@ -711,7 +942,9 @@ export function AdminTnpHubPage() {
                 <input
                   type="text"
                   value={recruiterForm.companyName}
-                  onChange={(e) => setRecruiterForm({ ...recruiterForm, companyName: e.target.value })}
+                  onChange={(e) =>
+                    setRecruiterForm({ ...recruiterForm, companyName: e.target.value })
+                  }
                   placeholder="e.g. TCS"
                   className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-800"
                 />
@@ -719,22 +952,33 @@ export function AdminTnpHubPage() {
 
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700">Company Logo</label>
-                <MediaUploader value={recruiterForm.logo || ''} onChange={(url) => setRecruiterForm({ ...recruiterForm, logo: url || null })} type="image" />
+                <MediaUploader
+                  value={recruiterForm.logo || ""}
+                  onChange={(url) => setRecruiterForm({ ...recruiterForm, logo: url || null })}
+                  type="image"
+                />
               </div>
             </div>
 
             <div className="flex justify-end gap-2 pt-2">
-              <button type="button" onClick={() => setShowRecruiterModal(false)} className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50">
+              <button
+                type="button"
+                onClick={() => setShowRecruiterModal(false)}
+                className="rounded-lg border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
                 Cancel
               </button>
-              <button type="button" onClick={saveRecruiter} className="rounded-lg bg-navy px-4 py-2 text-xs font-bold text-white hover:bg-navy/90">
+              <button
+                type="button"
+                onClick={saveRecruiter}
+                className="rounded-lg bg-navy px-4 py-2 text-xs font-bold text-white hover:bg-navy/90"
+              >
                 Save Recruiter
               </button>
             </div>
           </div>
         </div>
       )}
-
     </div>
   );
 }

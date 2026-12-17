@@ -5,7 +5,7 @@ import { CommitteeMembers } from "@/components/site-next/CommitteeMembers";
 import { getAllCommittees } from "@/lib/committees.functions";
 
 export const metadata: Metadata = {
-  title: "SVIT Committees — SVIT Vasad",
+  title: "SVIT Committees - SVIT Vasad",
   description:
     "Governance committees at SVIT Vasad: Women Development Cell, Grievance Redressal, IQAC and more.",
   alternates: { canonical: "/about/committees" },
@@ -27,19 +27,19 @@ export default async function CommitteesPage() {
               </p>
               {cm.metadata?.vision && (
                 <p className="mt-3 text-sm text-ink-soft">
-                  <span className="font-semibold text-navy">Vision: </span>
+                  <span className="font-medium text-navy">Vision: </span>
                   {cm.metadata.vision}
                 </p>
               )}
               {cm.metadata?.mission && (
                 <p className="mt-2 text-sm text-ink-soft">
-                  <span className="font-semibold text-navy">Mission: </span>
+                  <span className="font-medium text-navy">Mission: </span>
                   {cm.metadata.mission}
                 </p>
               )}
               {cm.metadata.keyActivities && cm.metadata.keyActivities.length > 0 && (
                 <div className="mt-4">
-                  <div className="text-xs font-semibold uppercase tracking-wider text-crimson">
+                  <div className="text-xs font-medium uppercase tracking-wider text-crimson">
                     Key Activities
                   </div>
                   <ul className="mt-2 space-y-1.5">

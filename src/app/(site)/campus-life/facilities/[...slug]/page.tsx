@@ -43,11 +43,13 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const result = await loadFacility(slug);
-  if (!result) return { title: "Facility — SVIT Vasad", robots: { index: false } };
+  if (!result) return { title: "Facility - SVIT Vasad", robots: { index: false } };
   return {
-    title: `${result.facility.name} — Facilities — SVIT Vasad`,
+    title: `${result.facility.name} - Facilities - SVIT Vasad`,
     description: metaDescription(result.facility.description),
-    alternates: { canonical: `/campus-life/facilities/${result.facility.category}/${result.facility.slug}` },
+    alternates: {
+      canonical: `/campus-life/facilities/${result.facility.category}/${result.facility.slug}`,
+    },
   };
 }
 
@@ -78,7 +80,7 @@ export default async function FacilityLeaf({ params }: { params: Promise<{ slug:
               <Reveal key={h.title} delay={i * 0.04}>
                 <div className="h-full border border-line bg-surface p-5">
                   <div className="flex items-start gap-3">
-                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-paper-deep text-xs font-bold text-navy">
+                    <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-paper-deep text-xs font-medium text-navy">
                       {i + 1}
                     </div>
                     <div>

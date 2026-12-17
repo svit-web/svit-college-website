@@ -40,9 +40,9 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const result = await loadClub(slug);
-  if (!result?.item) return { title: "Club — SVIT Vasad", robots: { index: false } };
+  if (!result?.item) return { title: "Club - SVIT Vasad", robots: { index: false } };
   return {
-    title: `${result.item.name} — Clubs — SVIT Vasad`,
+    title: `${result.item.name} - Clubs - SVIT Vasad`,
     description: metaDescription(result.item.description),
     alternates: { canonical: `/campus-life/clubs/${result.item.slug}` },
   };
@@ -57,7 +57,7 @@ export default async function ClubLeaf({ params }: { params: Promise<{ slug: str
 
   const slides: EventSlide[] = events.map((e) => ({
     id: e.id,
-    slug: e.hasDetailPage ? e.slug : null,
+    href: e.detailHref,
     title: e.title,
     tag: "Event",
     date: new Date(e.eventDate).toLocaleDateString("en-GB", {
@@ -93,7 +93,7 @@ export default async function ClubLeaf({ params }: { params: Promise<{ slug: str
             <div className="mt-6 text-center">
               <Link
                 href={`/campus-life/clubs/${item.slug}/events`}
-                className="inline-flex min-h-11 items-center gap-2 rounded-full border border-line-strong px-5 py-2.5 text-xs font-bold uppercase tracking-wider text-navy transition-all hover:border-navy"
+                className="inline-flex min-h-11 items-center gap-2 rounded-[10px] border border-line-strong px-5 py-2.5 text-xs font-semibold text-navy transition-colors hover:border-navy"
               >
                 View more events →
               </Link>

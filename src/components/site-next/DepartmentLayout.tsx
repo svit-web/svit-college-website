@@ -24,16 +24,13 @@ const NAV = [
     label: "Departmental Events",
     icon: Briefcase,
     exact: false,
+    // Event detail pages live at /departments/[dept]/events/[slug].
+    also: "/events",
   },
   { href: "/mous", label: "MoUs", icon: Handshake, exact: false },
 ] as const;
 
-export function DepartmentLayout({
-  department,
-  college: collegeRow,
-  hasMous,
-  children,
-}: Props) {
+export function DepartmentLayout({ department, college: collegeRow, hasMous, children }: Props) {
   const college = collegeRow
     ? {
         shortCode: collegeRow.code,
@@ -74,13 +71,16 @@ export function DepartmentLayout({
                 // and /departments/CA), so match the active tab the same way.
                 const path = pathname?.toLowerCase() ?? "";
                 const target = href.toLowerCase();
+                const alsoTarget = "also" in item ? `${base}${item.also}`.toLowerCase() : null;
                 return {
                   href,
                   label: item.label,
                   icon: item.icon,
                   active: item.exact
                     ? path === target
-                    : path === target || path.startsWith(target + "/"),
+                    : path === target ||
+                      path.startsWith(target + "/") ||
+                      (alsoTarget !== null && path.startsWith(alsoTarget + "/")),
                 };
               })}
             />

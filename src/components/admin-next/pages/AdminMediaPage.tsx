@@ -1,19 +1,31 @@
-'use client';
+"use client";
 
-import { useEffect, useMemo, useState } from 'react';
-import { createClient } from '@/app/lib/supabase/client';
-import { Folder, Trash2, ChevronRight, Upload, Image as ImageIcon, Loader2, FolderPlus, ExternalLink, Edit2, X, FileText } from 'lucide-react';
-import { toast } from 'sonner';
-import { uploadMediaFile } from '@/lib/upload-media-next';
-import type { AdminUser } from '@/app/lib/auth/admin';
+import { useEffect, useMemo, useState } from "react";
+import { createClient } from "@/app/lib/supabase/client";
+import {
+  Folder,
+  Trash2,
+  ChevronRight,
+  Upload,
+  Image as ImageIcon,
+  Loader2,
+  FolderPlus,
+  ExternalLink,
+  Edit2,
+  X,
+  FileText,
+} from "lucide-react";
+import { toast } from "sonner";
+import { uploadMediaFile } from "@/lib/upload-media-next";
+import type { AdminUser } from "@/app/lib/auth/admin";
 
 function formatBytes(bytes: number, decimals = 2) {
-  if (!bytes) return '0 Bytes';
+  if (!bytes) return "0 Bytes";
   const k = 1024;
   const dm = decimals < 0 ? 0 : decimals;
-  const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+  const sizes = ["Bytes", "KB", "MB", "GB"];
   const i = Math.floor(Math.log(bytes) / Math.log(k));
-  return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + ' ' + sizes[i];
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(dm)) + " " + sizes[i];
 }
 
 export function AdminMediaPage({ admin }: { admin: AdminUser }) {
@@ -21,11 +33,12 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
   const userId = admin.id;
 
   const userScope = useMemo(() => {
-    if (!admin.roles || admin.roles.length === 0) return { level: 'none' as const, departmentId: undefined as string | null | undefined };
+    if (!admin.roles || admin.roles.length === 0)
+      return { level: "none" as const, departmentId: undefined as string | null | undefined };
     const primaryRole = admin.roles[0];
-    const isGlobal = admin.roles.some((r) => r.code === 'admin');
+    const isGlobal = admin.roles.some((r) => r.code === "admin");
     return {
-      level: (isGlobal ? 'global' : primaryRole.scope_type || 'none') as string,
+      level: (isGlobal ? "global" : primaryRole.scope_type || "none") as string,
       departmentId: primaryRole.department_id,
     };
   }, [admin.roles]);
@@ -38,13 +51,13 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
   const [loading, setLoading] = useState(true);
 
   const [isFolderModalOpen, setIsFolderModalOpen] = useState(false);
-  const [newFolderName, setNewFolderName] = useState('');
+  const [newFolderName, setNewFolderName] = useState("");
   const [editingFolder, setEditingFolder] = useState<any | null>(null);
 
   const [isFileModalOpen, setIsFileModalOpen] = useState(false);
   const [selectedFile, setSelectedFile] = useState<any | null>(null);
-  const [altText, setAltText] = useState('');
-  const [caption, setCaption] = useState('');
+  const [altText, setAltText] = useState("");
+  const [caption, setCaption] = useState("");
   const [updatingFile, setUpdatingFile] = useState(false);
 
   const [uploading, setUploading] = useState(false);
@@ -52,21 +65,29 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
   const loadDirectory = async () => {
     setLoading(true);
     try {
-      let folderQuery = supabase.from('media_folders').select('*').is('deleted_at', null);
-      folderQuery = currentFolderId ? folderQuery.eq('parent_id', currentFolderId) : folderQuery.is('parent_id', null);
-      if (userScope.level === 'department' && userScope.departmentId) {
-        folderQuery = folderQuery.eq('department_id', userScope.departmentId);
+      let folderQuery = supabase.from("media_folders").select("*").is("deleted_at", null);
+      folderQuery = currentFolderId
+        ? folderQuery.eq("parent_id", currentFolderId)
+        : folderQuery.is("parent_id", null);
+      if (userScope.level === "department" && userScope.departmentId) {
+        folderQuery = folderQuery.eq("department_id", userScope.departmentId);
       }
-      const { data: foldersData, error: foldersErr } = await folderQuery.order('name', { ascending: true });
+      const { data: foldersData, error: foldersErr } = await folderQuery.order("name", {
+        ascending: true,
+      });
       if (foldersErr) throw foldersErr;
       setFolders(foldersData || []);
 
-      let filesQuery = supabase.from('media_files').select('*').is('deleted_at', null);
-      filesQuery = currentFolderId ? filesQuery.eq('folder_id', currentFolderId) : filesQuery.is('folder_id', null);
-      if (userScope.level === 'department' && userScope.departmentId) {
-        filesQuery = filesQuery.eq('department_id', userScope.departmentId);
+      let filesQuery = supabase.from("media_files").select("*").is("deleted_at", null);
+      filesQuery = currentFolderId
+        ? filesQuery.eq("folder_id", currentFolderId)
+        : filesQuery.is("folder_id", null);
+      if (userScope.level === "department" && userScope.departmentId) {
+        filesQuery = filesQuery.eq("department_id", userScope.departmentId);
       }
-      const { data: filesData, error: filesErr } = await filesQuery.order('filename', { ascending: true });
+      const { data: filesData, error: filesErr } = await filesQuery.order("filename", {
+        ascending: true,
+      });
       if (filesErr) throw filesErr;
       setFiles(filesData || []);
     } catch (err: any) {
@@ -94,22 +115,25 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
       const payload: Record<string, any> = {
         name: newFolderName.trim(),
         parent_id: currentFolderId,
-        scope_type: userScope.level === 'global' ? 'global' : userScope.level,
-        department_id: userScope.level === 'department' ? userScope.departmentId : null,
+        scope_type: userScope.level === "global" ? "global" : userScope.level,
+        department_id: userScope.level === "department" ? userScope.departmentId : null,
       };
 
       if (editingFolder) {
-        const { error } = await supabase.from('media_folders').update({ name: newFolderName.trim(), updated_at: new Date().toISOString() }).eq('id', editingFolder.id);
+        const { error } = await supabase
+          .from("media_folders")
+          .update({ name: newFolderName.trim(), updated_at: new Date().toISOString() })
+          .eq("id", editingFolder.id);
         if (error) throw error;
-        toast.success('Folder renamed successfully!');
+        toast.success("Folder renamed successfully!");
       } else {
-        const { error } = await supabase.from('media_folders').insert(payload);
+        const { error } = await supabase.from("media_folders").insert(payload);
         if (error) throw error;
-        toast.success('Folder created successfully!');
+        toast.success("Folder created successfully!");
       }
 
       setIsFolderModalOpen(false);
-      setNewFolderName('');
+      setNewFolderName("");
       setEditingFolder(null);
       loadDirectory();
     } catch (err: any) {
@@ -123,9 +147,12 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
     if (!confirmed) return;
 
     try {
-      const { error } = await supabase.from('media_folders').update({ deleted_at: new Date().toISOString(), deleted_by: userId }).eq('id', folder.id);
+      const { error } = await supabase
+        .from("media_folders")
+        .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
+        .eq("id", folder.id);
       if (error) throw error;
-      toast.success('Folder deleted.');
+      toast.success("Folder deleted.");
       loadDirectory();
     } catch (err: any) {
       toast.error(`Failed to delete folder: ${err.message}`);
@@ -139,25 +166,25 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
     setUploading(true);
     try {
       const uploaded = await uploadMediaFile(file, {
-        bucketName: 'media',
-        folderPrefix: 'media-library/',
+        bucketName: "media",
+        folderPrefix: "media-library/",
       });
 
       const payload = {
         folder_id: currentFolderId,
         filename: file.name,
         file_path: uploaded.publicUrl,
-        mime_type: uploaded.mimeType || 'application/octet-stream',
+        mime_type: uploaded.mimeType || "application/octet-stream",
         file_size: uploaded.size,
-        scope_type: userScope.level === 'global' ? 'global' : userScope.level,
-        department_id: userScope.level === 'department' ? userScope.departmentId : null,
-        status: 'published',
+        scope_type: userScope.level === "global" ? "global" : userScope.level,
+        department_id: userScope.level === "department" ? userScope.departmentId : null,
+        status: "published",
       };
 
-      const { error: dbErr } = await supabase.from('media_files').insert(payload);
+      const { error: dbErr } = await supabase.from("media_files").insert(payload);
       if (dbErr) throw dbErr;
 
-      toast.success('File uploaded to library successfully!');
+      toast.success("File uploaded to library successfully!");
       loadDirectory();
     } catch (err: any) {
       toast.error(`Upload failed: ${err.message}`);
@@ -168,8 +195,8 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
 
   const handleOpenFileModal = (file: any) => {
     setSelectedFile(file);
-    setAltText(file.alt_text || '');
-    setCaption(file.caption || '');
+    setAltText(file.alt_text || "");
+    setCaption(file.caption || "");
     setIsFileModalOpen(true);
   };
 
@@ -180,12 +207,16 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
     setUpdatingFile(true);
     try {
       const { error } = await supabase
-        .from('media_files')
-        .update({ alt_text: altText.trim() || null, caption: caption.trim() || null, updated_at: new Date().toISOString() })
-        .eq('id', selectedFile.id);
+        .from("media_files")
+        .update({
+          alt_text: altText.trim() || null,
+          caption: caption.trim() || null,
+          updated_at: new Date().toISOString(),
+        })
+        .eq("id", selectedFile.id);
 
       if (error) throw error;
-      toast.success('File details updated!');
+      toast.success("File details updated!");
       setIsFileModalOpen(false);
       loadDirectory();
     } catch (err: any) {
@@ -196,7 +227,9 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
   };
 
   const handleDeleteFile = async (file: any) => {
-    const confirmed = window.confirm(`Move file "${file.filename}" to Trash? It can be restored from there.`);
+    const confirmed = window.confirm(
+      `Move file "${file.filename}" to Trash? It can be restored from there.`,
+    );
     if (!confirmed) return;
 
     try {
@@ -205,12 +238,12 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
       // there) gets back a working file, not a 404. Mirrors
       // handleDeleteFolder's existing pattern on this same page.
       const { error: dbErr } = await supabase
-        .from('media_files')
-        .update({ deleted_at: new Date().toISOString(), deleted_by: userId, status: 'archived' })
-        .eq('id', file.id);
+        .from("media_files")
+        .update({ deleted_at: new Date().toISOString(), deleted_by: userId, status: "archived" })
+        .eq("id", file.id);
       if (dbErr) throw dbErr;
 
-      toast.success('File moved to Trash.');
+      toast.success("File moved to Trash.");
       setIsFileModalOpen(false);
       loadDirectory();
     } catch (err: any) {
@@ -222,15 +255,19 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="font-display text-2xl font-bold tracking-tight text-navy md:text-3xl">Media Library</h1>
-          <p className="text-sm text-slate-500">Browse and organize visual assets and document downloads</p>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-navy md:text-3xl">
+            Media Library
+          </h1>
+          <p className="text-sm text-slate-500">
+            Browse and organize visual assets and document downloads
+          </p>
         </div>
 
         <div className="flex items-center gap-2">
           <button
             onClick={() => {
               setEditingFolder(null);
-              setNewFolderName('');
+              setNewFolderName("");
               setIsFolderModalOpen(true);
             }}
             className="flex items-center gap-2 rounded bg-slate-100 hover:bg-slate-200 px-4 py-2 text-sm font-semibold text-navy border border-slate-200"
@@ -240,9 +277,18 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
           </button>
 
           <label className="flex items-center gap-2 rounded bg-crimson hover:bg-crimson/90 px-4 py-2 text-sm font-semibold text-white cursor-pointer shadow">
-            {uploading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
+            {uploading ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Upload className="h-4 w-4" />
+            )}
             <span>Upload File</span>
-            <input type="file" onChange={handleUploadFile} disabled={uploading} className="hidden" />
+            <input
+              type="file"
+              onChange={handleUploadFile}
+              disabled={uploading}
+              className="hidden"
+            />
           </label>
         </div>
       </div>
@@ -286,7 +332,9 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
           <div className="flex flex-col items-center justify-center py-20 text-center">
             <ImageIcon className="h-12 w-12 text-slate-700 mb-4" />
             <h3 className="text-lg font-bold text-navy">This Folder is Empty</h3>
-            <p className="text-xs text-slate-500 max-w-xs mt-1">Drag files here, or use the buttons above to add documents and subfolders.</p>
+            <p className="text-xs text-slate-500 max-w-xs mt-1">
+              Drag files here, or use the buttons above to add documents and subfolders.
+            </p>
           </div>
         ) : (
           <div className="grid gap-6 grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
@@ -300,7 +348,9 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
                   <Folder className="h-12 w-12 fill-amber-500/10" />
                 </div>
 
-                <span className="text-xs font-bold text-slate-800 text-center truncate w-full px-1">{folder.name}</span>
+                <span className="text-xs font-bold text-slate-800 text-center truncate w-full px-1">
+                  {folder.name}
+                </span>
 
                 <div className="flex items-center gap-1.5 opacity-0 group-hover:opacity-100 transition mt-2">
                   <button
@@ -315,7 +365,11 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
                   >
                     <Edit2 className="h-3.5 w-3.5" />
                   </button>
-                  <button onClick={(e) => handleDeleteFolder(folder, e)} className="p-1 text-slate-500 hover:text-red-400" title="Delete">
+                  <button
+                    onClick={(e) => handleDeleteFolder(folder, e)}
+                    className="p-1 text-slate-500 hover:text-red-400"
+                    title="Delete"
+                  >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>
                 </div>
@@ -323,7 +377,7 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
             ))}
 
             {files.map((file) => {
-              const isImage = file.mime_type.startsWith('image/');
+              const isImage = file.mime_type.startsWith("image/");
 
               return (
                 <div
@@ -333,15 +387,23 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
                 >
                   <div className="relative h-28 w-full bg-slate-100 flex items-center justify-center border-b border-slate-200/50">
                     {isImage ? (
-                      <img src={file.file_path} alt={file.alt_text || file.filename} className="h-full w-full object-cover group-hover:scale-105 transition duration-300" />
+                      <img
+                        src={file.file_path}
+                        alt={file.alt_text || file.filename}
+                        className="h-full w-full object-cover group-hover:scale-105 transition duration-300"
+                      />
                     ) : (
                       <FileText className="h-10 w-10 text-crimson" />
                     )}
                   </div>
 
                   <div className="p-3 flex-1 flex flex-col min-w-0">
-                    <span className="text-xs font-bold text-slate-700 truncate mb-1">{file.filename}</span>
-                    <span className="text-[10px] text-slate-500 font-medium">{formatBytes(file.file_size)}</span>
+                    <span className="text-xs font-bold text-slate-700 truncate mb-1">
+                      {file.filename}
+                    </span>
+                    <span className="text-[10px] text-slate-500 font-medium">
+                      {formatBytes(file.file_size)}
+                    </span>
                   </div>
                 </div>
               );
@@ -353,11 +415,16 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
       {isFolderModalOpen && (
         <div className="fixed inset-0 flex items-center justify-center bg-slate-950/80 p-4 z-50">
           <div className="relative w-full max-w-sm rounded-lg border border-slate-200 bg-white p-6 shadow-2xl">
-            <button onClick={() => setIsFolderModalOpen(false)} className="absolute top-4 right-4 text-slate-500 hover:text-navy">
+            <button
+              onClick={() => setIsFolderModalOpen(false)}
+              className="absolute top-4 right-4 text-slate-500 hover:text-navy"
+            >
               <X className="h-5 w-5" />
             </button>
 
-            <h2 className="font-display text-lg font-bold text-navy mb-4">{editingFolder ? 'Rename Folder' : 'Create Subfolder'}</h2>
+            <h2 className="font-display text-lg font-bold text-navy mb-4">
+              {editingFolder ? "Rename Folder" : "Create Subfolder"}
+            </h2>
 
             <form onSubmit={handleSaveFolder} className="space-y-4">
               <div className="space-y-1.5">
@@ -373,11 +440,18 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
               </div>
 
               <div className="flex justify-end gap-3 pt-2">
-                <button type="button" onClick={() => setIsFolderModalOpen(false)} className="rounded border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-500 hover:text-navy">
+                <button
+                  type="button"
+                  onClick={() => setIsFolderModalOpen(false)}
+                  className="rounded border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-500 hover:text-navy"
+                >
                   Cancel
                 </button>
-                <button type="submit" className="rounded bg-crimson hover:bg-crimson/90 px-4 py-2 text-sm font-semibold text-white">
-                  {editingFolder ? 'Rename' : 'Create'}
+                <button
+                  type="submit"
+                  className="rounded bg-crimson hover:bg-crimson/90 px-4 py-2 text-sm font-semibold text-white"
+                >
+                  {editingFolder ? "Rename" : "Create"}
                 </button>
               </div>
             </form>
@@ -388,14 +462,21 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
       {isFileModalOpen && selectedFile && (
         <div className="fixed inset-0 flex items-center justify-center bg-slate-950/80 p-4 z-50 overflow-y-auto">
           <div className="relative w-full max-w-2xl rounded-lg border border-slate-200 bg-white p-6 shadow-2xl flex flex-col md:flex-row gap-6 max-h-[90vh]">
-            <button onClick={() => setIsFileModalOpen(false)} className="absolute top-4 right-4 text-slate-500 hover:text-navy z-10">
+            <button
+              onClick={() => setIsFileModalOpen(false)}
+              className="absolute top-4 right-4 text-slate-500 hover:text-navy z-10"
+            >
               <X className="h-5 w-5" />
             </button>
 
             <div className="md:w-1/2 flex flex-col items-center justify-center bg-slate-100 rounded-lg p-4 border border-slate-200">
-              {selectedFile.mime_type.startsWith('image/') ? (
+              {selectedFile.mime_type.startsWith("image/") ? (
                 <div className="relative overflow-hidden rounded max-h-72 w-full">
-                  <img src={selectedFile.file_path} alt={selectedFile.filename} className="object-contain w-full h-full max-h-64" />
+                  <img
+                    src={selectedFile.file_path}
+                    alt={selectedFile.filename}
+                    className="object-contain w-full h-full max-h-64"
+                  />
                 </div>
               ) : (
                 <div className="flex h-32 w-32 items-center justify-center rounded bg-white text-crimson">
@@ -404,19 +485,26 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
               )}
 
               <div className="mt-4 w-full text-center space-y-1">
-                <p className="text-xs font-semibold text-slate-700 truncate max-w-xs mx-auto">{selectedFile.filename}</p>
+                <p className="text-xs font-semibold text-slate-700 truncate max-w-xs mx-auto">
+                  {selectedFile.filename}
+                </p>
                 <p className="text-[10px] text-slate-500 font-mono">
                   {selectedFile.mime_type} · {formatBytes(selectedFile.file_size)}
                 </p>
               </div>
             </div>
 
-            <form onSubmit={handleSaveFileDetails} className="md:w-1/2 flex flex-col justify-between space-y-4">
+            <form
+              onSubmit={handleSaveFileDetails}
+              className="md:w-1/2 flex flex-col justify-between space-y-4"
+            >
               <div className="space-y-4">
                 <h3 className="font-display text-lg font-bold text-navy">Asset Settings</h3>
 
                 <div className="space-y-1.5">
-                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">Storage Public URL:</label>
+                  <label className="text-[10px] font-bold text-slate-500 uppercase tracking-wide">
+                    Storage Public URL:
+                  </label>
                   <div className="flex items-center gap-2">
                     <input
                       type="text"
@@ -425,11 +513,17 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
                       onClick={(e) => {
                         (e.target as HTMLInputElement).select();
                         navigator.clipboard.writeText(selectedFile.file_path);
-                        toast.success('URL copied to clipboard!');
+                        toast.success("URL copied to clipboard!");
                       }}
                       className="w-full rounded border border-slate-200 bg-white font-mono px-3 py-1.5 text-xs text-slate-500 font-mono focus:outline-none cursor-pointer"
                     />
-                    <a href={selectedFile.file_path} target="_blank" rel="noreferrer" className="rounded border border-slate-200 p-2 bg-slate-100 text-slate-500 hover:text-navy" title="Open file">
+                    <a
+                      href={selectedFile.file_path}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="rounded border border-slate-200 p-2 bg-slate-100 text-slate-500 hover:text-navy"
+                      title="Open file"
+                    >
                       <ExternalLink className="h-3.5 w-3.5" />
                     </a>
                   </div>
@@ -447,7 +541,9 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-slate-700">Caption / Description</label>
+                  <label className="text-xs font-semibold text-slate-700">
+                    Caption / Description
+                  </label>
                   <textarea
                     placeholder="Longer context details"
                     value={caption}
@@ -469,7 +565,11 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
                 </button>
 
                 <div className="flex gap-2">
-                  <button type="button" onClick={() => setIsFileModalOpen(false)} className="rounded border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-500 hover:text-navy">
+                  <button
+                    type="button"
+                    onClick={() => setIsFileModalOpen(false)}
+                    className="rounded border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-500 hover:text-navy"
+                  >
                     Cancel
                   </button>
                   <button

@@ -4,7 +4,7 @@ import { HistoryTimeline } from "@/components/site-next/HistoryTimeline";
 import { getAboutPage } from "@/lib/pages.functions";
 
 export const metadata: Metadata = {
-  title: "History, Vision & Mission — SVIT Vasad",
+  title: "History, Vision & Mission - SVIT Vasad",
   description: "SVIT Vasad's history and milestones since 1997, our vision and mission.",
   alternates: { canonical: "/about/history-vision-mission" },
 };
@@ -15,10 +15,10 @@ export default async function HistoryVisionMissionPage() {
   return (
     <section className="bg-paper-deep py-16 md:py-20">
       <div className="container-page">
-        <SectionHeading eyebrow="Our journey" title="History, Vision & Mission" variant="eyebrow" />
+        <SectionHeading eyebrow="About SVIT" title="History, Vision & Mission" variant="eyebrow" />
         <div className="mt-10 space-y-6">
           <div className="border border-line bg-surface p-8">
-            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-crimson">
+            <div className="text-xs font-medium uppercase tracking-[0.2em] text-crimson">
               Vision
             </div>
             <p className="mt-4 text-justify text-sm text-ink-soft leading-relaxed">
@@ -26,13 +26,13 @@ export default async function HistoryVisionMissionPage() {
             </p>
           </div>
           <div className="border border-line bg-surface p-8">
-            <div className="text-xs font-semibold uppercase tracking-[0.2em] text-crimson">
+            <div className="text-xs font-medium uppercase tracking-[0.2em] text-crimson">
               Mission
             </div>
             <ol className="mt-4 space-y-3">
               {(c?.mission?.missionPoints ?? []).map((p, i) => (
                 <li key={i} className="flex gap-3 text-sm text-ink-soft leading-relaxed">
-                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line-strong text-xs font-semibold text-navy">
+                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line-strong text-xs font-medium text-navy">
                     {i + 1}
                   </span>
                   <span>{p}</span>
@@ -47,7 +47,7 @@ export default async function HistoryVisionMissionPage() {
         </p>
         <HistoryTimeline milestones={c?.history?.milestones ?? []} />
         {c?.history?.closingText && (
-          <p className="mt-8 max-w-4xl text-justify text-ink-soft leading-relaxed italic">
+          <p className="mt-8 max-w-4xl text-justify text-ink-soft leading-relaxed">
             {c.history.closingText}
           </p>
         )}

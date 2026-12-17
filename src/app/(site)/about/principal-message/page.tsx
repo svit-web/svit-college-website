@@ -4,7 +4,7 @@ import { Quote } from "lucide-react";
 import { getAllPrincipalMessages } from "@/lib/principal-messages.functions";
 
 export const metadata: Metadata = {
-  title: "Principal's Message — SVIT Vasad",
+  title: "Principal's Message - SVIT Vasad",
   description: "Messages from the Principals of SVIT Vasad.",
   alternates: { canonical: "/about/principal-message" },
 };
@@ -19,7 +19,7 @@ export default async function PrincipalMessagePage() {
       <div className="mt-10 max-w-3xl space-y-8">
         {principals.map((p) => (
           <div key={p.id} className="border border-line bg-surface p-8">
-            <div className="mb-4 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-crimson">
+            <div className="mb-4 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-crimson">
               <Quote className="h-4 w-4" /> Principal&rsquo;s Message
             </div>
             <div className="flex items-center gap-4">
@@ -32,7 +32,7 @@ export default async function PrincipalMessagePage() {
                 />
               )}
               <div>
-                <div className="text-sm font-semibold text-navy">{p.name}</div>
+                <div className="text-sm font-medium text-navy">{p.name}</div>
                 {p.title && <div className="text-xs text-ink-soft">{p.title}</div>}
               </div>
             </div>

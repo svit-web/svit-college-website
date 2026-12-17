@@ -6,7 +6,9 @@ export function JsonLd({ data }: { data: Record<string, unknown> }) {
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(SCRIPT_CLOSE_REGEX, "\\u003c") }}
+      dangerouslySetInnerHTML={{
+        __html: JSON.stringify(data).replace(SCRIPT_CLOSE_REGEX, "\\u003c"),
+      }}
     />
   );
 }

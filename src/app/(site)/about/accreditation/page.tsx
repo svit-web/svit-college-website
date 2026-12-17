@@ -7,8 +7,9 @@ import { getAllAccreditations } from "@/lib/accreditations.functions";
 import { getAllMOUs } from "@/lib/mous.functions";
 
 export const metadata: Metadata = {
-  title: "AICTE & Accreditation — SVIT Vasad",
-  description: "SVIT Vasad's accreditations, approvals, academic regulations, mandatory disclosures and industry MOUs.",
+  title: "AICTE & Accreditation - SVIT Vasad",
+  description:
+    "SVIT Vasad's accreditations, approvals, academic regulations, mandatory disclosures and industry MOUs.",
   alternates: { canonical: "/about/accreditation" },
 };
 
@@ -32,7 +33,7 @@ export default async function AccreditationPage() {
 
           <div className="mt-10 grid gap-6 lg:grid-cols-2">
             <div className="border border-line bg-surface overflow-hidden">
-              <div className="flex items-center gap-2 border-b border-line bg-paper-deep px-5 py-3 text-[11px] font-bold uppercase tracking-[0.16em] text-navy">
+              <div className="flex items-center gap-2 border-b border-line bg-paper-deep px-5 py-3 text-xs font-medium text-navy">
                 <ShieldCheck className="h-4 w-4" /> Recognitions
               </div>
               <table className="w-full text-sm">
@@ -42,7 +43,7 @@ export default async function AccreditationPage() {
                       <td className="px-4 py-3 text-navy">
                         {acc.accreditation_body || `${acc.organization} (${acc.value})`}
                       </td>
-                      <td className="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-crimson">
+                      <td className="px-4 py-3 text-right text-xs font-medium text-crimson">
                         {acc.value}
                       </td>
                     </tr>
@@ -57,7 +58,7 @@ export default async function AccreditationPage() {
                 .slice(0, 3)
                 .map((acc) => (
                   <div key={acc.id} className="border border-line bg-surface p-5">
-                    <div className="text-xs font-semibold uppercase tracking-wider text-crimson">
+                    <div className="text-xs font-medium uppercase tracking-wider text-crimson">
                       {acc.organization}
                     </div>
                     <p className="mt-2 text-justify text-sm text-ink-soft leading-relaxed">
@@ -70,7 +71,7 @@ export default async function AccreditationPage() {
 
           <div className="mt-6 grid gap-6 lg:grid-cols-2">
             <div className="border border-line bg-surface p-6">
-              <div className="text-xs font-semibold uppercase tracking-wider text-crimson">
+              <div className="text-xs font-medium uppercase tracking-wider text-crimson">
                 Academic Regulations (GTU)
               </div>
               <p className="mt-2 text-justify text-sm text-ink-soft leading-relaxed">
@@ -86,7 +87,7 @@ export default async function AccreditationPage() {
               </ul>
             </div>
             <div className="border border-line bg-surface p-6">
-              <div className="text-xs font-semibold uppercase tracking-wider text-crimson">
+              <div className="text-xs font-medium uppercase tracking-wider text-crimson">
                 Mandatory Disclosure &amp; Code of Conduct
               </div>
               <p className="mt-2 text-justify text-sm text-ink-soft leading-relaxed">
@@ -105,9 +106,7 @@ export default async function AccreditationPage() {
 
           {/* Related documents */}
           <div className="mt-8">
-            <h3 className="text-sm font-semibold uppercase tracking-wider text-navy">
-              Related Documents
-            </h3>
+            <h3 className="text-sm font-medium text-navy">Related Documents</h3>
             <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {(c?.accreditation?.relatedDocuments ?? []).map((d) => (
                 <li key={d.label}>
@@ -131,13 +130,19 @@ export default async function AccreditationPage() {
       {/* The full list lives with Placement; reviewers still get here from this page. */}
       <section className="py-16 md:py-20">
         <div className="container-page">
-          <SectionHeading eyebrow="Industry Partnerships" title="Memoranda of Understanding" variant="eyebrow" />
+          <SectionHeading
+            eyebrow="Industry Partnerships"
+            title="Memoranda of Understanding"
+            variant="eyebrow"
+          />
           <p className="mt-4 max-w-3xl text-ink-soft">
-            SVIT has signed {mous.length > 0 ? `${mous.length} ` : ""}MOUs with leading industries and organizations to provide students with internships, expert lectures, and hands-on training opportunities.
+            SVIT has signed {mous.length > 0 ? `${mous.length} ` : ""}MOUs with leading industries
+            and organizations to provide students with internships, expert lectures, and hands-on
+            training opportunities.
           </p>
           <Link
             href="/placement/mous"
-            className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-crimson hover:underline"
+            className="mt-6 inline-flex items-center gap-1.5 text-sm font-medium text-crimson hover:underline"
           >
             View all MoUs <ArrowRight className="h-4 w-4" />
           </Link>

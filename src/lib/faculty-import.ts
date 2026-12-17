@@ -1,26 +1,26 @@
-import Papa from 'papaparse';
-import type { SupabaseClient } from '@supabase/supabase-js';
-import type { Database } from '@/integrations/supabase/types';
-import type { UserScope } from '@/hooks/useUserScope';
-import { canWriteDepartment } from '@/lib/import-scope';
-import { findMusterConflict, parseMusterNumber } from '@/lib/muster-check';
-import type { StaffPost } from '@/lib/staff-posts';
-import { normalizePhone } from '@/lib/phone';
+import Papa from "papaparse";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/integrations/supabase/types";
+import type { UserScope } from "@/hooks/useUserScope";
+import { canWriteDepartment } from "@/lib/import-scope";
+import { findMusterConflict, parseMusterNumber } from "@/lib/muster-check";
+import type { StaffPost } from "@/lib/staff-posts";
+import { normalizePhone } from "@/lib/phone";
 
 export const FACULTY_CSV_HEADERS = [
-  'first_name',
-  'middle_name',
-  'last_name',
-  'email',
-  'department',
-  'designation',
-  'post',
-  'phone',
-  'employee_code',
-  'muster_number',
-  'qualification',
-  'rank_group',
-  'gender',
+  "first_name",
+  "middle_name",
+  "last_name",
+  "email",
+  "department",
+  "designation",
+  "post",
+  "phone",
+  "employee_code",
+  "muster_number",
+  "qualification",
+  "rank_group",
+  "gender",
 ] as const;
 
 export type FacultyCsvColumn = (typeof FACULTY_CSV_HEADERS)[number];
@@ -44,19 +44,19 @@ type DesignationLookup = { id: string; title: string };
 
 export function buildFacultyTemplateCsv(sampleDepartmentCode?: string): string {
   const sample: FacultyCsvRow = {
-    first_name: 'Jane',
-    middle_name: '',
-    last_name: 'Doe',
-    email: 'jane.doe@example.edu',
-    department: sampleDepartmentCode || 'CSE',
-    designation: 'Assistant Professor',
-    post: '',
-    phone: '9876543210',
-    employee_code: 'EMP1234',
-    muster_number: '0',
-    qualification: 'M.Tech',
-    rank_group: '',
-    gender: '',
+    first_name: "Jane",
+    middle_name: "",
+    last_name: "Doe",
+    email: "jane.doe@example.edu",
+    department: sampleDepartmentCode || "CSE",
+    designation: "Assistant Professor",
+    post: "",
+    phone: "9876543210",
+    employee_code: "EMP1234",
+    muster_number: "0",
+    qualification: "M.Tech",
+    rank_group: "",
+    gender: "",
   };
   return Papa.unparse({
     fields: [...FACULTY_CSV_HEADERS],
@@ -64,7 +64,9 @@ export function buildFacultyTemplateCsv(sampleDepartmentCode?: string): string {
   });
 }
 
-export function parseFacultyCsv(file: File): Promise<{ rows: FacultyCsvRow[]; parseErrors: ImportRowError[] }> {
+export function parseFacultyCsv(
+  file: File,
+): Promise<{ rows: FacultyCsvRow[]; parseErrors: ImportRowError[] }> {
   return new Promise((resolve, reject) => {
     Papa.parse<Record<string, string>>(file, {
       header: true,
@@ -91,57 +93,89 @@ export async function importFacultyCsv(
     departments: DepartmentLookup[];
     designations: DesignationLookup[];
     posts: StaffPost[];
-  }
+  },
 ): Promise<FacultyImportSummary> {
-  const summary: FacultyImportSummary = { totalRows: rows.length, created: 0, updated: 0, errors: [] };
+  const summary: FacultyImportSummary = {
+    totalRows: rows.length,
+    created: 0,
+    updated: 0,
+    errors: [],
+  };
 
   for (let i = 0; i < rows.length; i++) {
     const rowNum = i + 1;
     const raw = rows[i];
-    const email = (raw.email || '').trim().toLowerCase();
-    const firstName = (raw.first_name || '').trim();
-    const lastName = (raw.last_name || '').trim();
-    const departmentText = (raw.department || '').trim();
-    const designationText = (raw.designation || '').trim();
+    const email = (raw.email || "").trim().toLowerCase();
+    const firstName = (raw.first_name || "").trim();
+    const lastName = (raw.last_name || "").trim();
+    const departmentText = (raw.department || "").trim();
+    const designationText = (raw.designation || "").trim();
 
     if (!firstName || !lastName || !email || !departmentText || !designationText) {
-      summary.errors.push({ row: rowNum, email, message: 'Missing required field — first_name, last_name, email, department and designation are all required.' });
+      summary.errors.push({
+        row: rowNum,
+        email,
+        message:
+          "Missing required field — first_name, last_name, email, department and designation are all required.",
+      });
       continue;
     }
-    if (!email.includes('@')) {
+    if (!email.includes("@")) {
       summary.errors.push({ row: rowNum, email, message: `Invalid email "${email}".` });
       continue;
     }
 
-    const dept = ctx.departments.find((d) => d.code?.toLowerCase() === departmentText.toLowerCase() || d.name?.toLowerCase() === departmentText.toLowerCase());
+    const dept = ctx.departments.find(
+      (d) =>
+        d.code?.toLowerCase() === departmentText.toLowerCase() ||
+        d.name?.toLowerCase() === departmentText.toLowerCase(),
+    );
     if (!dept) {
-      summary.errors.push({ row: rowNum, email, message: `Unknown department "${departmentText}".` });
+      summary.errors.push({
+        row: rowNum,
+        email,
+        message: `Unknown department "${departmentText}".`,
+      });
       continue;
     }
     if (!canWriteDepartment(ctx.scope, dept)) {
-      summary.errors.push({ row: rowNum, email, message: `Department "${departmentText}" is outside your permitted scope.` });
+      summary.errors.push({
+        row: rowNum,
+        email,
+        message: `Department "${departmentText}" is outside your permitted scope.`,
+      });
       continue;
     }
 
-    const designation = ctx.designations.find((d) => d.title?.toLowerCase() === designationText.toLowerCase());
+    const designation = ctx.designations.find(
+      (d) => d.title?.toLowerCase() === designationText.toLowerCase(),
+    );
     if (!designation) {
-      summary.errors.push({ row: rowNum, email, message: `Unknown designation "${designationText}".` });
+      summary.errors.push({
+        row: rowNum,
+        email,
+        message: `Unknown designation "${designationText}".`,
+      });
       continue;
     }
 
     // Optional; several posts separated by ";". Blank leaves an existing
     // assignment's posts untouched.
-    const postTitles = (raw.post || '')
-      .split(';')
+    const postTitles = (raw.post || "")
+      .split(";")
       .map((t) => t.trim())
       .filter(Boolean);
-    const unknownPost = postTitles.find((t) => !ctx.posts.some((p) => p.title.toLowerCase() === t.toLowerCase()));
+    const unknownPost = postTitles.find(
+      (t) => !ctx.posts.some((p) => p.title.toLowerCase() === t.toLowerCase()),
+    );
     if (unknownPost) {
       summary.errors.push({ row: rowNum, email, message: `Unknown post "${unknownPost}".` });
       continue;
     }
     const postIds = [
-      ...new Set(postTitles.map((t) => ctx.posts.find((p) => p.title.toLowerCase() === t.toLowerCase())!.id)),
+      ...new Set(
+        postTitles.map((t) => ctx.posts.find((p) => p.title.toLowerCase() === t.toLowerCase())!.id),
+      ),
     ];
 
     const phone = normalizePhone(raw.phone);
@@ -153,18 +187,31 @@ export async function importFacultyCsv(
     // Blank leaves an existing muster number untouched; 0 is a valid value.
     const musterNumber = parseMusterNumber(raw.muster_number);
     if (musterNumber === undefined) {
-      summary.errors.push({ row: rowNum, email, message: `Invalid muster_number "${raw.muster_number}" — must be a whole number (0 or higher).` });
+      summary.errors.push({
+        row: rowNum,
+        email,
+        message: `Invalid muster_number "${raw.muster_number}" — must be a whole number (0 or higher).`,
+      });
       continue;
     }
 
     try {
-      const { data: existing, error: findErr } = await supabase.from('staff_profiles').select('id').eq('email', email).is('deleted_at', null).maybeSingle();
+      const { data: existing, error: findErr } = await supabase
+        .from("staff_profiles")
+        .select("id")
+        .eq("email", email)
+        .is("deleted_at", null)
+        .maybeSingle();
       if (findErr) throw findErr;
 
       if (musterNumber !== null) {
         const clash = await findMusterConflict(supabase, musterNumber, [dept.id], existing?.id);
         if (clash) {
-          summary.errors.push({ row: rowNum, email, message: `muster_number ${musterNumber} is already assigned to ${clash} in the same department.` });
+          summary.errors.push({
+            row: rowNum,
+            email,
+            message: `muster_number ${musterNumber} is already assigned to ${clash} in the same department.`,
+          });
           continue;
         }
       }
@@ -174,7 +221,11 @@ export async function importFacultyCsv(
 
       if (existing) {
         staffId = existing.id;
-        const updatePayload: Record<string, unknown> = { first_name: firstName, last_name: lastName, updated_by: ctx.adminId };
+        const updatePayload: Record<string, unknown> = {
+          first_name: firstName,
+          last_name: lastName,
+          updated_by: ctx.adminId,
+        };
         if (raw.middle_name?.trim()) updatePayload.middle_name = raw.middle_name.trim();
         if (phone.value) updatePayload.phone = phone.value;
         if (raw.employee_code?.trim()) updatePayload.employee_code = raw.employee_code.trim();
@@ -183,11 +234,14 @@ export async function importFacultyCsv(
         if (raw.rank_group?.trim()) updatePayload.rank_group = raw.rank_group.trim();
         if (raw.gender?.trim()) updatePayload.gender = raw.gender.trim();
 
-        const { error: updateErr } = await supabase.from('staff_profiles').update(updatePayload as any).eq('id', staffId);
+        const { error: updateErr } = await supabase
+          .from("staff_profiles")
+          .update(updatePayload as any)
+          .eq("id", staffId);
         if (updateErr) throw updateErr;
       } else {
         const { data: created, error: insertErr } = await supabase
-          .from('staff_profiles')
+          .from("staff_profiles")
           .insert({
             first_name: firstName,
             middle_name: raw.middle_name?.trim() || null,
@@ -199,10 +253,10 @@ export async function importFacultyCsv(
             qualification: raw.qualification?.trim() || null,
             rank_group: raw.rank_group?.trim() || null,
             gender: raw.gender?.trim() || null,
-            status: 'published',
+            status: "published",
             created_by: ctx.adminId,
           })
-          .select('id')
+          .select("id")
           .single();
         if (insertErr) throw insertErr;
         staffId = created.id;
@@ -211,44 +265,50 @@ export async function importFacultyCsv(
       // Assignment is upserted manually (rather than a single onConflict upsert) so an
       // update never clobbers `is_primary` on a row that already exists.
       const { data: existingAssignment, error: findAssignErr } = await supabase
-        .from('staff_department_assignments')
-        .select('id')
-        .eq('staff_id', staffId)
-        .eq('department_id', dept.id)
-        .is('deleted_at', null)
+        .from("staff_department_assignments")
+        .select("id")
+        .eq("staff_id", staffId)
+        .eq("department_id", dept.id)
+        .is("deleted_at", null)
         .maybeSingle();
       if (findAssignErr) throw findAssignErr;
 
       if (existingAssignment) {
         const { error: updateAssignErr } = await supabase
-          .from('staff_department_assignments')
-          .update({ designation_id: designation.id, ...(postIds.length ? { post_ids: postIds } : {}), updated_by: ctx.adminId })
-          .eq('id', existingAssignment.id);
+          .from("staff_department_assignments")
+          .update({
+            designation_id: designation.id,
+            ...(postIds.length ? { post_ids: postIds } : {}),
+            updated_by: ctx.adminId,
+          })
+          .eq("id", existingAssignment.id);
         if (updateAssignErr) throw updateAssignErr;
       } else {
         const { count, error: countErr } = await supabase
-          .from('staff_department_assignments')
-          .select('id', { count: 'exact', head: true })
-          .eq('staff_id', staffId)
-          .is('deleted_at', null);
+          .from("staff_department_assignments")
+          .select("id", { count: "exact", head: true })
+          .eq("staff_id", staffId)
+          .is("deleted_at", null);
         if (countErr) throw countErr;
 
-        const { error: insertAssignErr } = await supabase.from('staff_department_assignments').insert({
-          staff_id: staffId,
-          department_id: dept.id,
-          designation_id: designation.id,
-          post_ids: postIds,
-          is_primary: (count || 0) === 0,
-          status: 'published',
-          created_by: ctx.adminId,
-        });
+        const { error: insertAssignErr } = await supabase
+          .from("staff_department_assignments")
+          .insert({
+            staff_id: staffId,
+            department_id: dept.id,
+            designation_id: designation.id,
+            post_ids: postIds,
+            is_primary: (count || 0) === 0,
+            status: "published",
+            created_by: ctx.adminId,
+          });
         if (insertAssignErr) throw insertAssignErr;
       }
 
       if (isNewStaff) summary.created++;
       else summary.updated++;
     } catch (err: any) {
-      summary.errors.push({ row: rowNum, email, message: err.message || 'Unknown error' });
+      summary.errors.push({ row: rowNum, email, message: err.message || "Unknown error" });
     }
   }
 

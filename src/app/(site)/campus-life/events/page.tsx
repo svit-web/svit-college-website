@@ -1,13 +1,18 @@
 import type { Metadata } from "next";
-import { EventsBrowser, type EventBrowserItem, type EventCategory } from "@/components/site-next/EventsBrowser";
+import {
+  EventsBrowser,
+  type EventBrowserItem,
+  type EventCategory,
+} from "@/components/site-next/EventsBrowser";
 import { SectionHeading } from "@/components/site-next/SectionHeading";
 import { getAllEvents, type CampusEvent } from "@/lib/events.functions";
 import { getEntryAlbums } from "@/lib/gallery.functions";
 import { eventTypeLabel, formatEventDates } from "@/lib/event-types";
 import type { EntryCardData } from "@/lib/entry";
+import { eventHref } from "@/lib/event-links";
 
 export const metadata: Metadata = {
-  title: "Events — SVIT Vasad",
+  title: "Events - SVIT Vasad",
   description: "TEDx, Prakarsh, Spandan, Malhar and other flagship events at SVIT Vasad.",
   alternates: { canonical: "/campus-life/events" },
 };
@@ -17,7 +22,11 @@ function categoriesFor(event: CampusEvent): EventCategory[] {
   if (event.club_id) cats.push("club");
   if (event.scope_type === "department") cats.push("department");
   if (event.scope_type === "college") cats.push("college");
-  if (event.scope_type === "global" || event.scope_type === "trust" || event.scope_type === "institute") {
+  if (
+    event.scope_type === "global" ||
+    event.scope_type === "trust" ||
+    event.scope_type === "institute"
+  ) {
     cats.push("institute");
   }
   return cats.length > 0 ? cats : ["institute"];
@@ -42,8 +51,8 @@ export default async function EventsIndex() {
       description: event.description,
       cardPhotoUrl: albums.get(event.album_id ?? "")?.coverUrl ?? null,
       hasDetailPage: event.has_detail_page,
-      detailHref: event.has_detail_page ? `/campus-life/events/${event.slug}` : null,
-      album: event.album_id ? albums.get(event.album_id) ?? null : null,
+      detailHref: event.has_detail_page ? eventHref(event.slug, event.department?.code) : null,
+      album: event.album_id ? (albums.get(event.album_id) ?? null) : null,
     };
     return { entry, eyebrow: eyebrowFor(event), categories: categoriesFor(event) };
   });

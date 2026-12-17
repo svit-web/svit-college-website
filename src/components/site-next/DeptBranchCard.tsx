@@ -52,7 +52,7 @@ export function DeptBranchCard({
       <div className="flex min-w-0 flex-1 flex-col p-4 md:p-5">
         <h4 className="font-display text-lg font-medium leading-tight text-navy">{name}</h4>
         {href ? (
-          <span className="mt-auto flex items-center gap-1 pt-3 text-xs font-semibold text-navy transition-colors group-hover:text-crimson">
+          <span className="mt-auto flex items-center gap-1 pt-3 text-xs font-medium text-navy transition-colors group-hover:text-crimson">
             View department
             <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-1" />
           </span>
