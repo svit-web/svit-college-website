@@ -102,15 +102,18 @@ export default async function AdminDashboardHome() {
 
   // audit_logs RLS is global-admin-only (`is_global_admin()`) — scoped
   // admins get zero rows regardless, so skip the query for them.
-  let auditLogs: any[] = [];
-  if (level === "global") {
-    const { data } = await sb
-      .from("audit_logs")
-      .select("id, action, table_name, record_id, created_at, user:user_id(first_name, last_name)")
-      .order("created_at", { ascending: false })
-      .limit(8);
-    auditLogs = data || [];
-  }
+  const auditLogs =
+    level === "global"
+      ? ((
+          await sb
+            .from("audit_logs")
+            .select(
+              "id, action, table_name, record_id, created_at, user:user_id(first_name, last_name)",
+            )
+            .order("created_at", { ascending: false })
+            .limit(8)
+        ).data ?? [])
+      : [];
 
   const sectionCodes = admin.sections.map((s) => s.code);
   const visiblePrimaryCards = PRIMARY_CARDS.filter((c) =>
@@ -175,7 +178,7 @@ export default async function AdminDashboardHome() {
           <div className="rounded-xl border admin-border admin-card overflow-hidden">
             {auditLogs.length > 0 ? (
               <div className="divide-y admin-border">
-                {auditLogs.map((log: any) => {
+                {auditLogs.map((log) => {
                   const name = log.user
                     ? `${log.user.first_name || ""} ${log.user.last_name || ""}`.trim() || "System"
                     : "System";

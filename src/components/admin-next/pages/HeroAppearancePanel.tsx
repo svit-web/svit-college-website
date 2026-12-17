@@ -14,6 +14,7 @@ import { setHeroAppearance } from "@/lib/theme-next";
 import { Image, Images, Layers, Loader2, Save, Sparkles, Type, X } from "lucide-react";
 import { toast } from "sonner";
 import campusHero from "@/assets/campus-hero.jpg";
+import { errorMessage } from "@/lib/errors";
 
 export function HeroAppearancePanel({ initialAppearance }: { initialAppearance: HeroAppearance }) {
   const [saving, setSaving] = useState(false);
@@ -27,8 +28,8 @@ export function HeroAppearancePanel({ initialAppearance }: { initialAppearance: 
       const saved = await setHeroAppearance(settings);
       setSettings(saved);
       toast.success("Hero appearance updated — live on the site now.");
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(errorMessage(err));
     } finally {
       setSaving(false);
     }

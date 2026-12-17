@@ -329,21 +329,23 @@ export function AdminTnpHubPage() {
       </div>
 
       <div className="flex flex-wrap gap-2 border-b border-slate-200 pb-2">
-        {[
-          { id: "toggles", label: "Section Toggles", icon: Eye },
-          { id: "hero", label: "Hero & Ticker", icon: LayoutDashboard },
-          { id: "about", label: "About & Services", icon: FileText },
-          { id: "trend", label: "Trend Graph", icon: BarChart3 },
-          { id: "students", label: "Placed Students", icon: GraduationCap },
-          { id: "recruiters", label: "Recruiters", icon: ShieldCheck },
-          { id: "officer", label: "TNP Officer", icon: UserCircle2 },
-        ].map((t) => {
+        {(
+          [
+            { id: "toggles", label: "Section Toggles", icon: Eye },
+            { id: "hero", label: "Hero & Ticker", icon: LayoutDashboard },
+            { id: "about", label: "About & Services", icon: FileText },
+            { id: "trend", label: "Trend Graph", icon: BarChart3 },
+            { id: "students", label: "Placed Students", icon: GraduationCap },
+            { id: "recruiters", label: "Recruiters", icon: ShieldCheck },
+            { id: "officer", label: "TNP Officer", icon: UserCircle2 },
+          ] as const
+        ).map((t) => {
           const Icon = t.icon;
           const isActive = activeTab === t.id;
           return (
             <button
               key={t.id}
-              onClick={() => setActiveTab(t.id as any)}
+              onClick={() => setActiveTab(t.id)}
               className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-bold transition ${isActive ? "bg-navy text-white shadow-xs" : "bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900"}`}
             >
               <Icon className="h-3.5 w-3.5" />

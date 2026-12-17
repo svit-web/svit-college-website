@@ -102,8 +102,8 @@ export const getAdminUser = cache(async (): Promise<AdminUser | null> => {
   ]);
 
   const profile = profileResult.data;
-  const rolesData = (rolesResult.data as any[]) || [];
-  const sectionsData = (sectionsResult.data as any[]) || [];
+  const rolesData = rolesResult.data ?? [];
+  const sectionsData = sectionsResult.data ?? [];
 
   const roles: AdminRole[] = rolesData.map((ur) => ({
     code: ur.role?.code || "",

@@ -29,7 +29,7 @@ interface MediaLibraryPickerProps {
 // duplicate. Management (delete/rename/move) stays on /admin/media; this
 // component only selects and closes.
 export function MediaLibraryPicker({ open, onClose, onSelect }: MediaLibraryPickerProps) {
-  const supabase = useMemo(() => createClient(), []) as any;
+  const supabase = useMemo(() => createClient(), []);
   const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
   const [folderPath, setFolderPath] = useState<MediaFolderRow[]>([]);
   const [folders, setFolders] = useState<MediaFolderRow[]>([]);
@@ -75,7 +75,9 @@ export function MediaLibraryPicker({ open, onClose, onSelect }: MediaLibraryPick
         .ilike("mime_type", "image/%");
       fileQuery = trimmed
         ? fileQuery.ilike("filename", `%${trimmed}%`)
-        : fileQuery.eq("folder_id", currentFolderId);
+        : currentFolderId
+          ? fileQuery.eq("folder_id", currentFolderId)
+          : fileQuery.is("folder_id", null);
       const { data: fileRows } = await fileQuery
         .order("created_at", { ascending: false })
         .limit(200);

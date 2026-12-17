@@ -5,6 +5,7 @@ import { Upload, X, File, ImageIcon, Loader2, FolderOpen } from "lucide-react";
 import { toast } from "sonner";
 import { uploadMediaFile } from "@/lib/upload-media-next";
 import { MediaLibraryPicker } from "@/components/admin-next/MediaLibraryPicker";
+import { errorMessage } from "@/lib/errors";
 
 const HTTP_URL_REGEX = /^https?:\/\//i;
 
@@ -67,9 +68,9 @@ export function MediaUploader({
 
       onChange(publicUrl);
       toast.success("File uploaded successfully!");
-    } catch (err: any) {
+    } catch (err) {
       console.error("Storage upload error:", err);
-      toast.error(`Upload failed: ${err.message}`);
+      toast.error(`Upload failed: ${errorMessage(err)}`);
     } finally {
       setUploading(false);
     }

@@ -16,6 +16,7 @@ import {
   BookOpen,
   PanelLeft,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isRouteAllowedForUser } from "@/lib/admin-sections";
@@ -38,7 +39,7 @@ interface NavItem {
 
 interface NavGroup {
   label: string;
-  icon: any;
+  icon: LucideIcon;
   items: NavItem[];
 }
 

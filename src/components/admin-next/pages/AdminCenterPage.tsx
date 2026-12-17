@@ -475,7 +475,12 @@ type FieldDef = {
   help?: string;
 };
 
-type ListRow = { id?: string; sort_order: number; status: string } & Record<string, any>;
+type ListRow = { id?: string; sort_order: number; status: string } & Record<string, unknown>;
+
+/** A table cell for a row value: text and numbers as is, anything else blank. */
+function cellText(value: unknown): string {
+  return typeof value === "string" || typeof value === "number" ? String(value) : "";
+}
 
 function EquipmentTab({ centerId }: { centerId: string }) {
   return (
@@ -620,7 +625,7 @@ function TeamTab({ centerId }: { centerId: string }) {
         !r.staff_id && !String(r.name ?? "").trim() ? "Pick a staff profile or type a name" : null
       }
       columns={(r) => [
-        (r.staff_id ? staffName.get(r.staff_id) : null) ?? r.name ?? "—",
+        (typeof r.staff_id === "string" ? staffName.get(r.staff_id) : null) ?? r.name ?? "—",
         r.role,
         CENTER_MEMBER_GROUP_OPTIONS.find((o) => o.value === r.member_group)?.label ??
           r.member_group,
@@ -648,7 +653,7 @@ function ListManager({
   blank: Record<string, unknown>;
   fields: FieldDef[];
   validate?: (row: ListRow) => string | null;
-  columns: (row: ListRow) => string[];
+  columns: (row: ListRow) => unknown[];
   headers: string[];
 }) {
   const [rows, setRows] = useState<ListRow[] | null>(null);
@@ -796,7 +801,7 @@ function ListManager({
                         (j === 0 ? "font-medium text-navy" : "text-slate-600")
                       }
                     >
-                      {c}
+                      {cellText(c)}
                     </td>
                   ))}
                   <td className="p-3">

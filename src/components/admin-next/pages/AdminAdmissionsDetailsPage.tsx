@@ -9,6 +9,7 @@ import { updateCourseAdmissionsDetails } from "@/lib/admissions-details-next";
 import { MediaUploader } from "@/components/admin-next/MediaUploader";
 import { toast } from "sonner";
 import { Edit2, Loader2, GraduationCap } from "lucide-react";
+import { errorMessage } from "@/lib/errors";
 
 type EditState = {
   id: string;
@@ -67,8 +68,8 @@ export function AdminAdmissionsDetailsPage() {
       toast.success("Admissions details updated");
       setEditing(null);
       await load();
-    } catch (e: any) {
-      toast.error(e.message ?? "Save failed");
+    } catch (e) {
+      toast.error(errorMessage(e, "Save failed"));
     } finally {
       setSaving(false);
     }

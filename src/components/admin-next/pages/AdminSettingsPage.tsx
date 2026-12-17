@@ -24,6 +24,7 @@ import {
   type ContactInfoSettings,
   type MiscSettings,
 } from "@/lib/site-settings-types";
+import { errorMessage } from "@/lib/errors";
 
 export function AdminSettingsPage({
   initialContact,
@@ -46,8 +47,8 @@ export function AdminSettingsPage({
     try {
       await saveContactInfo(c);
       toast.success("Contact info saved.");
-    } catch (err: any) {
-      toast.error(`Failed: ${err.message}`);
+    } catch (err) {
+      toast.error(`Failed: ${errorMessage(err)}`);
     } finally {
       setContactSaving(false);
     }
@@ -58,8 +59,8 @@ export function AdminSettingsPage({
     try {
       await saveMiscSettings(m);
       toast.success("Site settings saved.");
-    } catch (err: any) {
-      toast.error(`Failed: ${err.message}`);
+    } catch (err) {
+      toast.error(`Failed: ${errorMessage(err)}`);
     } finally {
       setMiscSaving(false);
     }
@@ -73,8 +74,8 @@ export function AdminSettingsPage({
       setCtaLabel(saved);
       setM((prev) => ({ ...prev, cta_button_label: saved }));
       toast.success("Button text saved.");
-    } catch (err: any) {
-      toast.error(`Failed: ${err.message}`);
+    } catch (err) {
+      toast.error(`Failed: ${errorMessage(err)}`);
     } finally {
       setCtaSaving(false);
     }

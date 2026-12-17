@@ -26,6 +26,7 @@ import {
 } from "@/lib/home-popup";
 import { saveHomePopup } from "@/lib/home-popup-next";
 import campusHero from "@/assets/campus-hero.jpg";
+import { errorMessage } from "@/lib/errors";
 
 const INPUT =
   "w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-crimson focus:outline-none";
@@ -78,8 +79,8 @@ export function HomePopupPanel({
       toast.success(
         saved.enabled ? "Popup saved — live on the homepage now." : "Popup saved (switched off).",
       );
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(errorMessage(err));
     } finally {
       setSaving(false);
     }

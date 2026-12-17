@@ -9,6 +9,7 @@ import {
 } from "@/lib/scholarships-next";
 import { toast } from "sonner";
 import { Plus, Edit2, Trash2, Loader2, GraduationCap } from "lucide-react";
+import { errorMessage } from "@/lib/errors";
 
 const TYPE_OPTIONS = [
   { value: "merit", label: "Merit" },
@@ -66,8 +67,8 @@ export function AdminScholarshipsPage() {
       toast.success(editing.id ? "Scholarship updated" : "Scholarship added");
       setEditing(null);
       await load();
-    } catch (e: any) {
-      toast.error(e.message ?? "Save failed");
+    } catch (e) {
+      toast.error(errorMessage(e, "Save failed"));
     } finally {
       setSaving(false);
     }
@@ -80,8 +81,8 @@ export function AdminScholarshipsPage() {
       await deleteScholarship(id);
       toast.success("Deleted");
       await load();
-    } catch (e: any) {
-      toast.error(e.message ?? "Delete failed");
+    } catch (e) {
+      toast.error(errorMessage(e, "Delete failed"));
     } finally {
       setDeletingId(null);
     }
@@ -92,7 +93,7 @@ export function AdminScholarshipsPage() {
     label: string,
     type: "text" | "textarea" | "number" | "select" = "text",
   ) => {
-    const val = (editing as any)?.[key] ?? "";
+    const val = editing?.[key] ?? "";
     if (type === "textarea")
       return (
         <div className="space-y-1">

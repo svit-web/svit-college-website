@@ -4,6 +4,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { X, Eye, EyeOff, Loader2 } from "lucide-react";
 import { createClient } from "@/app/lib/supabase/client";
+import { errorMessage } from "@/lib/errors";
 
 export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
   const [newPassword, setNewPassword] = useState("");
@@ -31,8 +32,8 @@ export function ChangePasswordModal({ onClose }: { onClose: () => void }) {
 
       toast.success("Password changed.");
       onClose();
-    } catch (err: any) {
-      toast.error(err.message || "Failed to change password.");
+    } catch (err) {
+      toast.error(errorMessage(err, "Failed to change password."));
     } finally {
       setSaving(false);
     }
