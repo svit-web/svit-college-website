@@ -176,7 +176,7 @@ async function getCenterTeam(centerId: string): Promise<CenterPageData["team"]> 
   const rows = unwrap(result, "centre team") ?? [];
 
   const team: CenterPageData["team"] = { faculty: [], student: [], external: [] };
-  for (const r of rows as any[]) {
+  for (const r of rows) {
     const s = r.staff && r.staff.status === "published" && !r.staff.deleted_at ? r.staff : null;
     const name = s
       ? `${s.title ? s.title + " " : ""}${s.first_name} ${s.last_name}`.trim()

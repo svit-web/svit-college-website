@@ -88,7 +88,7 @@ export async function getAchievementDetailBySlug(slug: string): Promise<Achievem
   }
   if (!data) return null;
 
-  const row = data as any;
+  const row = data;
   const album = row.album_id ? await getEntryAlbum(row.album_id).catch(() => null) : null;
 
   return {

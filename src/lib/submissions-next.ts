@@ -5,6 +5,7 @@
 // (NEXT_PUBLIC_-prefixed env vars, safe in client components).
 "use client";
 
+import { toJson } from "@/lib/json";
 import { createClient } from "@/app/lib/supabase/client";
 
 const formIdCache = new Map<string, string>();
@@ -44,7 +45,7 @@ export async function submitForm(
   const supabase = createClient();
   const { error } = await supabase
     .from("inquiry_submissions")
-    .insert({ form_id: formId, submitted_data: submittedData } as any);
+    .insert({ form_id: formId, submitted_data: toJson(submittedData) });
 
   if (error)
     throw new Error(

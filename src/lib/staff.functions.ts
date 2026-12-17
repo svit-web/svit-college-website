@@ -102,9 +102,9 @@ export async function getStaffByEmployeeCode(code: string): Promise<StaffMember 
   const assignment = assignmentRes.data;
   const posts = postsRes.data ?? [];
   const dept = assignment
-    ? Array.isArray((assignment as any).departments)
-      ? (assignment as any).departments[0]
-      : (assignment as any).departments
+    ? Array.isArray(assignment.departments)
+      ? assignment.departments[0]
+      : assignment.departments
     : null;
 
   let designationTitle = "";
@@ -120,10 +120,10 @@ export async function getStaffByEmployeeCode(code: string): Promise<StaffMember 
   }
 
   const titlePrefix = data.title ? `${data.title} ` : "";
-  const middleName = (data as any).middle_name ? ` ${(data as any).middle_name}` : "";
+  const middleName = data.middle_name ? ` ${data.middle_name}` : "";
   const fullName = `${titlePrefix}${data.first_name}${middleName} ${data.last_name}`.trim();
 
-  const achievements: StaffAchievement[] = (achievementsRes.data ?? []).map((a: any) => ({
+  const achievements: StaffAchievement[] = (achievementsRes.data ?? []).map((a) => ({
     id: a.id,
     type: a.type,
     title: a.title,
@@ -131,9 +131,9 @@ export async function getStaffByEmployeeCode(code: string): Promise<StaffMember 
     description: a.description ?? null,
   }));
 
-  const workExperience: StaffWorkExperience[] = (workExperienceRes.data ?? []).map((w: any) => ({
+  const workExperience: StaffWorkExperience[] = (workExperienceRes.data ?? []).map((w) => ({
     id: w.id,
-    category: w.category,
+    category: w.category === "teaching" ? "teaching" : "industry",
     position: w.position,
     organization: w.organization,
     startMonth: w.start_month,
@@ -148,12 +148,12 @@ export async function getStaffByEmployeeCode(code: string): Promise<StaffMember 
     id: data.id,
     name: fullName,
     designation: formatDesignationWithPosts(
-      designationTitle || (assignment as any)?.designation_override || data.designation || "",
+      designationTitle || assignment?.designation_override || data.designation || "",
       postsForIds(assignment?.post_ids, posts),
     ),
     rankGroup: holdsDepartmentHeadPost(assignment?.post_ids, posts)
       ? "HOD"
-      : ((assignment as any)?.rank_group ?? data.rank_group ?? "Support"),
+      : (assignment?.rank_group ?? data.rank_group ?? "Support"),
     employeeCode: data.employee_code ?? "",
     expertise: (data.expertise as string[] | null) ?? [],
     email: data.email,

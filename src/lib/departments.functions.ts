@@ -1,4 +1,5 @@
 // Server functions for departments data from Supabase
+import type { Tables } from "@/integrations/supabase/types";
 import { publicSupabase } from "@/lib/supabase-public";
 import { showsCollegeContent } from "@/lib/college-content-setting";
 
@@ -26,19 +27,21 @@ export interface Department {
   metadata: {
     labs?: string[];
     careers?: string[];
-    [key: string]: any;
+    [key: string]: unknown;
   };
   created_at: string;
   updated_at: string;
 }
 
-function mapRow(row: any): Department {
-  const college = Array.isArray(row.colleges) ? row.colleges[0] : row.colleges;
-  return {
-    ...row,
-    college_slug: college?.slug ?? "",
-    colleges: undefined, // strip the joined sub-object
-  };
+type DepartmentRow = Tables<"departments"> & {
+  colleges: { slug: string } | { slug: string }[] | null;
+};
+
+function mapRow(row: DepartmentRow): Department {
+  const { colleges, ...rest } = row; // strip the joined sub-object
+  const college = Array.isArray(colleges) ? colleges[0] : colleges;
+  // status and metadata are plain text / jsonb in the generated types.
+  return { ...rest, college_slug: college?.slug ?? "" } as Department;
 }
 
 /**
@@ -58,7 +61,7 @@ export async function getAllDepartments() {
     throw error;
   }
 
-  return (data ?? []).map(mapRow) as Department[];
+  return (data ?? []).map(mapRow);
 }
 
 /**
@@ -79,7 +82,7 @@ export async function getDepartmentsByCollege(collegeId: string) {
     throw error;
   }
 
-  return (data ?? []).map(mapRow) as Department[];
+  return (data ?? []).map(mapRow);
 }
 
 /**
@@ -100,7 +103,7 @@ export async function getDepartmentByCode(code: string) {
     throw error;
   }
 
-  return data ? (mapRow(data) as Department) : null;
+  return data ? mapRow(data) : null;
 }
 
 /**
@@ -135,7 +138,7 @@ export interface DeptCourse {
   duration_years: number | null;
   intake: number | null;
   sort_order: number;
-  metadata: { [key: string]: any };
+  metadata: { [key: string]: unknown };
 }
 
 /**

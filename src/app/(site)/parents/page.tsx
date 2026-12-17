@@ -3,7 +3,7 @@ import Link from "next/link";
 import { PageHero } from "@/components/site-next/PageHero";
 import { Reveal } from "@/components/site-next/Reveal";
 import { CalendarCheck, MessageCircle, Shield, TrendingUp } from "lucide-react";
-import { pillOutline, pillPrimary } from "@/components/site-next/site-styles";
+import { pillPrimary } from "@/components/site-next/site-styles";
 import { getMiscSettings } from "@/lib/site-settings.functions";
 import { getDisplayedPlacementPercentage } from "@/lib/placement.functions";
 

@@ -11,7 +11,10 @@ declare module "@jsquash/png" {
 }
 
 declare module "@jsquash/oxipng" {
-  export function optimise(data: ImageData | ArrayBuffer, options?: any): Promise<ArrayBuffer>;
+  export function optimise(
+    data: ImageData | ArrayBuffer,
+    options?: Record<string, unknown>,
+  ): Promise<ArrayBuffer>;
 }
 
 declare module "@jsquash/webp" {

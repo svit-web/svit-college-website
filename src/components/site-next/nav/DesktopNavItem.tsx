@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { MenuTopItem } from "@/lib/menus.functions";
 import type { MouseEvent, ReactNode } from "react";

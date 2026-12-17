@@ -74,7 +74,7 @@ export async function importAchievementsCsv(
     skipped: 0,
     errors: [],
   };
-  const sb = supabase as any; // staff_achievements is not in the generated Database types yet (matches existing AdminStaffWizardsPage usage)
+  const sb = supabase;
 
   for (let i = 0; i < rows.length; i++) {
     const rowNum = i + 1;
@@ -127,9 +127,9 @@ export async function importAchievementsCsv(
         continue;
       }
 
-      const activeDeptIds: string[] = ((staff as any).staff_department_assignments || [])
-        .filter((a: any) => !a.deleted_at)
-        .map((a: any) => a.department_id);
+      const activeDeptIds: string[] = (staff.staff_department_assignments ?? [])
+        .filter((a) => !a.deleted_at)
+        .map((a) => a.department_id);
       const inScope = activeDeptIds.some((deptId) => {
         const dept = ctx.departments.find((d) => d.id === deptId);
         return dept && canWriteDepartment(ctx.scope, dept);
@@ -167,8 +167,12 @@ export async function importAchievementsCsv(
       });
       if (insertErr) throw insertErr;
       summary.created++;
-    } catch (err: any) {
-      summary.errors.push({ row: rowNum, email, message: err.message || "Unknown error" });
+    } catch (err) {
+      summary.errors.push({
+        row: rowNum,
+        email,
+        message: (err instanceof Error && err.message) || "Unknown error",
+      });
     }
   }
 

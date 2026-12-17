@@ -25,7 +25,7 @@ export interface Center {
         focalY?: "top" | "center" | "bottom";
       }>;
     };
-    [key: string]: any;
+    [key: string]: unknown;
   };
   created_at: string;
   updated_at: string;

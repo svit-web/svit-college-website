@@ -12,18 +12,14 @@ export async function upsertScholarship(
   if (id) {
     const { data, error } = await supabase
       .from("scholarships")
-      .update({ ...fields, updated_at: new Date().toISOString() } as any)
+      .update({ ...fields, updated_at: new Date().toISOString() })
       .eq("id", id)
       .select()
       .single();
     if (error) throw error;
     return data as unknown as Scholarship;
   }
-  const { data, error } = await supabase
-    .from("scholarships")
-    .insert(fields as any)
-    .select()
-    .single();
+  const { data, error } = await supabase.from("scholarships").insert(fields).select().single();
   if (error) throw error;
   return data as unknown as Scholarship;
 }
@@ -35,7 +31,7 @@ export async function deleteScholarship(id: string): Promise<void> {
   } = await supabase.auth.getUser();
   const { error } = await supabase
     .from("scholarships")
-    .update({ deleted_at: new Date().toISOString(), deleted_by: user?.id ?? null } as any)
+    .update({ deleted_at: new Date().toISOString(), deleted_by: user?.id ?? null })
     .eq("id", id);
   if (error) throw error;
 }

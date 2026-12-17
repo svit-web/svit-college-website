@@ -14,7 +14,7 @@ export interface MOU {
   department_name: string | null;
   location: string | null;
   activities: string[] | null;
-  metadata: Record<string, any>;
+  metadata: Record<string, unknown>;
 }
 
 /**

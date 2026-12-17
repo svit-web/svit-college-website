@@ -3,12 +3,13 @@
 // write access — matches the rest of the admin panel's write pattern.
 import { createClient } from "@/app/lib/supabase/client";
 import { MISC_KEYS, type ContactInfoSettings, type MiscSettings } from "@/lib/site-settings-types";
+import { toJson } from "@/lib/json";
 
 export async function saveContactInfo(data: ContactInfoSettings): Promise<ContactInfoSettings> {
   const supabase = createClient();
   const { error } = await supabase.from("app_settings").upsert({
     key: "contact_info",
-    value: data as any,
+    value: toJson(data),
     updated_at: new Date().toISOString(),
   });
   if (error) throw new Error(error.message);
@@ -19,7 +20,7 @@ export async function saveMiscSettings(data: MiscSettings): Promise<MiscSettings
   const supabase = createClient();
   const rows = MISC_KEYS.map((key) => ({
     key,
-    value: data[key] as any,
+    value: toJson(data[key]),
     updated_at: new Date().toISOString(),
   }));
   const { error } = await supabase.from("app_settings").upsert(rows);

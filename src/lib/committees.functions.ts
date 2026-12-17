@@ -1,5 +1,5 @@
 // Server functions for committees data from Supabase
-import { publicSupabase, unwrap } from "@/lib/supabase-public";
+import { publicSupabase, unwrapAs } from "@/lib/supabase-public";
 
 // Members live in the committee_members child table (formerly
 // committees.metadata.members). A Linked member (staff_profile_id set) is
@@ -101,7 +101,7 @@ export async function getCommitteesByCollege(collegeId: string) {
     .is("committee_members.deleted_at", null)
     .order("name", { ascending: true });
 
-  const committees = unwrap<Committee[]>(result as any, "committees");
+  const committees = unwrapAs<Committee[]>(result, "committees");
   return committees.map(withSortedMembers);
 }
 
@@ -119,7 +119,7 @@ export async function getAllCommittees() {
     .is("committee_members.deleted_at", null)
     .order("name", { ascending: true });
 
-  const committees = unwrap<Committee[]>(result as any, "committees");
+  const committees = unwrapAs<Committee[]>(result, "committees");
   return committees.map(withSortedMembers);
 }
 
@@ -138,5 +138,5 @@ export async function getCommitteeBySlug(slug: string) {
     .is("committee_members.deleted_at", null)
     .single();
 
-  return withSortedMembers(unwrap<Committee>(result as any, "committee"));
+  return withSortedMembers(unwrapAs<Committee>(result, "committee"));
 }

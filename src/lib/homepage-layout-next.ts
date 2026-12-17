@@ -3,6 +3,7 @@
 // no admin_section_id, which is what this upsert creates. The browser client
 // revalidates the public site after writes.
 import { createClient } from "@/app/lib/supabase/client";
+import { toJson } from "@/lib/json";
 import {
   HOMEPAGE_LAYOUT_KEY,
   parseHomepageLayout,
@@ -18,7 +19,7 @@ export async function saveHomepageLayout(
     .from("app_settings")
     .upsert({
       key: HOMEPAGE_LAYOUT_KEY,
-      value: payload as any,
+      value: toJson(payload),
       updated_at: new Date().toISOString(),
       updated_by: userId,
     })

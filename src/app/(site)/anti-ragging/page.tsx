@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/site-next/PageHero";
 import { AlertTriangle, Mail, Phone } from "lucide-react";
-import { pillOutline, pillPrimary } from "@/components/site-next/site-styles";
+import { pillOutline } from "@/components/site-next/site-styles";
 import { getMiscSettings } from "@/lib/site-settings.functions";
 
 export const metadata: Metadata = {

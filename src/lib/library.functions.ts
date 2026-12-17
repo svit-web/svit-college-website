@@ -123,7 +123,9 @@ export async function getLibraryPage(): Promise<LibraryPageData | null> {
   // Staff come from the department picked in /admin/library
   // (metadata.staff_department_id), not facilities.department_id — see
   // 20261029130000_central_library_staff_downloads.sql.
-  const staffDepartmentId: string | undefined = facility.metadata?.staff_department_id || undefined;
+  const rawStaffDept = facility.metadata?.staff_department_id;
+  const staffDepartmentId =
+    typeof rawStaffDept === "string" && rawStaffDept ? rawStaffDept : undefined;
 
   const [album, resources, items, colleges, staff, downloads] = await Promise.all([
     getEntryAlbum(facility.album_id).catch(() => null),

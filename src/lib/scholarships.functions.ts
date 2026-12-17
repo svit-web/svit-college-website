@@ -1,4 +1,4 @@
-import { publicSupabase, unwrap } from "@/lib/supabase-public";
+import { publicSupabase, unwrapAs } from "@/lib/supabase-public";
 
 // Admin panel writes go through upsertScholarship / deleteScholarship in
 // src/lib/scholarships-next.ts instead — this file is reads only, shared by
@@ -28,7 +28,7 @@ export async function getAllScholarships() {
     .order("sort_order", { ascending: true })
     .order("created_at", { ascending: true });
 
-  return unwrap<Scholarship[]>(result as any, "scholarships");
+  return unwrapAs<Scholarship[]>(result, "scholarships");
 }
 
 export async function getAllScholarshipsAdmin() {
@@ -40,5 +40,5 @@ export async function getAllScholarshipsAdmin() {
     .order("sort_order", { ascending: true })
     .order("created_at", { ascending: true });
 
-  return unwrap<Scholarship[]>(result as any, "scholarships");
+  return unwrapAs<Scholarship[]>(result, "scholarships");
 }

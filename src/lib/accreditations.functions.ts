@@ -1,5 +1,5 @@
 // Server functions for accreditations data from Supabase
-import { publicSupabase, unwrap } from "@/lib/supabase-public";
+import { publicSupabase, unwrapAs } from "@/lib/supabase-public";
 
 export interface Accreditation {
   id: string;
@@ -11,7 +11,7 @@ export interface Accreditation {
   accreditation_body: string | null;
   description: string | null;
   document_url: string | null;
-  metadata: Record<string, any>;
+  metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }
@@ -28,12 +28,12 @@ export async function getAllAccreditations() {
     .is("deleted_at", null)
     .order("organization", { ascending: true });
 
-  return unwrap<
+  return unwrapAs<
     Pick<
       Accreditation,
       "id" | "organization" | "value" | "accreditation_body" | "description" | "document_url"
     >[]
-  >(result as any, "accreditations");
+  >(result, "accreditations");
 }
 
 /**
@@ -49,5 +49,5 @@ export async function getAccreditationByOrg(org: string) {
     .is("deleted_at", null)
     .single();
 
-  return unwrap<Accreditation>(result as any, "accreditation");
+  return unwrapAs<Accreditation>(result, "accreditation");
 }

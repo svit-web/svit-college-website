@@ -226,7 +226,7 @@ function CollegesSection({
           id: c.slug,
           shortCode: c.code,
           name: c.name,
-          tagline: (c as any).tagline ?? "",
+          tagline: c.tagline ?? "",
           logo: c.logo_url ?? undefined,
         }))
       : [];

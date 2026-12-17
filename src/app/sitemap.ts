@@ -81,8 +81,11 @@ async function rows<T>(query: PromiseLike<{ data: T[] | null; error: unknown }>,
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const sb = publicSupabase();
-  const published = <Q extends { eq: any; is: any }>(q: Q): Q =>
-    q.eq("status", "published").is("deleted_at", null);
+  const published = <
+    Q extends { eq(column: string, value: string): Q; is(column: string, value: null): Q },
+  >(
+    q: Q,
+  ): Q => q.eq("status", "published").is("deleted_at", null);
 
   const [
     colleges,

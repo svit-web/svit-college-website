@@ -21,7 +21,7 @@ export interface Post {
   category: { name: string; slug: string } | null;
   college: { name: string; slug: string } | null;
   department: { name: string; code: string } | null;
-  metadata: Record<string, any>;
+  metadata: Record<string, unknown>;
   seo: SeoOverride | null;
   created_at: string;
   updated_at: string;

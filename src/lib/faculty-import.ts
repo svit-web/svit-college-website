@@ -221,7 +221,7 @@ export async function importFacultyCsv(
 
       if (existing) {
         staffId = existing.id;
-        const updatePayload: Record<string, unknown> = {
+        const updatePayload: Database["public"]["Tables"]["staff_profiles"]["Update"] = {
           first_name: firstName,
           last_name: lastName,
           updated_by: ctx.adminId,
@@ -236,7 +236,7 @@ export async function importFacultyCsv(
 
         const { error: updateErr } = await supabase
           .from("staff_profiles")
-          .update(updatePayload as any)
+          .update(updatePayload)
           .eq("id", staffId);
         if (updateErr) throw updateErr;
       } else {
@@ -307,8 +307,12 @@ export async function importFacultyCsv(
 
       if (isNewStaff) summary.created++;
       else summary.updated++;
-    } catch (err: any) {
-      summary.errors.push({ row: rowNum, email, message: err.message || "Unknown error" });
+    } catch (err) {
+      summary.errors.push({
+        row: rowNum,
+        email,
+        message: (err instanceof Error && err.message) || "Unknown error",
+      });
     }
   }
 

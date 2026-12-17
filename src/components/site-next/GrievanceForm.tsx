@@ -32,8 +32,12 @@ export function GrievanceForm() {
       setRefNumber(ref);
       setSent(true);
       toast.success("Grievance registered");
-    } catch (err: any) {
-      toast.error(err.message ?? "Something went wrong. Please try again.");
+    } catch (err) {
+      toast.error(
+        err instanceof Error && err.message
+          ? err.message
+          : "Something went wrong. Please try again.",
+      );
     } finally {
       setSubmitting(false);
     }

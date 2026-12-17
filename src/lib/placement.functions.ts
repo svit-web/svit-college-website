@@ -210,7 +210,7 @@ export async function getPlacementContent(opts?: {
   if (studentsRes.error) throw new Error(studentsRes.error.message);
   if (recruitersRes.error) throw new Error(recruitersRes.error.message);
 
-  const cell = cellRes.data as Record<string, any> | null;
+  const cell = cellRes.data;
   const meta = readMeta(cell?.metadata);
 
   return {

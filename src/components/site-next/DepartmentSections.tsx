@@ -82,13 +82,18 @@ export function DeptAboutView({ department, courses = [] }: Props) {
   // are the pre-20260917 location, kept as fallback for departments whose
   // content was never migrated out of metadata.
   const m = department.metadata;
-  const aboutText = department.about ?? m.about ?? m.description;
-  const vision = department.vision ?? m.vision;
-  const mission = department.mission ?? m.mission;
-  const missionLines = Array.isArray(mission) ? mission : mission ? [mission] : [];
-  const intakeUg = department.intake_ug ?? m.intake_ug;
-  const intakePg = department.intake_pg ?? m.intake_pg;
-  const established = department.established_year ?? m.established;
+  const text = (v: unknown) => (typeof v === "string" || typeof v === "number" ? v : undefined);
+  const aboutText = department.about ?? text(m.about) ?? text(m.description);
+  const vision = department.vision ?? text(m.vision);
+  const mission: unknown = department.mission ?? m.mission;
+  const missionLines = Array.isArray(mission)
+    ? mission.map(text).filter((l) => l !== undefined)
+    : text(mission) !== undefined
+      ? [text(mission)]
+      : [];
+  const intakeUg = department.intake_ug ?? text(m.intake_ug);
+  const intakePg = department.intake_pg ?? text(m.intake_pg);
+  const established = department.established_year ?? text(m.established);
 
   return (
     <div className="space-y-12">

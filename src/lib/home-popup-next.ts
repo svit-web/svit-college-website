@@ -3,6 +3,7 @@
 // no admin_section_id, which is what this upsert creates.
 import { createClient } from "@/app/lib/supabase/client";
 import { HOME_POPUP_KEY, homePopupProblems, type HomePopup } from "@/lib/home-popup";
+import { toJson } from "@/lib/json";
 
 export async function saveHomePopup(popup: HomePopup, userId: string): Promise<HomePopup> {
   const trim = (s: string) => s.trim();
@@ -29,7 +30,7 @@ export async function saveHomePopup(popup: HomePopup, userId: string): Promise<H
     .from("app_settings")
     .upsert({
       key: HOME_POPUP_KEY,
-      value: payload as any,
+      value: toJson(payload),
       updated_at: new Date().toISOString(),
       updated_by: userId,
     })

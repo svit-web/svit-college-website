@@ -1,4 +1,5 @@
 // Server functions for colleges data from Supabase
+import type { Json } from "@/integrations/supabase/types";
 import { publicSupabase, unwrap } from "@/lib/supabase-public";
 
 export interface College {
@@ -17,7 +18,7 @@ export interface College {
   principal_title: string | null;
   principal_message: string | null;
   principal_photo_url: string | null;
-  metadata: Record<string, any>;
+  metadata: Record<string, unknown>;
   created_at: string;
   updated_at: string;
 }
@@ -42,10 +43,22 @@ export async function getAllColleges() {
   return unwrap<CollegeListItem[]>(result, "colleges");
 }
 
+export interface CollegeDepartment {
+  id: string;
+  name: string;
+  code: string;
+  logo_url: string | null;
+  metadata: Record<string, unknown>;
+}
+
+function asRecord(value: Json): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+}
+
 /**
  * Fetch departments for a college by college slug
  */
-export async function getDepartmentsByCollegeSlug(slug: string) {
+export async function getDepartmentsByCollegeSlug(slug: string): Promise<CollegeDepartment[]> {
   const supabase = publicSupabase();
   // First get the college id
   const { data: college, error: cErr } = await supabase
@@ -55,14 +68,7 @@ export async function getDepartmentsByCollegeSlug(slug: string) {
     .eq("status", "published")
     .is("deleted_at", null)
     .maybeSingle();
-  if (cErr || !college)
-    return [] as {
-      id: string;
-      name: string;
-      code: string;
-      logo_url: string | null;
-      metadata: any;
-    }[];
+  if (cErr || !college) return [];
 
   const { data, error } = await supabase
     .from("departments")
@@ -71,15 +77,9 @@ export async function getDepartmentsByCollegeSlug(slug: string) {
     .eq("status", "published")
     .is("deleted_at", null)
     .order("name");
-  if (error) return [] as { id: string; name: string; code: string; metadata: any }[];
+  if (error) return [];
 
-  return (data ?? []) as {
-    id: string;
-    name: string;
-    code: string;
-    logo_url: string | null;
-    metadata: any;
-  }[];
+  return (data ?? []).map((d) => ({ ...d, metadata: asRecord(d.metadata) }));
 }
 
 /**

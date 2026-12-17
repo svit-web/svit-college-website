@@ -1,5 +1,5 @@
 // Server functions for programme-level data from Supabase
-import { publicSupabase, unwrap } from "@/lib/supabase-public";
+import { publicSupabase, unwrapAs } from "@/lib/supabase-public";
 
 export interface Programme {
   id: string;
@@ -41,7 +41,7 @@ export async function getAllProgrammes() {
     .order("sort_order", { ascending: true })
     .order("name", { ascending: true });
 
-  return unwrap<Programme[]>(result as any, "programmes");
+  return unwrapAs<Programme[]>(result, "programmes");
 }
 
 /**

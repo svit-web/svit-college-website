@@ -18,7 +18,7 @@ export async function updateCourseAdmissionsDetails(input: AdmissionsDetailsUpda
   const { id, ...fields } = input;
   const { error } = await supabase
     .from("courses")
-    .update({ ...fields, updated_at: new Date().toISOString() } as any)
+    .update({ ...fields, updated_at: new Date().toISOString() })
     .eq("id", id);
   if (error) throw error;
 }

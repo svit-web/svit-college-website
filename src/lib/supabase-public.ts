@@ -59,3 +59,15 @@ export function unwrap<T>(
   }
   return result.data as T;
 }
+
+/**
+ * Like unwrap(), for queries whose rows are mapped onto a hand-written
+ * interface (narrower unions, nested joins) that the generated row type can't
+ * be assigned to directly. The cast is deliberate and lives here, once.
+ */
+export function unwrapAs<T>(
+  result: { data: unknown; error: { message: string } | null },
+  label: string,
+): T {
+  return unwrap<T>(result as { data: T | null; error: { message: string } | null }, label);
+}

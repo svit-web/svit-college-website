@@ -37,7 +37,7 @@ export interface CampusEvent {
   accent_color: string | null;
   metadata: {
     highlights?: Array<{ title: string; description: string }>;
-    [key: string]: any;
+    [key: string]: unknown;
   };
   seo: SeoOverride | null;
   created_at: string;

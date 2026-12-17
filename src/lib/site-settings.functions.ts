@@ -87,6 +87,14 @@ export async function getMiscSettings(): Promise<MiscSettings> {
   };
 }
 
+const CONTACT_KINDS = ["phone", "mobile", "whatsapp", "fax"] as const;
+
+function toContactKind(kind: string): ContactNumber["kind"] {
+  return (CONTACT_KINDS as readonly string[]).includes(kind)
+    ? (kind as ContactNumber["kind"])
+    : "phone";
+}
+
 export interface ContactNumber {
   id: string;
   label: string;
@@ -121,7 +129,7 @@ export async function getFooterContactNumbers(): Promise<ContactNumberGroup[]> {
   }
 
   const groups = new Map<string, ContactNumberGroup & { order: number }>();
-  for (const row of (data ?? []) as any[]) {
+  for (const row of data ?? []) {
     const college = Array.isArray(row.colleges) ? row.colleges[0] : row.colleges;
     // A number for an unpublished/hidden college comes back without its college — skip it.
     if (row.college_id && !college) continue;
@@ -132,7 +140,12 @@ export async function getFooterContactNumbers(): Promise<ContactNumberGroup[]> {
       numbers: [] as ContactNumber[],
       order: row.college_id ? (college?.sort_order ?? 0) : -1,
     };
-    group.numbers.push({ id: row.id, label: row.label, phone: row.phone, kind: row.kind });
+    group.numbers.push({
+      id: row.id,
+      label: row.label,
+      phone: row.phone,
+      kind: toContactKind(row.kind),
+    });
     groups.set(key, group);
   }
 

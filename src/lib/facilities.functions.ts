@@ -1,5 +1,5 @@
 // Server functions for facilities data from Supabase
-import { publicSupabase, unwrap } from "@/lib/supabase-public";
+import { publicSupabase, unwrapAs } from "@/lib/supabase-public";
 
 export interface Facility {
   id: string;
@@ -32,7 +32,7 @@ export interface Facility {
         focalY?: "top" | "center" | "bottom";
       }>;
     };
-    [key: string]: any;
+    [key: string]: unknown;
   };
   created_at: string;
   updated_at: string;
@@ -68,7 +68,7 @@ export async function getAllFacilities() {
     .is("deleted_at", null)
     .order("name", { ascending: true });
 
-  return unwrap<FacilityListItem[]>(result as any, "facilities");
+  return unwrapAs<FacilityListItem[]>(result, "facilities");
 }
 
 /**
@@ -133,7 +133,7 @@ export async function getCollegeFacilities(collegeId: string) {
     .or("category.is.null,category.neq.sports")
     .order("name", { ascending: true });
 
-  return unwrap<FacilityListItem[]>(result as any, "college facilities");
+  return unwrapAs<FacilityListItem[]>(result, "college facilities");
 }
 
 /**

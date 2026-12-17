@@ -33,7 +33,7 @@ export interface CollegeDept {
   name: string;
   code: string;
   logo_url?: string | null;
-  metadata: { degree_type?: string | null; [key: string]: any };
+  metadata: { degree_type?: string | null; [key: string]: unknown };
 }
 
 export interface College {

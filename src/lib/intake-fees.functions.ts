@@ -8,7 +8,7 @@ export interface CourseWithCollegeInfo {
   intake: number | null;
   fees_per_semester: string | null;
   duration: string | null;
-  metadata: Record<string, any>;
+  metadata: Record<string, unknown>;
   department_name: string;
   college_name: string;
   college_slug: string;
@@ -42,7 +42,7 @@ export async function getAllCoursesWithIntakeFees() {
     throw error;
   }
 
-  return ((data as any[]) ?? []).map((c) => ({
+  return (data ?? []).map((c) => ({
     id: c.id,
     name: c.name,
     code: c.code,

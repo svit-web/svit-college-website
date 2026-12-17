@@ -1,4 +1,5 @@
 // Server functions for student clubs data from Supabase
+import type { Tables } from "@/integrations/supabase/types";
 import { compareEventsBySortOrder } from "@/lib/event-types";
 import { publicSupabase } from "@/lib/supabase-public";
 import { getEntryAlbums } from "@/lib/gallery.functions";
@@ -23,7 +24,7 @@ export interface StudentClub {
   accent_color: string | null;
   metadata: {
     highlights?: Array<{ title: string; description: string }>;
-    [key: string]: any;
+    [key: string]: unknown;
   };
   created_at: string;
   updated_at: string;
@@ -31,7 +32,11 @@ export interface StudentClub {
 
 const CLUB_SELECT_WITH_DEPARTMENT = "*, departments(name)";
 
-function mapClubRow(row: any): StudentClub {
+type ClubRow = Tables<"student_clubs"> & {
+  departments: { name: string } | { name: string }[] | null;
+};
+
+function mapClubRow(row: ClubRow): StudentClub {
   const dept = Array.isArray(row.departments) ? row.departments[0] : row.departments;
   return {
     ...row,
@@ -112,7 +117,12 @@ export interface ClubEvent {
   detailHref: string | null;
 }
 
-function mapClubEventRow(e: any, coverUrl: string | null): ClubEvent {
+type ClubEventRow = Pick<
+  Tables<"events">,
+  "id" | "slug" | "title" | "description" | "start_date" | "has_detail_page" | "album_id"
+> & { department: { code: string } | null };
+
+function mapClubEventRow(e: ClubEventRow, coverUrl: string | null): ClubEvent {
   return {
     id: e.id,
     slug: e.slug,

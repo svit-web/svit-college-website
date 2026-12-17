@@ -3,6 +3,7 @@
 // access — matches the rest of the admin panel's write pattern.
 import { createClient } from "@/app/lib/supabase/client";
 import { DEFAULT_HERO_APPEARANCE, type HeroAppearance } from "@/lib/theme";
+import { toJson } from "@/lib/json";
 
 const HERO_APPEARANCE_KEY = "hero_appearance";
 const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
@@ -37,7 +38,7 @@ export async function setHeroAppearance(appearance: HeroAppearance): Promise<Her
 
   const { error } = await supabase.from("app_settings").upsert({
     key: HERO_APPEARANCE_KEY,
-    value: payload as any,
+    value: toJson(payload),
     updated_at: new Date().toISOString(),
   });
   if (error) throw new Error(error.message);
