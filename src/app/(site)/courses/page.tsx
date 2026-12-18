@@ -44,14 +44,10 @@ function ProgrammeCard({ programme: c }: { programme: Programme }) {
       </div>
       <div className="mt-4 text-sm text-ink-soft">{c.full_name}</div>
       {c.description && <p className="mt-3 text-sm text-ink-soft line-clamp-3">{c.description}</p>}
-      <dl className="mt-5 grid grid-cols-3 gap-2 border-t border-line pt-4 text-xs">
+      <dl className="mt-5 grid grid-cols-[auto_1fr] gap-6 border-t border-line pt-4 text-xs">
         <div>
           <dt className="text-ink-soft">Duration</dt>
           <dd className="font-medium text-navy">{c.duration ?? "—"}</dd>
-        </div>
-        <div>
-          <dt className="text-ink-soft">Intake</dt>
-          <dd className="font-medium text-navy">{String(c.intake ?? "—")}</dd>
         </div>
         <div>
           <dt className="text-ink-soft">Eligibility</dt>

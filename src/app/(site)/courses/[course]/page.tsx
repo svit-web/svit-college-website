@@ -3,11 +3,15 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { PageHero } from "@/components/site-next/PageHero";
 import { SectionHeading } from "@/components/site-next/SectionHeading";
-import { getAllProgrammes, getProgrammeBySlug } from "@/lib/programmes.functions";
+import {
+  getAllProgrammes,
+  getBranchesByProgrammeCode,
+  getProgrammeBySlug,
+} from "@/lib/programmes.functions";
 import { getAllRecruiters, type Recruiter } from "@/lib/placement.functions";
 import { DEFAULT_MISC, getMiscSettings } from "@/lib/site-settings.functions";
 import { pillPrimary } from "@/components/site-next/site-styles";
-import { Check, ClipboardList, Calendar } from "lucide-react";
+import { ArrowRight, Check, ClipboardList, Calendar } from "lucide-react";
 import { metaDescription } from "@/lib/seo";
 
 // ISR: this page reads from Supabase (not Next's fetch()), so without this
@@ -28,12 +32,14 @@ export async function generateStaticParams() {
 async function loadCourse(slug: string) {
   const programme = await getProgrammeBySlug(slug);
   if (!programme) return null;
-  const [recruitersData, misc] = await Promise.all([
+  const [branches, recruitersData, misc] = await Promise.all([
+    getBranchesByProgrammeCode(programme.code).catch(() => []),
     getAllRecruiters(),
     getMiscSettings().catch(() => DEFAULT_MISC),
   ]);
   return {
     course: programme,
+    branches,
     recruiters: recruitersData.map((r: Recruiter) => r.company_name),
     ctaLabel: misc.cta_button_label,
   };
@@ -60,9 +66,10 @@ export default async function CoursePage({ params }: { params: Promise<{ course:
   const result = await loadCourse(slug);
   if (!result) notFound();
 
-  const { course, recruiters, ctaLabel } = result;
+  const { course, branches, recruiters, ctaLabel } = result;
   const highlights = (course.metadata?.highlights ?? []).filter(Boolean);
   const outcomes = (course.metadata?.outcomes ?? []).filter(Boolean);
+  const totalIntake = branches.reduce((sum, branch) => sum + (branch.intake ?? 0), 0);
 
   return (
     <>
@@ -76,6 +83,88 @@ export default async function CoursePage({ params }: { params: Promise<{ course:
           { label: course.name },
         ]}
       />
+
+      {branches.length > 0 && (
+        <section className="bg-paper-deep py-16">
+          <div className="container-page">
+            <SectionHeading
+              eyebrow="Specializations"
+              title={`Branches under ${course.name}`}
+              subtitle={`${branches.length} ${branches.length === 1 ? "branch" : "branches"} offered across our departments.`}
+            />
+            <div className="mt-8 overflow-x-auto border border-line bg-surface">
+              <table className="w-full text-sm">
+                <thead className="border-b border-line bg-paper-deep text-xs text-navy">
+                  <tr>
+                    <th className="p-4 text-left">Branch</th>
+                    <th className="p-4 text-left">Department</th>
+                    <th className="p-4 text-left">Duration</th>
+                    <th className="p-4 text-center">Annual Intake</th>
+                    <th className="p-4 text-right">Details</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {branches.map((branch, i) => (
+                    <tr
+                      key={branch.id}
+                      className={`border-t border-line ${i % 2 === 1 ? "bg-paper-deep" : ""}`}
+                    >
+                      <td className="p-4 font-medium text-navy">
+                        <Link
+                          href={`/programs/${branch.id}`}
+                          className="hover:text-crimson transition-colors"
+                        >
+                          {branch.name}
+                        </Link>
+                      </td>
+                      <td className="p-4 text-ink-soft">
+                        {branch.department ? (
+                          <Link
+                            href={`/departments/${branch.department.code}`}
+                            className="hover:text-crimson transition-colors"
+                          >
+                            {branch.department.name}
+                          </Link>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td className="p-4 text-ink-soft">
+                        {branch.duration ??
+                          (branch.duration_years ? `${branch.duration_years} Years` : "—")}
+                      </td>
+                      <td className="p-4 text-center font-medium tabular-nums text-navy">
+                        {branch.intake ?? "—"}
+                      </td>
+                      <td className="p-4 text-right">
+                        <Link
+                          href={`/programs/${branch.id}`}
+                          className="inline-flex items-center gap-1 text-xs font-medium text-navy hover:text-crimson"
+                        >
+                          View <ArrowRight className="h-3 w-3" />
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+                {branches.length > 1 && totalIntake > 0 && (
+                  <tfoot className="bg-paper-deep">
+                    <tr className="border-t border-line">
+                      <td colSpan={3} className="p-4 text-xs font-medium text-ink-soft">
+                        Total Annual Intake
+                      </td>
+                      <td className="p-4 text-center font-medium tabular-nums text-navy">
+                        {totalIntake}
+                      </td>
+                      <td />
+                    </tr>
+                  </tfoot>
+                )}
+              </table>
+            </div>
+          </div>
+        </section>
+      )}
 
       <section className="container-page py-20">
         <div className="grid gap-10 lg:grid-cols-[1.6fr_1fr]">
