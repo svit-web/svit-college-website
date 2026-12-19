@@ -129,7 +129,7 @@ export function CenterPageSections({ data }: { data: CenterPageData }) {
                     <img
                       src={e.image_url}
                       alt=""
-                      className="h-16 w-16 shrink-0 border border-line object-cover"
+                      className="h-16 w-16 shrink-0 border border-line bg-paper-deep object-contain"
                     />
                   ) : (
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center bg-paper-deep text-navy">

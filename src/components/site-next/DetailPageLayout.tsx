@@ -20,7 +20,7 @@ export type DetailPageEntry = {
    * background — never cropped — when there's neither an album nor a Card photo.
    */
   fallbackLogoUrl?: string | null;
-  /** Photo treatment on this page; omitted means `fill` (crop), the original look. */
+  /** Photo treatment on this page; defaults to `fit` (uncropped) unless `fill` is chosen. */
   imageFit?: EntryImageFit;
 };
 
@@ -52,7 +52,7 @@ export function DetailPageLayout({
               fill
               priority
               sizes="(max-width: 768px) 100vw, 768px"
-              className={entry.imageFit === "fit" ? "object-contain" : "object-cover"}
+              className={entry.imageFit === "fill" ? "object-cover" : "object-contain"}
             />
           ) : entry.fallbackLogoUrl ? (
             <div className="absolute inset-0 bg-surface">

@@ -93,22 +93,6 @@ export function CentralLibrarySections({ data }: { data: LibraryPageData }) {
         </div>
       )}
 
-      {holdings.length > 1 && (
-        <div>
-          <SectionHeading eyebrow="Collection" title="Books by college" variant="eyebrow" />
-          <ul className="mt-6 divide-y divide-line border border-line bg-surface">
-            {holdings.map((h) => (
-              <li key={h.collegeId} className="flex items-center justify-between gap-4 px-5 py-3">
-                <span className="text-sm text-navy">{h.collegeName}</span>
-                <span className="font-display text-lg text-navy">
-                  {h.bookCount.toLocaleString("en-IN")}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
       {info.timing.length > 0 && (
         <div>
           <SectionHeading eyebrow="Visit" title="Library timings" variant="eyebrow" />

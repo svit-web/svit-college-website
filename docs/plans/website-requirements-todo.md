@@ -79,10 +79,11 @@
   - Either seed a `'careers'` row in `inquiry_forms` (reusing existing `inquiry_submissions` RLS & `/admin/inquiries` inbox) or add a dedicated `career_applications` table + RLS, and configure storage bucket/policy if public CV uploads are enabled.
 - [x] **2.4** Regenerate `src/integrations/supabase/types.ts` from the updated live schema and verify `pending` migrations (`03–06` in `change_log/README.md`) are reconciled.
   - *Done 2026-12-17: types regenerated; 03–06 verified on production, 03 completed (`downloads` category check now includes `library`).*
-- [ ] **2.5** *(Menu updates, SQL created 2026-12-18/19)* Apply pending `menu_items` migrations in Supabase SQL Editor:
+- [ ] **2.5** *(Menu & Campus Life data updates, SQL created 2026-12-18/19)* Apply pending SQL migrations in Supabase SQL Editor:
   - `supabase/migrations/20261218160500_remove_admissions_from_academics_submenu.sql` (archive `/admissions` child under Academics).
   - `supabase/migrations/20261218160800_academics_menu_url_to_courses.sql` (point top-level Academics item to `/courses`).
   - `supabase/migrations/20261219110500_about_media_menu_to_gallery.sql` (point `SVIT Media` link from `/about/media` to `/gallery`).
+  - `supabase/migrations/20261219113000_fix_campus_life_links.sql` (fix broken/legacy Campus Life `homepage_items` tile URLs and assign `auditorium` category `amenities`).
 
 ---
 
@@ -100,7 +101,9 @@
   - Redirect `/downloads` in `next.config.ts` or return `notFound()` in `src/app/(site)/downloads/page.tsx` (per Phase 0.4).
 - [x] **3.5** (`FR-08, 26–28 / ISS-19`) Updated course queries to sort by `sort_order, name` in `programmes.functions.ts`, `intake-fees.functions.ts`, `departments.functions.ts`, and `admissions-details.functions.ts` (plus `src/integrations/supabase/types.ts`).
 - [ ] **3.6** (`FR-14 / ISS-10`, *pending Phase 0.7*) Add structured Vendor List rendering (`metadata.vendors`) in `src/app/(site)/campus-life/facilities/[...slug]/page.tsx` and `src/lib/facilities.functions.ts`.
-- [ ] **3.7** (`FR-11 / ISS-11`) Update Campus Life ordering in `CampusLifeNav.tsx`, `CampusMegaPanel.tsx`, `campus-life/page.tsx`, `facilities.functions.ts`, and `centers.functions.ts` to match the approved logical order / `sort_order`.
+- [ ] **3.7** (`FR-11 / ISS-11`) Campus Life navigation ordering & links:
+  - [x] *(Done 2026-12-19)* Aligned `CampusMegaPanel.tsx` & `CampusLifeNav.tsx` order (with Central Library before Sports), filtered broken facility/event links in the menu, expanded `/campus-life` overview cards, included Auditorium on `/campus-life/facilities`, and consolidated facility detail routes to `/campus-life/facilities#<slug>`.
+  - [ ] Add `sort_order` to `facilities.functions.ts` and `centers.functions.ts` if custom DB ordering (`2.2`) is requested.
 - [x] **3.8** (`FR-17, 18 / ISS-14`) Update `src/lib/accreditations.functions.ts` (`getAllAccreditations` to select `document_url`) and render PDF view/download links on `src/app/(site)/about/accreditation/page.tsx`.
   - *Done 2026-12-17.*
 - [x] **3.9** (`FR-23, 24 / ISS-17`) Redirect `/about/media` directly to `/gallery`:
@@ -125,6 +128,12 @@
   - Removed `Intake` field from cards on `src/app/(site)/courses/page.tsx`.
   - Added `getBranchesByProgrammeCode` in `src/lib/programmes.functions.ts` and rendered **Branches under `{course.name}`** table on `src/app/(site)/courses/[course]/page.tsx` below Learning Outcomes and above Recruiters; removed the right-hand `At a glance` & `Quick Links` sidebar and expanded highlights/outcomes across the full container width.
   - Removed the four info/accreditation pill badges (`Est.`, `AICTE Approved`, `NBA Accredited`, `GTU Affiliated`) from `src/app/(site)/about/layout.tsx`.
+- [x] **3.19** *(Central Library & Photo Clipping Fixes, 2026-12-19)*:
+  - Removed **Books by college** table from `src/components/site-next/CentralLibrarySections.tsx`.
+  - Defaulted `DetailPageLayout.tsx` & `EntryAlbumSlideshow.tsx` to uncropped `"fit"` (`object-contain`) so Event, CoE, NSS/NCC, and Society pages do not crop portrait posters/photos.
+  - Updated Chairman/Principal/College Principal portraits (`chairman-message/page.tsx`, `principal-message/page.tsx`, `CollegeLandingPage.tsx`) to `aspect-[3/4]` with `object-cover object-top`; added `object-top` to `CommitteeMembers.tsx` & `PlacementPage.tsx` avatars; switched equipment thumbnails in `CenterPageSections.tsx` to `object-contain bg-paper-deep`.
+- [x] **3.20** *(Admin Staff Wizards Experience Tab Fix, 2026-12-19)*:
+  - Updated `src/components/admin-next/pages/AdminStaffWizardsPage.tsx` to check query errors, show existing `staff_work_experience` entries at the top with Edit/Update + Delete controls, add typed update handling (`handleSaveWorkExperience`), and show unmigrated legacy `staff_achievements` (`type = 'experience'`) rows with Edit & Convert.
 
 ---
 

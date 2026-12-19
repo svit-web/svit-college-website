@@ -10,7 +10,7 @@ import { PhotoLightbox } from "./PhotoLightbox";
 export function EntryAlbumSlideshow({
   photos,
   title,
-  fit = "fill",
+  fit = "fit",
 }: {
   photos: EntryPhoto[];
   title: string;

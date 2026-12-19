@@ -6,6 +6,10 @@
 
 ## Completed
 
+- [x] **Campus Life Menu & Tab Alignment, Overview Links & Facilities Anchor Redirects** (`FR-11 / ISS-11`): added Central Library before Sports and matched `CampusMegaPanel` & `CampusLifeNav` order; filtered 404 facility/event menu links; expanded `/campus-life` overview cards; included Auditorium and consolidated facility detail routes onto `/campus-life/facilities#<slug>` (+ `20261219113000_fix_campus_life_links.sql`)
+- [x] **Central Library: Remove "Books by college" Breakdown** (`CentralLibrarySections.tsx`): removed per-college book table while keeping the total count stat
+- [x] **Public Photo Clipping Fixes** (`DetailPageLayout`, `EntryAlbumSlideshow`, `chairman-message`, `principal-message`, `CollegeLandingPage`, `CommitteeMembers`, `PlacementPage`, `CenterPageSections`): defaulted detail page photos/slideshows to uncropped `fit` (`object-contain`), converted Leadership portraits to `aspect-[3/4]` with `object-top`, added `object-top` on avatars, and switched CoE/NSS equipment thumbnails to `object-contain`
+- [x] **Staff Wizards Experience Tab View & Update Fix** (`/admin/staff-wizards` — `AdminStaffWizardsPage.tsx`): surfaced query errors, moved existing work experience records above the form with Edit/Update + Delete support, and surfaced legacy `staff_achievements` (`type = 'experience'`) entries with Edit & Convert
 - [x] **Trustee List in About Editor & Table View on Public Page** (`FR-16 / ISS-13`): Name & Designation table below Board of Management; Board of Management photos updated to rectangular portrait frames (`aspect-[3/4]`, `object-top`)
 - [x] **About Page Hero Info Pills Removed** (`src/app/(site)/about/layout.tsx`): removed the four `Est.` / `AICTE` / `NBA` / `GTU` pill badges below the About SVIT banner
 - [x] **Redirect `/about/media` to `/gallery`** (`FR-23, FR-24 / ISS-17`): replaced `about/media/page.tsx` with `redirect('/gallery')`, added permanent redirect in `next.config.ts`, removed `/about/media` from `sitemap.ts`, and added `20261219110500_about_media_menu_to_gallery.sql`
@@ -76,4 +80,4 @@
 - [x] Typecheck (`tsc --noEmit`) clean; edited files pass `eslint` (without Prettier CRLF rule); full repo lint still has pre-existing `no-explicit-any` errors
 - [ ] **Lint**: fails on pre-existing `no-explicit-any` errors (mostly admin components) plus warnings; not introduced by this work
 - [ ] **Verify Admin Flows Logged In**: public routes were checked on a dev server; admin screens (user management, photo removal, Central Library downloads, page editors) still need a logged-in check
-- [ ] **Deploy / SQL Run**: entries 19–21 are on `main`; pending menu SQL migrations (`20261218160500`, `20261218160800`, `20261219110500`) need to be applied in Supabase SQL Editor and latest changes pushed to `main`
+- [ ] **Deploy / SQL Run**: entries 19–21 are on `main`; pending SQL migrations (`20261218160500`, `20261218160800`, `20261219110500`, `20261219113000`) need to be applied in Supabase SQL Editor and latest changes pushed to `main`

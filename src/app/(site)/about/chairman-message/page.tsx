@@ -30,7 +30,7 @@ export default async function ChairmanMessagePage() {
               <img
                 src={c.leadership.chairman.photoUrl}
                 alt={c.leadership.chairman.name}
-                className="h-16 w-16 shrink-0 rounded-full border border-line object-cover"
+                className="aspect-[3/4] w-20 shrink-0 border border-line object-cover object-top"
               />
             )}
             <div>

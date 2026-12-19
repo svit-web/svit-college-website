@@ -346,8 +346,8 @@ function PrincipalSection({ college }: { college: College }) {
               src={p.photoUrl}
               alt={p.name}
               width={96}
-              height={96}
-              className="h-24 w-24 shrink-0 rounded-full object-cover"
+              height={128}
+              className="aspect-[3/4] w-24 shrink-0 self-start border border-line object-cover object-top"
             />
           )}
           <div>

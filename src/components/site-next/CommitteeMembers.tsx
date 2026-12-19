@@ -37,7 +37,7 @@ export function CommitteeMembers({ members }: { members: CommitteeMember[] }) {
                   <img
                     src={m.photo_url}
                     alt=""
-                    className="h-10 w-10 shrink-0 rounded-full border border-line object-cover"
+                    className="h-10 w-10 shrink-0 rounded-full border border-line object-cover object-top"
                   />
                 )}
                 <div>
