@@ -20,7 +20,9 @@ export function EntryEventsGrid({ entries }: { entries: EntryCardData[] }) {
       <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {entries.map((entry, i) => (
           <Reveal key={entry.id} delay={Math.min(i, 8) * 0.03}>
-            <EntryCard entry={entry} onOpenViewer={setViewing} />
+            <div id={entry.slug} className="h-full scroll-mt-24">
+              <EntryCard entry={entry} onOpenViewer={setViewing} />
+            </div>
           </Reveal>
         ))}
       </div>

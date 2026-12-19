@@ -3,7 +3,6 @@ import type { MetadataRoute } from "next";
 import { publicSupabase } from "@/lib/supabase-public";
 import { SITE_URL } from "@/lib/seo";
 import { CENTERS_WITH_OWN_PAGE } from "@/lib/centers.functions";
-import { LIBRARY_FACILITY_SLUG } from "@/lib/library-paths";
 import { eventHref } from "@/lib/event-links";
 
 // Each query mirrors the filters of the page's own loader (published, not
@@ -31,7 +30,6 @@ const STATIC_ROUTES: Array<[path: string, priority: number, changeFrequency: Cha
   ["/about/board-of-management", 0.5, "yearly"],
   ["/about/accreditation", 0.6, "yearly"],
   ["/about/committees", 0.5, "yearly"],
-  ["/about/media", 0.5, "monthly"],
   ["/admissions", 0.9, "weekly"],
   ["/admissions/intake-fees", 0.8, "monthly"],
   ["/admissions/scholarships", 0.7, "monthly"],
@@ -97,7 +95,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     albums,
     staff,
     clubs,
-    facilities,
     labs,
     centers,
     achievements,
@@ -142,12 +139,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     rows(
       published(sb.from("student_clubs").select("slug, updated_at")).eq("has_detail_page", true),
       "clubs",
-    ),
-    rows(
-      published(sb.from("facilities").select("slug, category, updated_at"))
-        .eq("has_detail_page", true)
-        .is("department_id", null),
-      "facilities",
     ),
     rows(
       published(sb.from("facilities").select("slug, department_id, updated_at"))
@@ -215,13 +206,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const c of clubs) {
     out.push(entry(`/campus-life/clubs/${c.slug}`, 0.5, "monthly", c.updated_at));
     out.push(entry(`/campus-life/clubs/${c.slug}/events`, 0.4, "weekly"));
-  }
-  for (const f of facilities) {
-    if (f.category !== "academic" && f.category !== "amenities") continue;
-    if (f.slug === LIBRARY_FACILITY_SLUG) continue; // has its own page: /campus-life/central-library
-    out.push(
-      entry(`/campus-life/facilities/${f.category}/${f.slug}`, 0.5, "monthly", f.updated_at),
-    );
   }
   for (const l of labs) {
     const code = l.department_id && deptCodeById.get(l.department_id);

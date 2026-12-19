@@ -36,12 +36,18 @@ function MemberCard({
     <Reveal delay={delay}>
       <div className="flex h-full flex-col items-center border border-line bg-surface p-6 text-center">
         {photoUrl ? (
-          <div className="relative h-24 w-24 rounded-full ring-2 ring-gold/40 overflow-hidden">
-            <Image src={photoUrl} alt={name} fill sizes="96px" className="object-cover" />
+          <div className="relative aspect-[3/4] w-32 overflow-hidden border border-line ring-1 ring-gold/40">
+            <Image
+              src={photoUrl}
+              alt={name}
+              fill
+              sizes="128px"
+              className="object-cover object-top"
+            />
           </div>
         ) : (
           <div
-            className="flex h-24 w-24 shrink-0 items-center justify-center rounded-full border border-line bg-paper-deep font-display text-2xl font-medium text-navy"
+            className="flex aspect-[3/4] w-32 shrink-0 items-center justify-center border border-line bg-paper-deep font-display text-2xl font-medium text-navy"
             aria-hidden
           >
             {trusteeInitials(name)}
@@ -86,16 +92,26 @@ export default async function BoardOfManagementPage() {
       <section className="container-page border-t border-line py-16 md:py-20">
         <SectionHeading eyebrow="NEST" title="Trustees" variant="eyebrow" />
         {trustees.length > 0 ? (
-          <div className="mt-10 grid gap-6 sm:grid-cols-2 xl:grid-cols-3">
-            {trustees.map((t, i) => (
-              <MemberCard
-                key={`${t.srNo}-${t.name}-${i}`}
-                name={t.name}
-                designation={t.designation}
-                photoUrl={t.photoUrl}
-                delay={i * 0.04}
-              />
-            ))}
+          <div className="mt-10 overflow-x-auto border border-line bg-surface">
+            <table className="w-full text-sm">
+              <thead className="border-b border-line bg-paper-deep text-[11px] uppercase tracking-[0.12em] text-navy">
+                <tr>
+                  <th className="p-4 text-left">Name</th>
+                  <th className="p-4 text-left">Designation</th>
+                </tr>
+              </thead>
+              <tbody>
+                {trustees.map((t, i) => (
+                  <tr
+                    key={`${t.srNo}-${t.name}-${i}`}
+                    className={`border-t border-line ${i % 2 === 1 ? "bg-paper-deep" : ""}`}
+                  >
+                    <td className="p-4 font-semibold text-navy">{t.name}</td>
+                    <td className="p-4 text-ink-soft">{t.designation?.trim() || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         ) : (
           <p className="mt-6 text-sm text-ink-soft">No trustees listed yet.</p>

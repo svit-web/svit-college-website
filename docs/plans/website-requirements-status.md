@@ -1,12 +1,16 @@
 # Website Requirements - Task Titles & Completion Status
 
 > Detailed steps live in [`website-requirements-todo.md`](./website-requirements-todo.md).
-> Last updated 2026-12-17. Change log entries: [19](../../change_log/2026-12-17-19-review-fixes-event-urls.md),
+> Last updated 2026-12-19. Change log entries: [19](../../change_log/2026-12-17-19-review-fixes-event-urls.md),
 > [20](../../change_log/2026-12-17-20-build-reliability.md), [21](../../change_log/2026-12-17-21-website-requirements-batch.md).
 
 ## Completed
 
-- [x] **Trustee List & Trustee Photos in About Editor and Public Page** (`FR-16 / ISS-13`)
+- [x] **Trustee List in About Editor & Table View on Public Page** (`FR-16 / ISS-13`): Name & Designation table below Board of Management; Board of Management photos updated to rectangular portrait frames (`aspect-[3/4]`, `object-top`)
+- [x] **About Page Hero Info Pills Removed** (`src/app/(site)/about/layout.tsx`): removed the four `Est.` / `AICTE` / `NBA` / `GTU` pill badges below the About SVIT banner
+- [x] **Redirect `/about/media` to `/gallery`** (`FR-23, FR-24 / ISS-17`): replaced `about/media/page.tsx` with `redirect('/gallery')`, added permanent redirect in `next.config.ts`, removed `/about/media` from `sitemap.ts`, and added `20261219110500_about_media_menu_to_gallery.sql`
+- [x] **Academics Main Menu Navigation Updates**: added migrations to archive `/admissions` from the Academics submenu (`20261218160500_remove_admissions_from_academics_submenu.sql`) and point the top-level Academics item to `/courses` (`20261218160800_academics_menu_url_to_courses.sql`)
+- [x] **`/courses` Cards & `/courses/[course]` Branches Table Layout**: removed `Intake` from `/courses` cards; added **Branches under `{course.name}`** table (`getBranchesByProgrammeCode`) below Learning Outcomes and above Recruiters; removed right-hand `At a glance` & `Quick Links` sidebar cards and expanded highlights/outcomes across full width
 - [x] **About Page Editor Accordion Sections & Subsections (Collapsed by Default)**
 - [x] **PageTransition Reduced-Motion Hydration Fix**
 - [x] **Confirm & Update Disciplines Offered Heading to "Sports We Offer"** (`FR-01 / ISS-01`)
@@ -39,7 +43,7 @@
 - [ ] **Confirm Career Form Fields, CV Upload & Dr. Thaker Sir Workflow** (`FR-03 / ISS-03`): blocks the careers form and its storage
 - [ ] **Confirm Admission / Intake Query Cleanup Scope** (`FR-04 / ISS-04`)
 - [ ] **Confirm Food Court Vendor List Format** (`FR-14 / ISS-10`)
-- [ ] **Confirm Student Media Gallery Placement** (`FR-23, FR-24 / ISS-17`)
+- [x] **Confirm Student Media Gallery Placement** (`FR-23, FR-24 / ISS-17`): decided 2026-12-19 to redirect `/about/media` directly to `/gallery`
 - [ ] **Confirm HTML Sitemap Page & "Synchronous verify" Scope** (`ISS-20 / Section 3`)
 - [ ] **Confirm Campus Life Order** (`FR-11 / ISS-11`): needed before reordering nav and tiles
 
@@ -55,7 +59,7 @@
 - [ ] **Upload Board of Management Member Photos** (`FR-15 / ISS-13`)
 - [ ] **Update Chairman's & Principal's Messages and Photos** (`FR-19, FR-20 / ISS-15`)
 - [ ] **Add Student Committee Member Contact Details** (`FR-21, FR-22 / ISS-16`)
-- [ ] **Update Student Media Content & Enable Gallery Albums** (`FR-23, FR-24 / ISS-17`)
+- [ ] **Enable Gallery Albums for Student Media in `/gallery`** (`FR-23, FR-24 / ISS-17`): `/about/media` now redirects to `/gallery`; album visibility/photos still managed via `/admin/tables/gallery_albums`
 
 ## Pending - Depends on the Decisions Above (Phases 2–3)
 
@@ -64,12 +68,12 @@
 - [ ] **Build Career Application Form on `/careers`** (`FR-03 / ISS-03`)
 - [ ] **Add Structured Vendor List Rendering on Facility Detail Pages** (`FR-14 / ISS-10`)
 - [ ] **Update Campus Life Navigation & Section Ordering** (`FR-11 / ISS-11`)
-- [ ] **Embed Student Media Gallery Albums on `/about/media` (if confirmed)** (`FR-23, FR-24 / ISS-17`)
+- [x] **Redirect `/about/media` to `/gallery` (Replaces Embedded Media Albums)** (`FR-23, FR-24 / ISS-17`)
 - [ ] **Add HTML Sitemap Page (if confirmed)** (`ISS-20 / Section 3`)
 
 ## Verification & Rollout (Phase 4)
 
-- [x] Typecheck (`tsc --noEmit`) clean; production build passes against production Supabase
-- [ ] **Lint**: fails on 346 `no-explicit-any` errors already in the code (mostly admin components) plus warnings; not introduced by this work
+- [x] Typecheck (`tsc --noEmit`) clean; edited files pass `eslint` (without Prettier CRLF rule); full repo lint still has pre-existing `no-explicit-any` errors
+- [ ] **Lint**: fails on pre-existing `no-explicit-any` errors (mostly admin components) plus warnings; not introduced by this work
 - [ ] **Verify Admin Flows Logged In**: public routes were checked on a dev server; admin screens (user management, photo removal, Central Library downloads, page editors) still need a logged-in check
-- [ ] **Deploy**: entries 19–20 are on `main`; entry 21's code changes are committed on `nextjs-migration` and need a push to `main`
+- [ ] **Deploy / SQL Run**: entries 19–21 are on `main`; pending menu SQL migrations (`20261218160500`, `20261218160800`, `20261219110500`) need to be applied in Supabase SQL Editor and latest changes pushed to `main`

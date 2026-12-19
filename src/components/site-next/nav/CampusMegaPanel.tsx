@@ -3,7 +3,16 @@
 import { useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Award, Building2, CalendarDays, ChevronRight, Shield, Trophy, Users } from "lucide-react";
+import {
+  Award,
+  Building2,
+  CalendarDays,
+  ChevronRight,
+  LibraryBig,
+  Shield,
+  Trophy,
+  Users,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FacilityListItem } from "@/lib/facilities.functions";
 import type { StudentClub } from "@/lib/clubs.functions";
@@ -12,7 +21,7 @@ import type { Sport } from "@/lib/sports.functions";
 import type { CenterListItem } from "@/lib/centers.functions";
 
 const WHITESPACE_REGEX = /\s+/g;
-import { LIBRARY_FACILITY_SLUG, LIBRARY_PATH } from "@/lib/library-paths";
+import { facilityHref, LIBRARY_FACILITY_SLUG, LIBRARY_PATH } from "@/lib/library-paths";
 import { COE_PATH, NSS_NCC_PATH } from "@/lib/center-paths";
 import { MENU_RECENT_EVENTS, MENU_RECENT_ITEMS } from "@/lib/nav-limits";
 import { eventHref } from "@/lib/event-links";
@@ -47,10 +56,6 @@ export function useCampusCategories({
   centers: CenterListItem[];
 }): CampusMegaCategory[] {
   return useMemo(() => {
-    const facilityHref = (f: FacilityListItem) =>
-      f.slug === LIBRARY_FACILITY_SLUG
-        ? LIBRARY_PATH
-        : `/campus-life/facilities/${f.category ?? "academic"}/${f.slug}`;
     return [
       {
         key: "facilities",
@@ -59,13 +64,25 @@ export function useCampusCategories({
         allLabel: "All facilities",
         allTo: "/campus-life/facilities",
         items: (facilities ?? [])
-          .filter((f) => f.category !== "sports")
+          .filter(
+            (f) =>
+              f.category !== "sports" &&
+              (f.has_detail_page || f.slug === LIBRARY_FACILITY_SLUG),
+          )
           .sort(newestFirst)
           .slice(0, MENU_RECENT_ITEMS)
           .map((f) => ({
             label: f.name,
-            to: facilityHref(f),
+            to: facilityHref(f.slug),
           })),
+      },
+      {
+        key: "library",
+        title: "Central Library",
+        icon: LibraryBig,
+        allLabel: "Central Library",
+        allTo: LIBRARY_PATH,
+        items: [],
       },
       {
         key: "sports",
