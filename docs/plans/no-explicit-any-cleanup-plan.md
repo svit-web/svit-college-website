@@ -1,0 +1,185 @@
+# Plan: finish the `no-explicit-any` cleanup (batches 3–7)
+
+Handoff for a fresh agent. Read `CLAUDE.md`, `AGENTS.md` and `PRODUCT.md` first.
+
+## State on 2026-12-17
+
+- Branch `nextjs-migration`. `main` was fast-forwarded to `cd3688c`.
+- Done:
+  - Batch 1 (`2c8befa`): data layer and public components.
+  - Batch 2 (`cd3688c`): 16 small admin files.
+  - Batch 3 (`9329fa2`, not pushed): SeoEditor, AdminLabsPage, library-admin.ts, EntryPhotosEditor
+    (plus a one-line `album_id` narrowing in AdminCenterPage and AdminLibraryPage). See "Batch 3 notes" below.
+- `npm run lint`: 239 `@typescript-eslint/no-explicit-any` errors in 11 files, plus 15 `<img>` warnings (leave those). No other errors.
+- `npx tsc --noEmit` is clean. Keep it clean after every batch.
+
+| Errors | File |
+| --- | --- |
+| 8 | src/components/admin-next/pages/AdminPageEditor.tsx |
+| 9 | src/lib/center-admin.ts |
+| 10 | src/components/admin-next/pages/AdminUserManagementPage.tsx |
+| 11 | src/components/admin-next/pages/AdminTrashPage.tsx |
+| 12 | src/components/admin-next/pages/AdminSportsPage.tsx |
+| 14 | src/components/admin-next/pages/AdminInquiriesPage.tsx |
+| 14 | src/components/admin-next/pages/AdminMenusPage.tsx |
+| 17 | src/components/admin-next/pages/AdminMediaPage.tsx |
+| 21 | src/components/admin-next/pages/AdminHomepagePage.tsx |
+| 47 | src/components/admin-next/pages/AdminStaffWizardsPage.tsx |
+| 76 | src/components/admin-next/AdminCrudManager.tsx |
+
+To recount the errors per file:
+
+```
+npx eslint src --format json | node -e 'let d="";process.stdin.on("data",c=>d+=c).on("end",()=>{for(const f of JSON.parse(d)){const n=f.messages.filter(m=>m.ruleId==="@typescript-eslint/no-explicit-any").length;if(n)console.log(n,f.filePath)}})'
+```
+
+## Rules (binding)
+
+- **Goal:** make the code typed properly. Do not change behaviour. If you find a real bug, fix it in its own commit with a `fix(...)` message and say so. Batch 2 found one: `folder_id=eq.null` must be `.is("folder_id", null)`.
+- **Banned:**
+  - `eslint-disable` comments.
+  - `as unknown as X`, except through the existing helpers.
+  - Replacing `any` with `unknown` and then casting it straight back.
+- **Use the existing helpers:**
+  - `src/lib/json.ts`: `toJson(value)` for jsonb writes.
+  - `src/lib/errors.ts`: `errorMessage(err, fallback)` in `catch (err)` blocks. Write `catch (err)`, not `catch (err: any)`.
+  - `src/lib/supabase-public.ts`: `unwrap` / `unwrapAs` for reads.
+  - Generated types in `src/integrations/supabase/types.ts`: `Tables<"x">`, `TablesInsert<"x">`, `TablesUpdate<"x">`, `Database["public"]["Enums"][...]`.
+- **Metadata:** treat it as `Record<string, unknown>` and narrow with `typeof`, or with a small `text()` / `asRecord()` helper, before use.
+- **Lucide icon props:** type them as `LucideIcon`.
+- **Event handlers:** use React's event types.
+- **Admin must not regress:** CSV imports, staff wizards, media, appearance, menus, CRUD, trash and audit log.
+- **Commits:**
+  - Use `git -c commit.gpgsign=false commit`.
+  - No Co-Authored-By trailer.
+  - Never amend or rebase pushed commits, and never force-push.
+  - Do not commit `.env`, `.claude/settings.local.json` or a modified `next-env.d.ts`. Restore the last with `git checkout next-env.d.ts`.
+- **Database:**
+  - Production Supabase is self-hosted. Reach it only through the `supabase-selfhosted` MCP, and never over SSH.
+  - Read-only queries are fine for checking. Ask the user before any write that is not part of a click-through they approved.
+  - A schema change needs a migration in `supabase/migrations/`. Tell the user it must also be applied to the cloud project `agezrfclusigfqysbxwb`.
+- **Pushing:**
+  - Push only when the user asks.
+  - Push `nextjs-migration`, then fast-forward `main` with `git push origin nextjs-migration:main`.
+  - Check CI with `gh run list --branch main`.
+
+## Per-batch loop (repeat for every batch)
+
+1. Fix the files in the batch.
+2. Run `npx eslint --fix` on those files.
+3. `npx tsc --noEmit` must be clean.
+4. `npm run lint`: the `any` count must drop by exactly that batch's count, and no new warnings may appear.
+5. `npm run build` must pass. It needs the public Supabase env vars.
+6. Smoke-test in the browser:
+   1. Run `npx next start -p 3123`.
+   2. Ask the user to log in as an admin in Chrome.
+   3. Click through every screen the batch touched (checklist below), checking that lists load, forms open with the right values, and the console has no errors.
+   4. For saves, take a hash of the affected rows through the MCP before and after (`md5(row_to_json(t)::text)`). A save with no edits must leave the rows identical.
+   5. If a test row is needed, name it `ZZ Test (delete me)` and soft-delete it afterwards.
+7. Commit once per batch: `refactor(admin): type <area> (no-explicit-any batch N)`.
+8. Stop the server by its process id and close the test tab.
+9. Report the counts and what was clicked.
+
+## Batch 3: small libs and editors (24 errors): done in `9329fa2`
+
+### Batch 3 notes
+
+- **Hash checks:** a DB trigger bumps `updated_at` on every save, so a full-row md5 always changes.
+  Compare `md5((to_jsonb(t) - 'updated_at' - 'updated_by')::text)` instead.
+- **Photos are not jsonb.** EntryPhotosEditor reads and writes `gallery_media` rows, so no `Photo`
+  parser was needed. The dynamic `.from(tableId)` album-link step narrows `tableId` to an `EntryTable`
+  union derived from the generated types (tables with a nullable `album_id`), checked by an
+  exhaustive `Record<EntryTable, true>`. Reuse that pattern for other dynamic-table code (Trash, CRUD).
+- **Union-table writes:** `.update()` on a union table name type-checks, `.insert()` does not. Narrow
+  the row by its own columns per table (see `upsertLibraryRow`).
+- **Native `confirm()` dialogs** block the browser tools. Stub `window.confirm` for the one click.
+- **Click-through done:** Labs edit + no-change save; Library overview, highlights, e-resource and
+  rule no-change saves; library rule insert + soft delete (`ZZ Test (delete me)`, in Trash); event edit
+  (photos, cover, SEO panel) + no-change save. All content hashes identical, no console errors.
+- **Not tested:**
+  - SEO save: prod has 0 `seo_metadata` rows, so any save inserts a row; the panel was only opened.
+  - Photo add/remove: auto mode blocked uploading a test image to the prod media bucket. Needs the
+    user's OK. Plan: a draft `ZZ Test (delete me)` event, drop a photo (exercises the album-link path),
+    remove it, then soft-delete the event. The uploaded file stays in storage.
+
+Covers SeoEditor (4), AdminLabsPage (5), library-admin.ts (6) and EntryPhotosEditor (9).
+
+- **library-admin.ts:** type the rows with `Tables<"library_*">`. Check the generated types for the exact table names.
+- **EntryPhotosEditor:** photos are jsonb arrays. Define a `Photo` interface and parse with a guard; write with `toJson`.
+- **SeoEditor:** seo metadata is a `Record<string, unknown>` narrowed with a `text()` helper.
+- **Click-through:**
+  - The SEO panel on any page editor: open, save with no changes, check the hash.
+  - Labs list and edit.
+  - Library admin screens.
+  - An entry with photos (event or club): add a photo, remove it, save, check the hash.
+
+## Batch 4: page editor, centres, users (27 errors)
+
+Covers AdminPageEditor (8), center-admin.ts (9) and AdminUserManagementPage (10).
+
+- **center-admin.ts:** reuse the `ListRow = Record<string, unknown>` approach from `AdminCenterPage` (batch 2).
+- **AdminUserManagementPage:** type the role and scope joins (`user_roles` with `roles`). Keep the enable/disable toggle logic exactly the same; it archives and restores grants.
+- **Click-through:**
+  - A CMS page: edit, then save with no changes.
+  - Every Centre of Excellence tab.
+  - User Management: list loads, roles show, the edit dialog opens. Do not toggle a real user without asking. If one is needed, use the sports_secretary demo account and only with the user's OK.
+
+## Batch 5: trash, sports, inquiries (37 errors)
+
+Covers AdminTrashPage (11), AdminSportsPage (12) and AdminInquiriesPage (14).
+
+- **Trash:** it is a union over many tables. Use a discriminated row type (`{ table: TrashTable; id; title; deleted_at; ... }`).
+- **Known bug, don't fix silently:** restoring from Trash does not reset `status` from `archived`. Report it; don't change it in this batch.
+- **Inquiries:** submitted data is jsonb, so render it through narrowing.
+- **Click-through:**
+  - Trash: list all types. Restore the `ZZ Test` scholarship from batch 2, then soft-delete it again.
+  - Sports: list, edit, save with no changes.
+  - Inquiries: list, filter, detail view.
+
+## Batch 6: menus, media, homepage (52 errors)
+
+Covers AdminMenusPage (14), AdminMediaPage (17) and AdminHomepagePage (21).
+
+- **Menus:** the tree is built from `menu_items`. Define a `MenuNode` type with `children: MenuNode[]`.
+- **Media:**
+  - Type folders and files the same way as `MediaLibraryPicker` (`MediaFolderRow` / `MediaFileRow`). Extract them into a shared types module and import them in both places.
+  - Look for the same `eq("folder_id", null)` bug.
+- **Homepage:** the section configs in `app_settings` are jsonb. Type each section config, and parse it with defaults when reading.
+- **Click-through:**
+  - Menus: expand the tree, reorder one item, save. Then reorder it back and save, and check the hash.
+  - Media: browse root and subfolders, search, open the upload dialog. Don't upload unless needed.
+  - Homepage: every section, save with no changes, check the hash. Also compare the live home page with the local one and confirm the text is identical.
+
+## Batch 7a: AdminStaffWizardsPage (47 errors)
+
+- Highest-risk screen: it handles CSV faculty import (`src/lib/faculty-import.ts`, papaparse) and the staff wizards.
+- Type the parsed CSV rows. Reuse the `staff_profiles` `Update` type that batch 1 introduced in faculty-import.ts.
+- **Click-through:**
+  - Open every wizard step and every import dialog.
+  - Preview an import from a small CSV (2 fake rows) without committing it.
+  - If the import has to be committed, use `ZZ Test` names and soft-delete them afterwards.
+  - Check the staff list and one staff profile page against the live site.
+- Commit 7a on its own.
+
+## Batch 7b: AdminCrudManager (76 errors)
+
+- Generic engine behind every `/admin/tables/*` screen.
+- Make it generic over the table name: `TableName extends keyof Database["public"]["Tables"]`, with `Row = Tables<T>`.
+- **Where full generics fight PostgREST typing:**
+  - Use a narrow `CrudRow = Record<string, unknown> & { id: string }` at the boundary.
+  - Type the column and field configs (`FieldConfig { key; type: "text" | "select" | ...; ... }`).
+  - The slug/code auto-generation (from name or title) must keep working.
+- **Click-through, for every `/admin/tables/*` route:**
+  - The list loads.
+  - Create a `ZZ Test` row in one table. Check that its code or slug auto-generates, edit it, then soft-delete it.
+  - In at least 3 other tables, save with no changes and check the hash.
+  - Check the scope filters by viewing as a scoped editor if the user provides one.
+- Commit 7b on its own.
+
+## Done when
+
+- `npm run lint` reports 0 errors (the `<img>` warnings can stay).
+- tsc and the build are clean.
+- Every batch has been click-tested and committed separately.
+- Change log entry added in `docs/` (see entries 19–21 from 2026-12-17 for the format).
+- The CLAUDE.md line "Some `any` casts in the data layer/`admin.ts`" is updated.
