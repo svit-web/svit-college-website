@@ -10,14 +10,14 @@ Handoff for a fresh agent. Read `CLAUDE.md`, `AGENTS.md` and `PRODUCT.md` first.
   - Batch 2 (`cd3688c`): 16 small admin files.
   - Batch 3 (`9329fa2`, not pushed): SeoEditor, AdminLabsPage, library-admin.ts, EntryPhotosEditor
     (plus a one-line `album_id` narrowing in AdminCenterPage and AdminLibraryPage). See "Batch 3 notes" below.
-- `npm run lint`: 239 `@typescript-eslint/no-explicit-any` errors in 11 files, plus 15 `<img>` warnings (leave those). No other errors.
+  - Batch 4 (`94a3142`, not pushed): AdminPageEditor, center-admin.ts, AdminUserManagementPage
+    (plus MetadataEditor `fromDbJson()` and LeadershipMessagesEditor `parseLeadership()`).
+    See "Batch 4 notes" below.
+- `npm run lint`: 212 `@typescript-eslint/no-explicit-any` errors in 8 files, plus 15 `<img>` warnings (leave those). No other errors.
 - `npx tsc --noEmit` is clean. Keep it clean after every batch.
 
 | Errors | File |
 | --- | --- |
-| 8 | src/components/admin-next/pages/AdminPageEditor.tsx |
-| 9 | src/lib/center-admin.ts |
-| 10 | src/components/admin-next/pages/AdminUserManagementPage.tsx |
 | 11 | src/components/admin-next/pages/AdminTrashPage.tsx |
 | 12 | src/components/admin-next/pages/AdminSportsPage.tsx |
 | 14 | src/components/admin-next/pages/AdminInquiriesPage.tsx |
@@ -113,7 +113,28 @@ Covers SeoEditor (4), AdminLabsPage (5), library-admin.ts (6) and EntryPhotosEdi
   - Library admin screens.
   - An entry with photos (event or club): add a photo, remove it, save, check the hash.
 
-## Batch 4: page editor, centres, users (27 errors)
+## Batch 4: page editor, centres, users (27 errors): done in `94a3142`
+
+### Batch 4 notes
+
+- **jsonb into MetadataEditor:** use `fromDbJson()` from `MetadataEditor.tsx`. The generated `Json`
+  type allows `undefined` object values, so it is not assignable to the editor's `JsonValue`.
+  Batch 6 (Sports, Homepage) and 7b (CRUD) pass metadata to MetadataEditor too.
+- **Generic list editors** (centre lists): rows are only known at runtime, so they are taken as
+  `TablesInsert<T>` / `TablesUpdate<T>` at one commented boundary in `upsertCenterRow`.
+- **CoE row hash changed on the first no-change save, then stayed stable.** The public page
+  rendered identically before and after. Most likely cause: the Lab and Overview forms trim
+  strings and save every lab value as a string (for example `established: 2019` → `"2019"`). That
+  form code was not changed in this batch, and `updateCenter` writes the same values as before.
+- **Audit logs:** each `pages` save writes two rows, one from a DB trigger (full row) and one
+  from the editor (metadata only).
+- **Pre-existing:** `/admin/page-editors/<unknown slug>` shows the "Page Error" panel (React #441)
+  instead of a 404.
+- **Click-through done:** About editor (leadership edit round-trip, save), Admissions editor
+  (JSON view toggle, save); every CoE tab, including an equipment edit, a `ZZ Test` insert,
+  reorder and soft delete, and a MoU tag/untag; NSS/NCC loads; User Management list, Manage
+  Access and Edit Profile dialogs (opened only, no changes). Page, list, role and grant hashes
+  unchanged; no console errors.
 
 Covers AdminPageEditor (8), center-admin.ts (9) and AdminUserManagementPage (10).
 
