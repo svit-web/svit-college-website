@@ -8,16 +8,35 @@ import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/app/lib/supabase/client";
 import { AlertTriangle, FileText, Loader2, Save } from "lucide-react";
 import { toast } from "sonner";
-import { MetadataEditor, type MetadataEditorGroup } from "@/components/admin-next/MetadataEditor";
+import {
+  fromDbJson,
+  MetadataEditor,
+  type JsonObject,
+  type MetadataEditorGroup,
+} from "@/components/admin-next/MetadataEditor";
 import {
   LeadershipMessagesEditor,
-  type LeadershipValue,
+  parseLeadership,
 } from "@/components/admin-next/pages/LeadershipMessagesEditor";
 import type { AdminUser } from "@/app/lib/auth/admin";
 import {
   PAGE_METADATA_VALIDATORS,
   type PageMetadataValidator,
 } from "@/lib/page-metadata-validation";
+import type { Tables } from "@/integrations/supabase/types";
+import { errorMessage } from "@/lib/errors";
+import { toJson } from "@/lib/json";
+
+type PageRow = Pick<
+  Tables<"pages">,
+  "id" | "slug" | "title" | "status" | "metadata" | "updated_at"
+>;
+
+/** Page metadata as an editable object; anything else (never seen in practice) starts empty. */
+function toMetadataObject(value: PageRow["metadata"] | undefined): JsonObject {
+  const json = fromDbJson(value);
+  return json !== null && typeof json === "object" && !Array.isArray(json) ? json : {};
+}
 
 export function AdminPageEditor({
   slug,
@@ -36,10 +55,10 @@ export function AdminPageEditor({
 }) {
   const supabase = useMemo(() => createClient(), []);
   const [loading, setLoading] = useState(true);
-  const [row, setRow] = useState<any | null>(null);
+  const [row, setRow] = useState<PageRow | null>(null);
   // A string here means the JSON view holds unparseable text — kept so the
   // draft survives re-renders; save is blocked until it parses.
-  const [metadata, setMetadata] = useState<Record<string, any> | string>({});
+  const [metadata, setMetadata] = useState<JsonObject | string>({});
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -50,16 +69,16 @@ export function AdminPageEditor({
   async function load() {
     setLoading(true);
     try {
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from("pages")
         .select("id, slug, title, status, metadata, updated_at")
         .eq("slug", slug)
         .maybeSingle();
       if (error) throw error;
       setRow(data);
-      setMetadata(data?.metadata ?? {});
-    } catch (err: any) {
-      toast.error(`Failed to load the page: ${err.message}`);
+      setMetadata(toMetadataObject(data?.metadata));
+    } catch (err) {
+      toast.error(`Failed to load the page: ${errorMessage(err)}`);
     } finally {
       setLoading(false);
     }
@@ -81,7 +100,7 @@ export function AdminPageEditor({
 
     setSaving(true);
     try {
-      const { error } = await (supabase as any)
+      const { error } = await supabase
         .from("pages")
         .update({ metadata, updated_by: admin.id })
         .eq("id", row.id);
@@ -96,15 +115,15 @@ export function AdminPageEditor({
           record_id: row.id,
           old_values: row.metadata ?? {},
           new_values: metadata,
-        } as any);
+        });
       } catch (err) {
         console.error("Failed to write to audit_logs:", err);
       }
 
       toast.success("Page content saved!");
       await load();
-    } catch (err: any) {
-      toast.error(`Save failed: ${err.message}`);
+    } catch (err) {
+      toast.error(`Save failed: ${errorMessage(err)}`);
     } finally {
       setSaving(false);
     }
@@ -166,8 +185,8 @@ export function AdminPageEditor({
 
       {typeof metadata !== "string" && metadata.leadership && (
         <LeadershipMessagesEditor
-          value={metadata.leadership as LeadershipValue}
-          onChange={(next) => setMetadata({ ...metadata, leadership: next })}
+          value={parseLeadership(metadata.leadership)}
+          onChange={(next) => setMetadata({ ...metadata, leadership: fromDbJson(toJson(next)) })}
         />
       )}
 
@@ -188,7 +207,7 @@ export function AdminPageEditor({
         onChange={(next) =>
           setMetadata((prev) => {
             if (typeof next === "string") return next;
-            const nextObj = next as Record<string, any>;
+            const nextObj = toMetadataObject(next);
             const leadership = typeof prev === "string" ? undefined : prev.leadership;
             return leadership !== undefined ? { ...nextObj, leadership } : nextObj;
           })

@@ -11,7 +11,12 @@ import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { Plus, X } from "lucide-react";
 import { MediaUploader } from "@/components/admin-next/MediaUploader";
-import { AdminAccordionSection, shiftOpenIndexes } from "@/components/admin-next/MetadataEditor";
+import {
+  AdminAccordionSection,
+  shiftOpenIndexes,
+  type JsonObject,
+  type JsonValue,
+} from "@/components/admin-next/MetadataEditor";
 
 export interface LeadershipPerson {
   quote: string;
@@ -36,6 +41,67 @@ export interface LeadershipValue {
   principal?: LeadershipPerson;
   boardOfManagement: LeadershipMember[];
   trustees?: LeadershipMember[];
+}
+
+function asRecord(value: JsonValue | undefined): JsonObject {
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? value : {};
+}
+
+function text(value: JsonValue | undefined): string {
+  return typeof value === "string" ? value : "";
+}
+
+function optionalText(value: JsonValue | undefined): string | undefined {
+  return typeof value === "string" ? value : undefined;
+}
+
+function parsePerson(value: JsonValue | undefined): LeadershipPerson {
+  const o = asRecord(value);
+  const corePrinciples = Array.isArray(o.corePrinciples)
+    ? o.corePrinciples.filter((p): p is string => typeof p === "string")
+    : undefined;
+  // Spread first so keys this form doesn't know about are kept on save.
+  return {
+    ...o,
+    quote: text(o.quote),
+    name: text(o.name),
+    title: text(o.title),
+    photoUrl: optionalText(o.photoUrl),
+    strategicPlanText: optionalText(o.strategicPlanText),
+    corePrinciples,
+    bodyText: optionalText(o.bodyText),
+  };
+}
+
+function parseMembers(value: JsonValue | undefined): LeadershipMember[] {
+  if (!Array.isArray(value)) return [];
+  return value.map((item, i) => {
+    const o = asRecord(item);
+    return {
+      ...o,
+      srNo: typeof o.srNo === "number" ? o.srNo : i + 1,
+      name: text(o.name),
+      designation: text(o.designation),
+      photoUrl: optionalText(o.photoUrl),
+    };
+  });
+}
+
+/**
+ * The About page's `metadata.leadership` as a LeadershipValue. Missing fields
+ * get empty values; optional ones stay absent (undefined keys are dropped when
+ * the metadata is saved as JSON).
+ */
+export function parseLeadership(value: JsonValue | undefined): LeadershipValue {
+  const o = asRecord(value);
+  return {
+    ...o,
+    intro: text(o.intro),
+    chairman: parsePerson(o.chairman),
+    principal: o.principal === undefined ? undefined : parsePerson(o.principal),
+    boardOfManagement: parseMembers(o.boardOfManagement),
+    trustees: o.trustees === undefined ? undefined : parseMembers(o.trustees),
+  };
 }
 
 const inputClass =

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
+import { errorMessage } from "@/lib/errors";
 import {
   Shield,
   Users as UsersIcon,
@@ -181,8 +182,8 @@ export function AdminUserManagementPage({ currentUserId }: { currentUserId: stri
       setUsers(result.users);
       setScopeOptions(result.scopeOptions as ScopeOptions);
       setSectionOptions(result.sections);
-    } catch (err: any) {
-      toast.error(`Failed to load users: ${err.message}`);
+    } catch (err) {
+      toast.error(`Failed to load users: ${errorMessage(err)}`);
     } finally {
       setLoading(false);
     }
@@ -205,8 +206,8 @@ export function AdminUserManagementPage({ currentUserId }: { currentUserId: stri
       if (result.error) throw new Error(result.error);
       toast.success(`${u.email} deactivated.`);
       await refresh();
-    } catch (err: any) {
-      toast.error(`Failed to deactivate user: ${err.message}`);
+    } catch (err) {
+      toast.error(`Failed to deactivate user: ${errorMessage(err)}`);
     } finally {
       setSaving(false);
     }
@@ -229,8 +230,8 @@ export function AdminUserManagementPage({ currentUserId }: { currentUserId: stri
         enable ? `Access re-enabled for ${u.email}.` : `Access disabled for ${u.email}.`,
       );
       await refresh();
-    } catch (err: any) {
-      toast.error(`Failed to toggle access: ${err.message}`);
+    } catch (err) {
+      toast.error(`Failed to toggle access: ${errorMessage(err)}`);
     } finally {
       setSaving(false);
     }
@@ -495,8 +496,8 @@ function CreateUserModal({
       if (result.error) throw new Error(result.error);
       toast.success(`Created account for ${email}`);
       onCreated();
-    } catch (err: any) {
-      toast.error(`Failed to create user: ${err.message}`);
+    } catch (err) {
+      toast.error(`Failed to create user: ${errorMessage(err)}`);
     } finally {
       setSaving(false);
     }
@@ -612,8 +613,8 @@ function EditProfileModal({
       await updatePortalUserProfile({ userId: user.id, firstName, lastName });
       toast.success("Profile updated.");
       onSaved();
-    } catch (err: any) {
-      toast.error(`Failed to update profile: ${err.message}`);
+    } catch (err) {
+      toast.error(`Failed to update profile: ${errorMessage(err)}`);
     } finally {
       setSaving(false);
     }
@@ -717,8 +718,8 @@ function ManageRolesModal({
       toast.success("Section access granted.");
       await onChanged();
       onClose();
-    } catch (err: any) {
-      toast.error(`Failed to grant section access: ${err.message}`);
+    } catch (err) {
+      toast.error(`Failed to grant section access: ${errorMessage(err)}`);
     } finally {
       setSaving(false);
     }
@@ -732,8 +733,8 @@ function ManageRolesModal({
       setCurrentSections((prev) => prev.filter((s) => s.userSectionGrantId !== userSectionGrantId));
       toast.success("Section access removed.");
       await onChanged();
-    } catch (err: any) {
-      toast.error(`Failed to remove section access: ${err.message}`);
+    } catch (err) {
+      toast.error(`Failed to remove section access: ${errorMessage(err)}`);
     } finally {
       setSaving(false);
     }
@@ -763,8 +764,8 @@ function ManageRolesModal({
       toast.success("Access granted.");
       await onChanged();
       onClose();
-    } catch (err: any) {
-      toast.error(`Failed to assign role: ${err.message}`);
+    } catch (err) {
+      toast.error(`Failed to assign role: ${errorMessage(err)}`);
     } finally {
       setSaving(false);
     }
@@ -778,8 +779,8 @@ function ManageRolesModal({
       setCurrentRoles((prev) => prev.filter((r) => r.userRoleId !== userRoleId));
       toast.success("Access removed.");
       await onChanged();
-    } catch (err: any) {
-      toast.error(`Failed to remove access: ${err.message}`);
+    } catch (err) {
+      toast.error(`Failed to remove access: ${errorMessage(err)}`);
     } finally {
       setSaving(false);
     }
@@ -939,8 +940,8 @@ function ResetPasswordModal({
       await adminSetUserPassword({ userId: user.id, newPassword });
       toast.success(`Password reset for ${user.email}. Share the new password with them securely.`);
       onClose();
-    } catch (err: any) {
-      toast.error(`Failed to reset password: ${err.message}`);
+    } catch (err) {
+      toast.error(`Failed to reset password: ${errorMessage(err)}`);
     } finally {
       setSaving(false);
     }

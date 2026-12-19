@@ -8,9 +8,28 @@
 import { useState } from "react";
 import { Braces, ChevronDown, Plus, X } from "lucide-react";
 import { MediaUploader } from "./MediaUploader";
+import type { Json } from "@/integrations/supabase/types";
 
-type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
-type JsonObject = { [key: string]: JsonValue };
+export type JsonValue =
+  string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
+export type JsonObject = { [key: string]: JsonValue };
+
+/**
+ * A jsonb value from the database as the editor's JsonValue. The generated
+ * Json type allows `undefined` object values, which never occur in data read
+ * from Postgres; any such key is dropped.
+ */
+export function fromDbJson(value: Json | undefined): JsonValue {
+  if (Array.isArray(value)) return value.map(fromDbJson);
+  if (value !== null && typeof value === "object") {
+    const out: JsonObject = {};
+    for (const [key, item] of Object.entries(value)) {
+      if (item !== undefined) out[key] = fromDbJson(item);
+    }
+    return out;
+  }
+  return value ?? null;
+}
 
 const inputClass =
   "w-full rounded border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-crimson focus:outline-none focus:ring-1 focus:ring-crimson/50";
