@@ -3,11 +3,23 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SectionHeading } from "@/components/site-next/SectionHeading";
 import { Reveal } from "@/components/site-next/Reveal";
-import { Building2, Users, CalendarDays, ArrowRight } from "lucide-react";
+import {
+  Building2,
+  LibraryBig,
+  Trophy,
+  Users,
+  CalendarDays,
+  Award,
+  Shield,
+  ArrowRight,
+} from "lucide-react";
 import { getAllStudentClubs } from "@/lib/clubs.functions";
 import { getAllFacilities } from "@/lib/facilities.functions";
 import { getAllEvents } from "@/lib/events.functions";
 import { getVisibleCenters } from "@/lib/centers.functions";
+import { getSports } from "@/lib/sports.functions";
+import { LIBRARY_PATH } from "@/lib/library-paths";
+import { COE_PATH, NSS_NCC_PATH } from "@/lib/center-paths";
 import { eventHref } from "@/lib/event-links";
 
 export const metadata: Metadata = {
@@ -36,10 +48,11 @@ function ViewAll({ href, label }: { href: string; label: string }) {
 }
 
 export default async function CampusLifeOverview() {
-  const [clubs, facilities, events, centers] = await Promise.all([
+  const [clubs, facilities, events, sports, centers] = await Promise.all([
     getAllStudentClubs().catch(() => []),
     getAllFacilities().catch(() => []),
     getAllEvents().catch(() => []),
+    getSports().catch(() => []),
     getVisibleCenters().catch(() => []),
   ]);
 
@@ -47,20 +60,44 @@ export default async function CampusLifeOverview() {
     {
       icon: Building2,
       label: "Facilities",
-      count: facilities.length,
+      stat: `${facilities.length}+`,
       to: "/campus-life/facilities",
+    },
+    {
+      icon: LibraryBig,
+      label: "Central Library",
+      stat: "Library",
+      to: LIBRARY_PATH,
+    },
+    {
+      icon: Trophy,
+      label: "Sports & Athletics",
+      stat: `${sports.length}+`,
+      to: "/campus-life/sports-and-athletics",
     },
     {
       icon: Users,
       label: "Student Groups",
-      count: clubs.length + centers.length,
+      stat: `${clubs.length + centers.length}+`,
       to: "/campus-life/student-groups",
     },
     {
       icon: CalendarDays,
       label: "Flagship Events",
-      count: events.length,
+      stat: `${events.length}+`,
       to: "/campus-life/events",
+    },
+    {
+      icon: Award,
+      label: "Centre of Excellence",
+      stat: "CoE",
+      to: COE_PATH,
+    },
+    {
+      icon: Shield,
+      label: "NSS / NCC",
+      stat: "Service",
+      to: NSS_NCC_PATH,
     },
   ] as const;
 
@@ -82,16 +119,16 @@ export default async function CampusLifeOverview() {
             <Reveal key={s.label} delay={i * 0.05}>
               <Link
                 href={s.to}
-                className="block h-full border border-line bg-surface p-6 transition-colors duration-300 hover:border-navy hover:bg-paper-deep active:border-navy active:bg-paper-deep"
+                className="flex h-full flex-col border border-line bg-surface p-6 transition-colors duration-300 hover:border-navy hover:bg-paper-deep active:border-navy active:bg-paper-deep"
               >
                 <div className="flex h-10 w-10 items-center justify-center bg-paper-deep text-navy">
                   <s.icon className="h-5 w-5" />
                 </div>
                 <div className="mt-4 font-display tabular-nums text-3xl font-medium text-navy">
-                  {s.count}+
+                  {s.stat}
                 </div>
                 <div className="mt-1 text-sm font-medium text-ink-soft">{s.label}</div>
-                <div className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-crimson">
+                <div className="mt-auto pt-3 inline-flex items-center gap-1 text-xs font-medium text-crimson">
                   Explore <ArrowRight className="h-3 w-3" />
                 </div>
               </Link>
@@ -103,12 +140,9 @@ export default async function CampusLifeOverview() {
       <div>
         <SectionHeading eyebrow="Flagship Events" title="Signature moments each year" />
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
-          {recentEvents.map((e, i) => (
-            <Reveal key={e.slug} delay={i * 0.04}>
-              <Link
-                href={eventHref(e.slug, e.department?.code)}
-                className="block h-full border border-line bg-surface p-6 transition-colors duration-300 hover:border-navy hover:bg-paper-deep active:border-navy active:bg-paper-deep"
-              >
+          {recentEvents.map((e, i) => {
+            const body = (
+              <>
                 <div className="text-xs font-medium uppercase tracking-widest text-crimson">
                   {e.accent_color ?? e.tag}
                 </div>
@@ -116,9 +150,23 @@ export default async function CampusLifeOverview() {
                 <p className="mt-2 line-clamp-3 text-sm text-ink-soft">
                   {e.subtitle ?? e.description}
                 </p>
-              </Link>
-            </Reveal>
-          ))}
+              </>
+            );
+            return (
+              <Reveal key={e.slug} delay={i * 0.04}>
+                {e.has_detail_page ? (
+                  <Link
+                    href={eventHref(e.slug, e.department?.code)}
+                    className="block h-full border border-line bg-surface p-6 transition-colors duration-300 hover:border-navy hover:bg-paper-deep active:border-navy active:bg-paper-deep"
+                  >
+                    {body}
+                  </Link>
+                ) : (
+                  <div className="block h-full border border-line bg-surface p-6">{body}</div>
+                )}
+              </Reveal>
+            );
+          })}
         </div>
         <ViewAll href="/campus-life/events" label="View all events" />
       </div>
@@ -159,20 +207,31 @@ export default async function CampusLifeOverview() {
       <div>
         <SectionHeading eyebrow="Societies" title="Centres, cells and chapters" />
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {recentCenters.map((c, i) => (
-            <Reveal key={c.slug} delay={i * 0.04}>
-              <Link
-                href={`/student-corner/${c.slug}`}
-                className="block h-full border border-line bg-surface p-5 transition-colors duration-300 hover:border-navy hover:bg-paper-deep active:border-navy active:bg-paper-deep"
-              >
+          {recentCenters.map((c, i) => {
+            const body = (
+              <>
                 <div className="text-xs font-medium uppercase tracking-widest text-crimson">
                   {c.accent_color ?? "Centre"}
                 </div>
                 <h4 className="mt-1 font-display font-medium text-navy">{c.name}</h4>
                 <p className="mt-2 line-clamp-3 text-sm text-ink-soft">{c.subtitle ?? ""}</p>
-              </Link>
-            </Reveal>
-          ))}
+              </>
+            );
+            return (
+              <Reveal key={c.slug} delay={i * 0.04}>
+                {c.has_detail_page ? (
+                  <Link
+                    href={`/student-corner/${c.slug}`}
+                    className="block h-full border border-line bg-surface p-5 transition-colors duration-300 hover:border-navy hover:bg-paper-deep active:border-navy active:bg-paper-deep"
+                  >
+                    {body}
+                  </Link>
+                ) : (
+                  <div className="block h-full border border-line bg-surface p-5">{body}</div>
+                )}
+              </Reveal>
+            );
+          })}
         </div>
         <ViewAll href="/campus-life/student-groups" label="View all centres & cells" />
       </div>

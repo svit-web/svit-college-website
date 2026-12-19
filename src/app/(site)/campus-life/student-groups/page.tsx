@@ -65,20 +65,31 @@ export default async function StudentGroupsIndex() {
       <section>
         <SectionHeading eyebrow="Societies" title="Where students grow beyond the syllabus" />
         <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {centers.map((c, i) => (
-            <Reveal key={c.slug} delay={i * 0.03}>
-              <Link
-                href={`/student-corner/${c.slug}`}
-                className="block h-full border border-line bg-surface p-5 transition-colors duration-300 hover:border-navy hover:bg-paper-deep active:border-navy active:bg-paper-deep"
-              >
+          {centers.map((c, i) => {
+            const body = (
+              <>
                 <div className="text-xs font-medium uppercase tracking-widest text-crimson">
                   {c.accent_color || "Centre"}
                 </div>
                 <h4 className="mt-1 font-display font-medium text-navy">{c.name}</h4>
                 <p className="mt-2 line-clamp-3 text-sm text-ink-soft">{c.subtitle || ""}</p>
-              </Link>
-            </Reveal>
-          ))}
+              </>
+            );
+            return (
+              <Reveal key={c.slug} delay={i * 0.03}>
+                {c.has_detail_page ? (
+                  <Link
+                    href={`/student-corner/${c.slug}`}
+                    className="block h-full border border-line bg-surface p-5 transition-colors duration-300 hover:border-navy hover:bg-paper-deep active:border-navy active:bg-paper-deep"
+                  >
+                    {body}
+                  </Link>
+                ) : (
+                  <div className="block h-full border border-line bg-surface p-5">{body}</div>
+                )}
+              </Reveal>
+            );
+          })}
         </div>
       </section>
     </div>

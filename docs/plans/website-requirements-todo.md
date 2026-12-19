@@ -2,7 +2,7 @@
 
 > **Source analysis:** [`website-requirements-changes-analysis.md`](./website-requirements-changes-analysis.md)  
 > **Summary status list:** [`website-requirements-status.md`](./website-requirements-status.md)  
-> **Status (2026-12-17):** All items that needed no college input are done (see the status list). The rest wait on Phase 0 decisions or content from the college.
+> **Status (2026-12-19):** All items needing no college input plus navigation/courses/about layout refinements are implemented; the rest wait on Phase 0 decisions, content from the college, or running the new menu SQL migrations.
 
 ---
 
@@ -17,7 +17,8 @@
   - *Checked 2026-12-17: only a `downloads` notice ("Academic Calendar 2026-27", link `#`). Decision: remove it entirely (soft-deleted).*
 - [x] **0.6** Confirm **FR-27 / FR-28 / ISS-19**: Course `sort_order` hierarchy applied (`20261217132000_courses_sort_order.sql`); remaining **Confirm** rows in `course-content-suggestions.md` tracked under **1.5**.
 - [ ] **0.7** Confirm **FR-14 / ISS-10**: Should the Food Court Vendor List be structured (`metadata.vendors` table/cards) or plain facility `description`/`highlights`?
-- [ ] **0.8** Confirm **FR-23 / FR-24 / ISS-17**: Should `/about/media` embed student gallery albums inline or just link to `/gallery` with `show_in_public_gallery = true` albums enabled?
+- [x] **0.8** Confirm **FR-23 / FR-24 / ISS-17**: Should `/about/media` embed student gallery albums inline or just link to `/gallery` with `show_in_public_gallery = true` albums enabled?
+  - *Decided 2026-12-19: redirect `/about/media` directly to `/gallery` (`next.config.ts`, `about/media/page.tsx`, `menu_items`).*
 - [ ] **0.9** Confirm **ISS-20 / Section 3**: Confirm whether an HTML `/sitemap` page is needed alongside `/sitemap.xml` and `menu_items`, and clarify `"Synchronous verify"`.
 
 ---
@@ -52,15 +53,15 @@
 ### C. Institute Administration, Accreditation & Committees
 - [ ] **1.10a** (`FR-15 / ISS-13`) In `/admin/tables/board_members`:
   - Upload photographs (`photo_url`) and verify `sort_order` for each Board of Management member.
-- [x] **1.10b** (`FR-16 / ISS-13`) **Trustee List + Trustee Photos** (`/admin/page-editors/about` & `/about/board-of-management`):
+- [x] **1.10b** (`FR-16 / ISS-13`) **Trustee List & Board of Management Layout** (`/admin/page-editors/about` & `/about/board-of-management`):
   - Added `Trustee List` (`leadership.trustees` with `srNo`, `name`, `designation`, and `photoUrl` via `MediaUploader`) in `LeadershipMessagesEditor.tsx`.
   - Created idempotent SQL migration `supabase/migrations/20261217110000_about_leadership_trustees.sql` (query executed).
-  - Added **Trustees** section below **Board of Management** on `/about/board-of-management` rendering photos/initials. *(Admin data entry of individual trustees/photos via `/admin/page-editors/about` ongoing as content is added.)*
+  - Updated `/about/board-of-management` so **Trustees** render as a clean **Name / Designation** table below **Board of Management** (no photos on trustees table), and Board of Management member photos use rectangular portrait frames (`aspect-[3/4]`, `object-top`) so upper portraits are not clipped. *(Admin data entry of individual trustees via `/admin/page-editors/about` ongoing as content is added.)*
 - [ ] **1.11** (`FR-19, 20 / ISS-15`) Update leadership messages & photos:
   - Chairman message, strategic plan, core principles, and photo in `/admin/page-editors/about` (`LeadershipMessagesEditor`).
   - Principal message(s) and photo(s) in `/admin/tables/principal_messages` (and per-college principals in `/admin/colleges`).
 - [ ] **1.12** (`FR-21, 22 / ISS-16`) Update committees and add `email` + `phone` for every member in `/admin/tables/committees` and `/admin/tables/committee_members`.
-- [ ] **1.13** (`FR-23, 24 / ISS-17`) Update Student Media intro/publications in `/admin/page-editors/about` (`media` section) and enable `show_in_public_gallery = true` (`status = 'published'`) on student media albums in `/admin/tables/gallery_albums`.
+- [ ] **1.13** (`FR-23, 24 / ISS-17`) Enable `show_in_public_gallery = true` (`status = 'published'`) and update student media albums in `/admin/tables/gallery_albums` for `/gallery` (note `/about/media` now redirects to `/gallery`).
 - [x] **1.14** (`FR-25 / ISS-18`) Clear any `Twitter` URL from Admin → Settings (`contact_info.social_links`) and from `pages.about.metadata.media.socialMedia`.
   - *Done 2026-12-17: removed from `contact_info.social_links` and `pages.about.metadata.media.socialMedia` (old value recorded in change log 21).*
 
@@ -78,6 +79,10 @@
   - Either seed a `'careers'` row in `inquiry_forms` (reusing existing `inquiry_submissions` RLS & `/admin/inquiries` inbox) or add a dedicated `career_applications` table + RLS, and configure storage bucket/policy if public CV uploads are enabled.
 - [x] **2.4** Regenerate `src/integrations/supabase/types.ts` from the updated live schema and verify `pending` migrations (`03–06` in `change_log/README.md`) are reconciled.
   - *Done 2026-12-17: types regenerated; 03–06 verified on production, 03 completed (`downloads` category check now includes `library`).*
+- [ ] **2.5** *(Menu updates, SQL created 2026-12-18/19)* Apply pending `menu_items` migrations in Supabase SQL Editor:
+  - `supabase/migrations/20261218160500_remove_admissions_from_academics_submenu.sql` (archive `/admissions` child under Academics).
+  - `supabase/migrations/20261218160800_academics_menu_url_to_courses.sql` (point top-level Academics item to `/courses`).
+  - `supabase/migrations/20261219110500_about_media_menu_to_gallery.sql` (point `SVIT Media` link from `/about/media` to `/gallery`).
 
 ---
 
@@ -98,9 +103,10 @@
 - [ ] **3.7** (`FR-11 / ISS-11`) Update Campus Life ordering in `CampusLifeNav.tsx`, `CampusMegaPanel.tsx`, `campus-life/page.tsx`, `facilities.functions.ts`, and `centers.functions.ts` to match the approved logical order / `sort_order`.
 - [x] **3.8** (`FR-17, 18 / ISS-14`) Update `src/lib/accreditations.functions.ts` (`getAllAccreditations` to select `document_url`) and render PDF view/download links on `src/app/(site)/about/accreditation/page.tsx`.
   - *Done 2026-12-17.*
-- [ ] **3.9** (`FR-23, 24 / ISS-17`, *pending Phase 0.8*) If inline student gallery albums are desired on `/about/media`, fetch tagged/public `gallery_albums` in `src/app/(site)/about/media/page.tsx` and render album cards.
+- [x] **3.9** (`FR-23, 24 / ISS-17`) Redirect `/about/media` directly to `/gallery`:
+  - *Done 2026-12-19: replaced `src/app/(site)/about/media/page.tsx` with `redirect('/gallery')`, added permanent redirect in `next.config.ts`, and removed `/about/media` from `src/app/sitemap.ts` (`/gallery` is already indexed).*
 - [x] **3.10** (`FR-25 / ISS-18`) Remove `Twitter` from `socialIconMap` in `src/components/site-next/Footer.tsx` and `socialIcons` in `src/app/(site)/about/media/page.tsx`.
-  - *Done 2026-12-17; `/about/media` also filters out saved Twitter/X entries.*
+  - *Done 2026-12-17 (`about/media/page.tsx` later replaced with `/gallery` redirect on 2026-12-19).*
 - [ ] **3.11** (`ISS-20 / Section 3`) Sitemap & search alignment:
   - [x] *(Done 2026-12-17)* Sync `scripts/build-search-index.ts` with `src/app/sitemap.ts` (add `/news/[slug]`, `/programs/[program]`, `/campus-life/central-library`, `/campus-life/centre-of-excellence`, `/campus-life/nss-ncc`; drop redirected `/campus` and duplicate `CENTERS_WITH_OWN_PAGE` entries).
   - [ ] Add an HTML `/sitemap` page (`src/app/(site)/sitemap/page.tsx`) if confirmed in Phase 0.9.
@@ -115,12 +121,16 @@
 - [x] **3.15** (`FR-27 / ISS-19`) Configured `sort_order` help text and `degree_level`/`department_id` filters for `courses` in `AdminCrudManager.tsx` (`sort_order` is auto-detected for grid sorting & editing).
 - [x] **3.16** *(UI organization — About & Admissions page editors)* Organize `/admin/page-editors/about` (`MetadataEditor.tsx` and `LeadershipMessagesEditor.tsx`) into collapsed-by-default accordion sections and nested subsection accordions (`Leadership Messages → Chairman / Board of Management / Trustee List`, `Hero`, `Quick Facts`, `History`, `Facilities`, etc.).
 - [x] **3.17** *(Bugfix)* Fix `PageTransition.tsx` SSR/client hydration mismatch under `prefers-reduced-motion: reduce`.
+- [x] **3.18** *(Courses & About UX refinements, 2026-12-18/19)*:
+  - Removed `Intake` field from cards on `src/app/(site)/courses/page.tsx`.
+  - Added `getBranchesByProgrammeCode` in `src/lib/programmes.functions.ts` and rendered **Branches under `{course.name}`** table on `src/app/(site)/courses/[course]/page.tsx` below Learning Outcomes and above Recruiters; removed the right-hand `At a glance` & `Quick Links` sidebar and expanded highlights/outcomes across the full container width.
+  - Removed the four info/accreditation pill badges (`Est.`, `AICTE Approved`, `NBA Accredited`, `GTU Affiliated`) from `src/app/(site)/about/layout.tsx`.
 
 ---
 
 ## Phase 4: Verification & Rollout
 
 - [ ] **4.1** Run `npx tsc --noEmit`, `npm run lint`, and `npm run build` (including `scripts/build-search-index.ts`).
-  - *2026-12-17: `tsc` clean and `build` passes; `lint` still fails on 346 pre-existing `no-explicit-any` errors.*
+  - *2026-12-19: `tsc --noEmit` clean and edited files pass `eslint` (with Prettier CRLF rule disabled); full repo `lint` still has pre-existing `no-explicit-any` errors; `build` needs a fresh run after the 2026-12-19 edits.*
 - [ ] **4.2** *(Public routes checked 2026-12-17; admin flows still need a logged-in check.)* Verify each public route locally (desktop + mobile) and test admin CRUD + upload flows (without regressing scoped roles or `revalidatePublicSite()`).
-- [ ] **4.3** *(Change log 19–21 written 2026-12-17; entry 21 still needs deploying.)* Document applied migrations and changes in `change_log/` per repository convention, commit cleanly without rewriting pushed history, and deploy.
+- [ ] **4.3** *(Change log 19–21 merged to `main`; latest 2026-12-19 changes ready to push.)* Document applied migrations and changes in `change_log/` per repository convention, run pending SQL migrations (`2.5`), and push to `main`.

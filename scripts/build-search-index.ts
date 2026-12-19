@@ -40,6 +40,7 @@ import { getAllAchievements, type AchievementSummary } from "../src/lib/achievem
 import { CENTERS_WITH_OWN_PAGE, getAllCenters, type Center } from "../src/lib/centers.functions";
 import { getAllPosts, type Post } from "../src/lib/posts.functions";
 import { getAllFacilities, type Facility } from "../src/lib/facilities.functions";
+import { facilityHref } from "../src/lib/library-paths";
 import type { SearchEntry } from "../src/lib/search-index";
 
 const OUTPUT_PATH = path.join(process.cwd(), "public", "search-index.json");
@@ -472,7 +473,7 @@ async function buildContentEntries(): Promise<SearchEntry[]> {
   }
   for (const f of facilities) {
     entries.push({
-      url: `/campus-life/facilities/${f.category ?? "academic"}/${f.slug}`,
+      url: facilityHref(f.slug),
       type: "Facility",
       college: null,
       title: f.name,

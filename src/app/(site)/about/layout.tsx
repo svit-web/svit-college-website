@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/site-next/PageHero";
 import { getAboutPage } from "@/lib/pages.functions";
-import { getMiscSettings } from "@/lib/site-settings.functions";
 import { getMainNavigation } from "@/lib/menus.functions";
 import { AboutNav } from "./AboutNav";
 
@@ -12,9 +11,8 @@ export const metadata: Metadata = {
 };
 
 export default async function AboutLayout({ children }: { children: React.ReactNode }) {
-  const [aboutPage, misc, mainNav] = await Promise.all([
+  const [aboutPage, mainNav] = await Promise.all([
     getAboutPage().catch(() => null),
-    getMiscSettings().catch(() => null),
     getMainNavigation().catch(() => []),
   ]);
   const c = aboutPage;
@@ -30,20 +28,7 @@ export default async function AboutLayout({ children }: { children: React.ReactN
         accent={c?.hero?.accent}
         subtitle={c?.hero?.introText}
         crumbs={[{ label: "Home", to: "/" }, { label: "About" }]}
-      >
-        <span className="rounded-[10px] border border-line-strong px-4 py-2 text-xs font-medium text-ink-soft">
-          Est. {misc?.year_established}
-        </span>
-        <span className="rounded-[10px] border border-line-strong px-4 py-2 text-xs font-medium text-ink-soft">
-          AICTE Approved
-        </span>
-        <span className="rounded-[10px] border border-line-strong px-4 py-2 text-xs font-medium text-ink-soft">
-          NBA Accredited
-        </span>
-        <span className="rounded-[10px] border border-line-strong px-4 py-2 text-xs font-medium text-ink-soft">
-          GTU Affiliated
-        </span>
-      </PageHero>
+      />
 
       {/* Sticky until the content ends, so the tabs scroll off before the
           footer; mobile navbar is fixed (h-16), the desktop one scrolls away.

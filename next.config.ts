@@ -96,6 +96,8 @@ const nextConfig: NextConfig = {
       { source: "/coe", destination: "/campus-life/centre-of-excellence", permanent: true },
       // Central Facilities moved out of About into Campus Life.
       { source: "/about/facilities", destination: "/campus-life/facilities", permanent: true },
+      // /about/media now points to the Campus Gallery.
+      { source: "/about/media", destination: "/gallery", permanent: true },
       // Central Library got its own page; the generic facility leaf URL points there.
       {
         source: "/campus-life/facilities/:category/library",

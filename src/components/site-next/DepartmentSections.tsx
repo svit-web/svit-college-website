@@ -1,3 +1,4 @@
+import { facilityHref } from "@/lib/library-paths";
 import { clubBlurb } from "@/lib/club-blurb";
 import Link from "next/link";
 import NextImage from "next/image";
@@ -517,9 +518,7 @@ function toCollegeFacilityCard(
     description: facility.description,
     cardPhotoUrl: album?.coverUrl ?? null,
     hasDetailPage: facility.has_detail_page,
-    detailHref: facility.has_detail_page
-      ? `/campus-life/facilities/${facility.category ?? "academic"}/${facility.slug}`
-      : null,
+    detailHref: facility.has_detail_page ? facilityHref(facility.slug) : null,
     album,
   };
 }

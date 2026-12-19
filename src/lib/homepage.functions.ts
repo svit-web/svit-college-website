@@ -1,6 +1,7 @@
 import { publicSupabase } from "@/lib/supabase-public";
 import { getEntryAlbums } from "@/lib/gallery.functions";
 import { eventHref } from "@/lib/event-links";
+import { facilityHref } from "@/lib/library-paths";
 
 export async function getGlobalHomepageItems() {
   const supabase = publicSupabase();
@@ -96,10 +97,7 @@ export async function resolveCampusLifeTileLinks(
     switch (tile.link_entity_type) {
       case "facility": {
         const f = tile.link_entity_id ? facilityMap.get(tile.link_entity_id) : null;
-        result.set(
-          tile.id,
-          f ? `/campus-life/facilities/${f.category ?? "academic"}/${f.slug}` : null,
-        );
+        result.set(tile.id, f?.slug ? facilityHref(f.slug) : null);
         break;
       }
       case "student_club": {

@@ -9,9 +9,7 @@ import {
   getProgrammeBySlug,
 } from "@/lib/programmes.functions";
 import { getAllRecruiters, type Recruiter } from "@/lib/placement.functions";
-import { DEFAULT_MISC, getMiscSettings } from "@/lib/site-settings.functions";
-import { pillPrimary } from "@/components/site-next/site-styles";
-import { ArrowRight, Check, ClipboardList, Calendar } from "lucide-react";
+import { ArrowRight, Check } from "lucide-react";
 import { metaDescription } from "@/lib/seo";
 
 // ISR: this page reads from Supabase (not Next's fetch()), so without this
@@ -32,16 +30,14 @@ export async function generateStaticParams() {
 async function loadCourse(slug: string) {
   const programme = await getProgrammeBySlug(slug);
   if (!programme) return null;
-  const [branches, recruitersData, misc] = await Promise.all([
+  const [branches, recruitersData] = await Promise.all([
     getBranchesByProgrammeCode(programme.code).catch(() => []),
     getAllRecruiters(),
-    getMiscSettings().catch(() => DEFAULT_MISC),
   ]);
   return {
     course: programme,
     branches,
     recruiters: recruitersData.map((r: Recruiter) => r.company_name),
-    ctaLabel: misc.cta_button_label,
   };
 }
 
@@ -66,7 +62,7 @@ export default async function CoursePage({ params }: { params: Promise<{ course:
   const result = await loadCourse(slug);
   if (!result) notFound();
 
-  const { course, branches, recruiters, ctaLabel } = result;
+  const { course, branches, recruiters } = result;
   const highlights = (course.metadata?.highlights ?? []).filter(Boolean);
   const outcomes = (course.metadata?.outcomes ?? []).filter(Boolean);
   const totalIntake = branches.reduce((sum, branch) => sum + (branch.intake ?? 0), 0);
@@ -83,6 +79,42 @@ export default async function CoursePage({ params }: { params: Promise<{ course:
           { label: course.name },
         ]}
       />
+
+      {(highlights.length > 0 || outcomes.length > 0) && (
+        <section className="container-page py-20">
+          <div className="space-y-14">
+            {highlights.length > 0 && (
+              <div>
+                <SectionHeading eyebrow="Programme Highlights" title="What makes it different" />
+                <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {highlights.map((h: string) => (
+                    <li
+                      key={h}
+                      className="flex items-start gap-3 border border-line bg-surface p-4"
+                    >
+                      <Check className="mt-0.5 h-4 w-4 text-gold shrink-0" />
+                      <span className="text-sm">{h}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            {outcomes.length > 0 && (
+              <div>
+                <SectionHeading eyebrow="Outcomes" title="Learning outcomes" />
+                <ul className="mt-8 grid gap-x-10 gap-y-3 sm:grid-cols-2">
+                  {outcomes.map((o: string) => (
+                    <li key={o} className="flex items-start gap-3">
+                      <div className="mt-1.5 h-1.5 w-1.5 rounded-full bg-crimson shrink-0" />
+                      <span className="text-sm text-ink-soft">{o}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </section>
+      )}
 
       {branches.length > 0 && (
         <section className="bg-paper-deep py-16">
@@ -165,92 +197,6 @@ export default async function CoursePage({ params }: { params: Promise<{ course:
           </div>
         </section>
       )}
-
-      <section className="container-page py-20">
-        <div className="grid gap-10 lg:grid-cols-[1.6fr_1fr]">
-          <div className="space-y-12">
-            {highlights.length > 0 && (
-              <div>
-                <SectionHeading eyebrow="Programme Highlights" title="What makes it different" />
-                <ul className="mt-8 grid gap-3 sm:grid-cols-2">
-                  {highlights.map((h: string) => (
-                    <li
-                      key={h}
-                      className="flex items-start gap-3 border border-line bg-surface p-4"
-                    >
-                      <Check className="mt-0.5 h-4 w-4 text-gold shrink-0" />
-                      <span className="text-sm">{h}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-            {outcomes.length > 0 && (
-              <div>
-                <SectionHeading eyebrow="Outcomes" title="Learning outcomes" />
-                <ul className="mt-8 space-y-3">
-                  {outcomes.map((o: string) => (
-                    <li key={o} className="flex items-start gap-3">
-                      <div className="mt-1.5 h-1.5 w-1.5 rounded-full bg-crimson shrink-0" />
-                      <span className="text-sm text-ink-soft">{o}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </div>
-
-          <aside className="space-y-4">
-            <div className="border border-line bg-paper-deep p-6">
-              <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-crimson">
-                At a glance
-              </div>
-              <dl className="mt-4 divide-y divide-line border-y border-line text-sm text-navy">
-                <div className="py-2.5">
-                  <dt className="text-xs font-medium text-ink-mute">Full Name</dt>
-                  <dd>{course.full_name}</dd>
-                </div>
-                <div className="py-2.5">
-                  <dt className="text-xs font-medium text-ink-mute">Duration</dt>
-                  <dd>{course.duration}</dd>
-                </div>
-                <div className="py-2.5">
-                  <dt className="text-xs font-medium text-ink-mute">Eligibility</dt>
-                  <dd>{course.eligibility ?? "—"}</dd>
-                </div>
-                <div className="py-2.5">
-                  <dt className="text-xs font-medium text-ink-mute">Intake</dt>
-                  <dd>{String(course.intake ?? "—")}</dd>
-                </div>
-              </dl>
-              <Link href="/admissions" className={`mt-5 w-full ${pillPrimary}`}>
-                {ctaLabel}
-              </Link>
-            </div>
-            <div className="border border-line bg-surface p-6">
-              <h4 className="font-display font-medium text-navy">Quick Links</h4>
-              <ul className="mt-3 space-y-2 text-sm">
-                <li>
-                  <Link
-                    href="/admissions"
-                    className="flex items-center gap-2 py-1 text-navy hover:text-crimson"
-                  >
-                    <ClipboardList className="h-4 w-4" /> Admissions
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/news"
-                    className="flex items-center gap-2 py-1 text-navy hover:text-crimson"
-                  >
-                    <Calendar className="h-4 w-4" /> News
-                  </Link>
-                </li>
-              </ul>
-            </div>
-          </aside>
-        </div>
-      </section>
 
       <section className="container-page py-20">
         <SectionHeading center eyebrow="Recruiters" title="Where our graduates go" />

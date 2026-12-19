@@ -89,8 +89,8 @@ export default async function SiteLayout({
         departments={departments}
         facilities={facilities}
         featuredClubs={featuredClubs}
-        // The menu shows only the newest few (getAllEvents is newest-first).
-        events={events.slice(0, MENU_RECENT_EVENTS)}
+        // The menu shows only the newest few events that have detail pages.
+        events={events.filter((e) => e.has_detail_page).slice(0, MENU_RECENT_EVENTS)}
         sports={sports}
         centers={centers}
         logoUrl={logoUrl}
