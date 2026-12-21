@@ -63,7 +63,7 @@ export default async function IntakeFeesPage() {
         subtitle="Programme-wise annual intake and tuition fees (per semester) across all SVIT colleges."
         crumbs={[
           { label: "Home", to: "/" },
-          { label: "Admissions", to: "/admissions" },
+          { label: "Programmes", to: "/courses" },
           { label: "Intake & Fees" },
         ]}
       />

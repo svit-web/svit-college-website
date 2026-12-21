@@ -51,7 +51,7 @@ export function HeroNew({
     hero?.subtitle ||
     `An AICTE-approved institute on the banks of the Mahi River, training engineers, technologists, architects and nurses since ${misc?.year_established ?? 1997}`;
   const primaryLabel = hero?.link_label ?? "Enquire Now";
-  const primaryHref = hero?.link_href ?? "/admissions";
+  const primaryHref = hero?.link_href ?? "/courses";
   const secondaryLabel = "Explore Courses";
   const secondaryHref = "/colleges";
   const heroNote = [

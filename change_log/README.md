@@ -28,6 +28,7 @@ changed, the files touched, any migration to apply, and how to verify.
 | 19 | [Code review fixes and per-department event URLs](2026-12-17-19-review-fixes-event-urls.md) (2026-12-17) | — |
 | 20 | [Build reliability and faster CI](2026-12-17-20-build-reliability.md) (2026-12-17) | — |
 | 21 | [Website requirements: Downloads, Twitter, accreditation PDFs, search](2026-12-17-21-website-requirements-batch.md) (2026-12-17) | completes `20261029130000` (03) |
+| 22 | [Homepage Bento redesign, Academic Calendars, Placement ordering & Admin UX](2026-12-21-22-homepage-bento-calendars-placement-admin.md) (2026-12-21) | `20261221111500`, `20261221112000`, `20261221114500`, `20261221131500`, `20261221143000`, `20261221150000` |
 
 **Apply migrations in the order above** on the self-hosted (production) Supabase,
 then run `NOTIFY pgrst, 'reload schema';` (see `docs/infra/SELF_HOSTED_SUPABASE.md`).

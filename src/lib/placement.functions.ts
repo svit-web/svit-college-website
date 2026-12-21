@@ -49,6 +49,14 @@ export interface PlacedStudent {
   batchYear: string;
   photo: string | null;
   /**
+   * Optional manual display order. When set, cards with a lower number appear
+   * first; when null/undefined, cards sort automatically by latest batch year
+   * and creation time.
+   */
+  sortOrder?: number | null;
+  /** Used client-side to keep auto-sorted cards ordered by latest on edit. */
+  createdAt?: string;
+  /**
    * placed_students.status (draft/published). Only the admin hub sets it
    * (a "Draft" toggle on the card form); the public page always reads
    * published rows only. Optional so older callers that never think about
@@ -178,9 +186,77 @@ export function isPersistedId(id: string): boolean {
  * editable there (marked with a badge) instead of vanishing until someone
  * re-publishes them from the generic table editor.
  */
-const STUDENT_COLUMNS =
-  "id, student_name, company_name, batch_year, photo_url, status, colleges(slug)";
+/**
+ * Orders placed students: entries with an explicit manual `sortOrder` appear
+ * first (lowest number first), followed by unnumbered entries ordered by latest
+ * `batchYear` descending, then `createdAt` descending, then `studentName`.
+ */
+export function comparePlacedStudents(a: PlacedStudent, b: PlacedStudent): number {
+  const aManual = a.sortOrder !== null && a.sortOrder !== undefined;
+  const bManual = b.sortOrder !== null && b.sortOrder !== undefined;
+  if (aManual !== bManual) return aManual ? -1 : 1;
+  if (aManual && bManual && a.sortOrder !== b.sortOrder) {
+    return (a.sortOrder as number) - (b.sortOrder as number);
+  }
+  const batchCmp = (b.batchYear || "").localeCompare(a.batchYear || "", undefined, {
+    numeric: true,
+  });
+  if (batchCmp !== 0) return batchCmp;
+  const createdCmp = (b.createdAt || "").localeCompare(a.createdAt || "");
+  if (createdCmp !== 0) return createdCmp;
+  return a.studentName.localeCompare(b.studentName);
+}
+
+const STUDENT_COLUMNS_WITH_ORDER =
+  "id, student_name, company_name, batch_year, photo_url, sort_order, created_at, status, colleges(slug)";
+const STUDENT_COLUMNS_FALLBACK =
+  "id, student_name, company_name, batch_year, photo_url, created_at, status, colleges(slug)";
 const STUDENT_PAGE = 1000;
+
+interface RawStudentRow {
+  id: string;
+  student_name: string;
+  company_name: string;
+  batch_year: string | null;
+  photo_url: string | null;
+  sort_order?: number | null;
+  created_at: string;
+  status: string;
+  colleges: { slug: string } | null;
+}
+
+async function fetchPlacedStudentPage(
+  sb: ReturnType<typeof serverClient> | ReturnType<typeof createNextBrowserClient>,
+  statuses: string[],
+  from: number,
+  includeSortOrder: boolean,
+): Promise<RawStudentRow[]> {
+  let query = sb
+    .from("placed_students")
+    .select(includeSortOrder ? STUDENT_COLUMNS_WITH_ORDER : STUDENT_COLUMNS_FALLBACK)
+    .in("status", statuses)
+    .is("deleted_at", null);
+
+  if (includeSortOrder) {
+    query = query.order("sort_order", { ascending: true, nullsFirst: false });
+  }
+
+  const { data, error } = await query
+    .order("batch_year", { ascending: false, nullsFirst: false })
+    .order("created_at", { ascending: false })
+    .order("student_name", { ascending: true })
+    .order("id", { ascending: true })
+    .range(from, from + STUDENT_PAGE - 1);
+
+  if (error) {
+    // Graceful fallback if the DB migration adding sort_order hasn't run yet.
+    if (includeSortOrder && error.message.includes("sort_order")) {
+      return fetchPlacedStudentPage(sb, statuses, from, false);
+    }
+    throw new Error(error.message);
+  }
+  return (data ?? []) as unknown as RawStudentRow[];
+}
 
 /**
  * All non-deleted placed students with the given statuses, read page by page.
@@ -191,21 +267,12 @@ const STUDENT_PAGE = 1000;
 async function getPlacedStudents(
   sb: ReturnType<typeof serverClient> | ReturnType<typeof createNextBrowserClient>,
   statuses: string[],
-) {
-  const rows = [];
+): Promise<RawStudentRow[]> {
+  const rows: RawStudentRow[] = [];
   for (let from = 0; ; from += STUDENT_PAGE) {
-    const { data, error } = await sb
-      .from("placed_students")
-      .select(STUDENT_COLUMNS)
-      .in("status", statuses)
-      .is("deleted_at", null)
-      .order("batch_year", { ascending: false })
-      .order("student_name", { ascending: true })
-      .order("id", { ascending: true })
-      .range(from, from + STUDENT_PAGE - 1);
-    if (error) throw new Error(error.message);
-    rows.push(...(data ?? []));
-    if (!data || data.length < STUDENT_PAGE) return rows;
+    const pageRows = await fetchPlacedStudentPage(sb, statuses, from, true);
+    rows.push(...pageRows);
+    if (pageRows.length < STUDENT_PAGE) return rows;
   }
 }
 
@@ -264,6 +331,8 @@ export async function getPlacementContent(opts?: {
       companyName: s.company_name,
       batchYear: s.batch_year ?? "",
       photo: s.photo_url ?? null,
+      sortOrder: s.sort_order ?? null,
+      createdAt: s.created_at,
       collegeId: s.colleges?.slug ?? "",
       status: s.status === "draft" ? "draft" : "published",
     })),

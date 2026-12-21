@@ -1,27 +1,19 @@
 import { Fragment } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import {
-  ArrowRight,
-  Award,
-  BadgeCheck,
-  Briefcase,
-  Building2,
-  GraduationCap,
-  Lightbulb,
-  ShieldCheck,
-  Trees,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { HomeCarousel, type CarouselSlide } from "@/components/site-next/Carousel";
 import { CTABanner } from "@/components/site-next/CTABanner";
 import { Reveal } from "@/components/site-next/Reveal";
 import { SectionHeading } from "@/components/site-next/SectionHeading";
-import { CollegeLogo } from "@/components/site-next/CollegeLogo";
+import { InstitutesBentoGrid } from "@/components/site-next/InstitutesBentoGrid";
+import { CampusLifeGrid } from "@/components/site-next/CampusLifeGrid";
 import { NewsEventsSection } from "@/components/site-next/NewsEventsSection";
 import { RecruitersMarquee } from "@/components/site-next/RecruitersMarquee";
 import { HeroNew } from "@/components/site-next/HeroNew";
+import { TrustBand as SharedTrustBand } from "@/components/site-next/TrustBand";
+import { StatsBentoGrid } from "@/components/site-next/StatsBentoGrid";
+import { WhyChooseGrid } from "@/components/site-next/WhyChooseGrid";
 import {
   byType,
   promoBySlot,
@@ -34,6 +26,7 @@ import {
   getCollegesGrid,
   getRecruiterLogos,
   getLatestEvents,
+  getUpcomingEvents,
   resolveCampusLifeTileLinks,
 } from "@/lib/homepage.functions";
 import { getFeaturedPosts } from "@/lib/posts.functions";
@@ -47,18 +40,6 @@ import { DEFAULT_HOMEPAGE_LAYOUT, type HomepageSectionId } from "@/lib/homepage-
 import { HomePopup } from "@/components/site-next/HomePopup";
 import { sectionSpacing } from "@/components/site-next/site-styles";
 import { siteOpenGraph } from "@/lib/seo";
-
-const iconMap: Record<string, LucideIcon> = {
-  BadgeCheck,
-  GraduationCap,
-  Briefcase,
-  Building2,
-  Users,
-  Lightbulb,
-  Award,
-  Trees,
-  ShieldCheck,
-};
 
 // Title/description come from the root layout; the home page adds the
 // admin-set social description (Settings → OG / Social Description).
@@ -75,19 +56,31 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Home() {
-  const [items, colleges, recruiters, events, posts, appearance, misc, liveStats, popup, layout] =
-    await Promise.all([
-      getGlobalHomepageItems().catch(() => []),
-      getCollegesGrid().catch(() => []),
-      getRecruiterLogos().catch(() => []),
-      getLatestEvents().catch(() => []),
-      getFeaturedPosts().catch(() => []),
-      getHeroAppearance().catch(() => DEFAULT_HERO_APPEARANCE),
-      getMiscSettings().catch(() => null),
-      getLiveStats().catch(() => null),
-      getHomePopup().catch(() => null),
-      getHomepageLayout().catch(() => DEFAULT_HOMEPAGE_LAYOUT),
-    ]);
+  const [
+    items,
+    colleges,
+    recruiters,
+    events,
+    upcomingEvents,
+    posts,
+    appearance,
+    misc,
+    liveStats,
+    popup,
+    layout,
+  ] = await Promise.all([
+    getGlobalHomepageItems().catch(() => []),
+    getCollegesGrid().catch(() => []),
+    getRecruiterLogos().catch(() => []),
+    getLatestEvents().catch(() => []),
+    getUpcomingEvents().catch(() => []),
+    getFeaturedPosts().catch(() => []),
+    getHeroAppearance().catch(() => DEFAULT_HERO_APPEARANCE),
+    getMiscSettings().catch(() => null),
+    getLiveStats().catch(() => null),
+    getHomePopup().catch(() => null),
+    getHomepageLayout().catch(() => DEFAULT_HOMEPAGE_LAYOUT),
+  ]);
 
   const campusLifeTiles = byType(items, "campus_life_tile");
   const [campusLifeTileLinks, placementPct] = await Promise.all([
@@ -110,7 +103,7 @@ export default async function Home() {
     campus_life: <CampusLifeSection tiles={campusLifeTiles} tileLinks={campusLifeTileLinks} />,
     why: <WhySection items={items} />,
     trust: <TrustBand items={items} />,
-    news_events: <NewsEventsSection events={events} posts={posts} />,
+    news_events: <NewsEventsSection events={events} upcomingEvents={upcomingEvents} posts={posts} />,
     recruiters: <RecruitersSection recruiters={recruiters} />,
     cta: <CTABannerSection items={items} misc={misc} />,
   };
@@ -178,38 +171,20 @@ function StatsStrip({
     },
   ].filter((s): s is { id: string; title: string; subtitle: string } => Boolean(s));
 
-  return (
-    <section className="bg-paper py-10 md:py-14">
-      {/* Hairlines via gap-px over a bg-line grid; an odd last figure spans the
-          row on phones. From lg the figures sit in one divided row. */}
-      <div className="container-page">
-        <div className="grid grid-cols-2 gap-px bg-line lg:flex lg:gap-0 lg:divide-x lg:divide-line lg:bg-transparent">
-          {stats.map((s) => (
-            <div
-              key={s.id}
-              className="bg-paper px-3 py-6 text-center last:odd:col-span-2 lg:flex-1 lg:px-2 lg:py-2"
-            >
-              <div className="font-display tabular-nums text-3xl font-medium text-navy md:text-4xl lg:text-3xl 2xl:text-4xl">
-                {s.title}
-              </div>
-              <div className="mt-2 text-xs font-medium text-ink-mute">{s.subtitle ?? ""}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
+  const mapped = stats.map((s) => ({
+    id: s.id,
+    value: s.title,
+    label: s.subtitle ?? "",
+  }));
 
-// Column count follows the number of colleges so rows fill evenly (5-6 -> 3 per
-// row, 4 or 7+ -> 4 per row). Joined grid like "Why SVIT": the frame draws
-// top/left and each cell its right/bottom, so a partial last row stays clean.
-// Full class strings, not interpolated, so Tailwind can see them.
-function collegeGridCols(count: number): string {
-  if (count <= 1) return "";
-  if (count === 2) return "md:grid-cols-2";
-  if (count === 4 || count > 6) return "md:grid-cols-2 lg:grid-cols-4";
-  return "md:grid-cols-2 lg:grid-cols-3";
+  return (
+    <StatsBentoGrid
+      items={mapped}
+      eyebrow="Impact & Scale"
+      title="SVIT at a Glance"
+      subtitle="Almost three decades of academic excellence, campus life and placements"
+    />
+  );
 }
 
 function CollegesSection({
@@ -239,36 +214,7 @@ function CollegesSection({
         title={`Our ${collegesLabel}`}
         subtitle="Institutes on one campus, each with its own faculty and programmes"
       />
-      <div className={`mt-12 grid border-t border-l border-line ${collegeGridCols(rows.length)}`}>
-        {rows.map((c, i) => (
-          <Reveal key={c.id} delay={i * 0.05} className="border-r border-b border-line">
-            {/* Phones: logo beside the text to keep the stack short; md+: logo on top. */}
-            <Link
-              href={`/colleges/${c.id}`}
-              className="group flex h-full gap-4 p-5 transition-colors duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-paper-deep active:bg-paper-deep md:flex-col md:gap-5 md:p-8"
-            >
-              <CollegeLogo
-                shortCode={c.shortCode}
-                src={c.logo}
-                className="h-14 w-14 shrink-0 border border-line bg-surface p-1.5 text-navy md:h-16 md:w-16"
-              />
-              <div className="flex min-w-0 flex-1 flex-col">
-                <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-crimson">
-                  {c.shortCode}
-                </div>
-                <h3 className="mt-1 font-display text-lg font-medium leading-tight text-navy md:text-xl">
-                  {c.name}
-                </h3>
-                {c.tagline && <p className="mt-2 text-sm text-ink-soft">{c.tagline}</p>}
-                <div className="mt-auto flex items-center gap-1 pt-3 text-xs font-medium text-navy transition-colors group-hover:text-crimson md:pt-5">
-                  Explore {c.shortCode}
-                  <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-1" />
-                </div>
-              </div>
-            </Link>
-          </Reveal>
-        ))}
-      </div>
+      <InstitutesBentoGrid colleges={rows} />
     </section>
   );
 }
@@ -288,49 +234,6 @@ function HomeCarouselSection({ items }: { items: HomepageItem[] }) {
   return <HomeCarousel slides={mapped} />;
 }
 
-// Hand-placed span/pattern pairing ported verbatim from the reference mosaic
-// (1.html #campus), position-indexed since the tile count is fixed at 11 with
-// no add/delete in the admin panel.
-const TILE_LAYOUT: { span: string; pattern: keyof typeof TILE_PATTERNS }[] = [
-  { span: "lg:col-span-3", pattern: "lines" },
-  { span: "lg:col-span-3", pattern: "dots" },
-  { span: "lg:col-span-3", pattern: "grid" },
-  { span: "lg:col-span-3", pattern: "arc" },
-  { span: "lg:col-span-4", pattern: "diag" },
-  { span: "lg:col-span-4", pattern: "dots" },
-  { span: "lg:col-span-4", pattern: "lines" },
-  { span: "lg:col-span-3", pattern: "arc" },
-  { span: "lg:col-span-3", pattern: "grid" },
-  { span: "lg:col-span-3", pattern: "diag" },
-  { span: "lg:col-span-3", pattern: "dots" },
-];
-
-// rgba(43,47,94,*) = the site's --navy at the reference's exact color-mix opacities.
-const TILE_PATTERNS: Record<string, React.CSSProperties> = {
-  lines: {
-    backgroundImage:
-      "repeating-linear-gradient(45deg, rgba(43,47,94,0.13) 0px, rgba(43,47,94,0.13) 1px, transparent 1px, transparent 11px)",
-  },
-  dots: {
-    backgroundImage: "radial-gradient(rgba(43,47,94,0.22) 1.1px, transparent 1.6px)",
-    backgroundSize: "15px 15px",
-  },
-  grid: {
-    backgroundImage:
-      "linear-gradient(rgba(43,47,94,0.10) 1px, transparent 1px), linear-gradient(90deg, rgba(43,47,94,0.10) 1px, transparent 1px)",
-    backgroundSize: "26px 26px",
-  },
-  arc: {
-    backgroundImage:
-      "radial-gradient(circle at 50% 120%, transparent 54%, rgba(43,47,94,0.16) 55%, transparent 56.5%)",
-    backgroundSize: "120px 120px",
-  },
-  diag: {
-    backgroundImage:
-      "repeating-linear-gradient(-45deg, rgba(43,47,94,0.13) 0px, rgba(43,47,94,0.13) 1px, transparent 1px, transparent 11px)",
-  },
-};
-
 function CampusLifeSection({
   tiles,
   tileLinks,
@@ -341,70 +244,28 @@ function CampusLifeSection({
   if (tiles.length === 0) return null;
 
   return (
-    <section className="bg-paper py-[clamp(84px,11vw,144px)]">
+    <section className={`border-t border-line/70 bg-paper ${sectionSpacing}`}>
       <div className="container-page">
         <Reveal>
-          <h2 className="mb-[clamp(40px,5vw,64px)] max-w-[16em] font-display text-[clamp(2rem,4.2vw,3.3rem)] font-medium leading-[1.12] tracking-[-0.01em] text-navy">
-            Life beyond the classroom<span className="text-crimson">.</span>
-          </h2>
+          <div className="mb-5 flex flex-col justify-between gap-4 sm:flex-row sm:items-end md:mb-6">
+            <div>
+              <p className="mb-2 text-[11px] font-medium uppercase tracking-[0.2em] text-crimson">
+                Student Experience
+              </p>
+              <h2 className="max-w-[16em] font-display text-[clamp(2rem,4.2vw,3.3rem)] font-medium leading-[1.12] tracking-[-0.01em] text-navy">
+                Life beyond the classroom<span className="text-crimson">.</span>
+              </h2>
+            </div>
+            <Link
+              href="/campus-life"
+              className="inline-flex w-fit shrink-0 items-center gap-2 rounded-full border border-navy/20 bg-surface px-4 py-2 text-xs font-semibold text-navy transition-colors hover:border-crimson/35 hover:text-crimson"
+            >
+              <span>Explore Campus Life</span>
+              <ArrowRight className="h-3.5 w-3.5" />
+            </Link>
+          </div>
         </Reveal>
-        <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-12">
-          {tiles.map((tile, i) => {
-            const layout = TILE_LAYOUT[i % TILE_LAYOUT.length];
-            const pattern = TILE_PATTERNS[layout.pattern];
-            const href = tileLinks.get(tile.id) ?? null;
-            const card = (
-              <div className="group relative flex min-h-[172px] flex-col overflow-hidden border border-border bg-paper p-[20px_22px] transition-[background-color,border-color] duration-[350ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-navy hover:bg-navy">
-                {tile.image_url ? (
-                  <>
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={tile.image_url}
-                      alt=""
-                      className="absolute inset-0 h-full w-full object-cover transition-transform duration-[350ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105"
-                    />
-                    <div className="absolute inset-0 bg-gradient-to-t from-navy/85 via-navy/35 to-navy/5" />
-                  </>
-                ) : (
-                  <div
-                    className="pointer-events-none absolute inset-0 transition-opacity duration-300 group-hover:opacity-0"
-                    style={pattern}
-                  />
-                )}
-                <span
-                  className={`relative text-xs font-medium transition-colors duration-300 group-hover:text-gold ${
-                    tile.image_url ? "text-gold" : "text-muted-foreground"
-                  }`}
-                >
-                  {tile.eyebrow}
-                </span>
-                <span
-                  className={`relative mt-auto pt-5 font-display text-[clamp(1.15rem,1.6vw,1.45rem)] font-medium leading-[1.2] transition-colors duration-300 group-hover:text-paper ${
-                    tile.image_url ? "text-paper" : "text-navy"
-                  }`}
-                >
-                  {tile.title}
-                </span>
-                {href && (
-                  <span className="pointer-events-none absolute bottom-4 right-4 -translate-x-2 translate-y-2 text-base text-gold opacity-0 transition-[opacity,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-0 group-hover:translate-y-0 group-hover:opacity-100">
-                    →
-                  </span>
-                )}
-              </div>
-            );
-            return (
-              <Reveal key={tile.id} delay={i * 0.03} className={layout.span}>
-                {href ? (
-                  <Link href={href} className="block h-full">
-                    {card}
-                  </Link>
-                ) : (
-                  card
-                )}
-              </Reveal>
-            );
-          })}
-        </div>
+        <CampusLifeGrid tiles={tiles} tileLinks={tileLinks} />
       </div>
     </section>
   );
@@ -418,57 +279,21 @@ function WhySection({ items }: { items: HomepageItem[] }) {
     icon: c.icon_name ?? "BadgeCheck",
   }));
   return (
-    <section className={`border-y border-line bg-paper-deep ${sectionSpacing}`}>
-      <div className="container-page">
-        <SectionHeading
-          center
-          eyebrow="Why SVIT"
-          title="A Place to Grow, Not Just Study"
-          subtitle="Faculty, infrastructure, research and industry links at SVIT Vasad"
-        />
-        {/* Joined grid: the frame draws top/left, each cell its right/bottom, so a
-            partial last row stays clean. */}
-        <div className="mt-12 grid border-t border-l border-line md:grid-cols-2 lg:grid-cols-3">
-          {rows.map((w, i) => {
-            const Icon = iconMap[w.icon] ?? BadgeCheck;
-            return (
-              <Reveal key={w.title} delay={i * 0.05} className="border-r border-b border-line">
-                <div className="h-full p-6 md:p-8">
-                  <Icon className="h-6 w-6 text-navy" strokeWidth={1.5} />
-                  <h3 className="mt-5 font-display text-xl font-medium text-navy">{w.title}</h3>
-                  <p className="mt-2 text-justify text-sm leading-relaxed text-ink-soft">
-                    {w.desc}
-                  </p>
-                </div>
-              </Reveal>
-            );
-          })}
-        </div>
-      </div>
-    </section>
+    <WhyChooseGrid
+      items={rows}
+      eyebrow="Why SVIT"
+      title="A Place to Grow, Not Just Study"
+      subtitle="Faculty, infrastructure, research and industry links at SVIT Vasad"
+    />
   );
 }
 
 function TrustBand({ items }: { items: HomepageItem[] }) {
-  const badges = byType(items, "trust_badge");
-  const seen = new Set<string>();
-  const uniqueBadges = badges.filter((b) => {
-    if (seen.has(b.title)) return false;
-    seen.add(b.title);
-    return true;
-  });
-  return (
-    <section className="container-page py-14">
-      <div className="grid grid-cols-2 gap-x-4 gap-y-5 border-y border-line py-7 md:grid-cols-4 md:gap-y-6">
-        {uniqueBadges.map((b) => (
-          <div key={b.id} className="flex items-center justify-center gap-2 text-center text-navy">
-            <BadgeCheck className="h-5 w-5 shrink-0 text-gold" />
-            <span className="text-xs font-medium md:text-sm">{b.title}</span>
-          </div>
-        ))}
-      </div>
-    </section>
-  );
+  const badges = byType(items, "trust_badge").map((b) => ({
+    label: b.title,
+    icon: b.icon_name,
+  }));
+  return <SharedTrustBand items={badges} />;
 }
 
 function CTABannerSection({ items, misc }: { items: HomepageItem[]; misc: MiscSettings | null }) {
@@ -490,9 +315,14 @@ function CTABannerSection({ items, misc }: { items: HomepageItem[]; misc: MiscSe
 function RecruitersSection({ recruiters }: { recruiters: RecruiterRow[] }) {
   if (recruiters.length === 0) return null;
   return (
-    <section className="container-page pb-20">
+    <section className={`container-page ${sectionSpacing}`}>
       <Reveal>
-        <div className="text-center text-sm font-medium text-muted-foreground">Our Recruiters</div>
+        <SectionHeading
+          center
+          eyebrow="Industry Partners"
+          title="Our Recruiters"
+          subtitle="Leading organizations hiring talent across engineering, design and management"
+        />
         <RecruitersMarquee recruiters={recruiters} />
       </Reveal>
     </section>

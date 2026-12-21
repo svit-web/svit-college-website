@@ -1,18 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
-import {
-  ArrowRight,
-  Award,
-  BadgeCheck,
-  Briefcase,
-  Building2,
-  GraduationCap,
-  Lightbulb,
-  Quote,
-  Trees,
-  Users,
-  type LucideIcon,
-} from "lucide-react";
+import { ArrowRight, CalendarDays, FileText, Quote } from "lucide-react";
+import type { AcademicCalendar } from "@/lib/academic-calendars.functions";
 import {
   heroFadeStyles,
   heroTextVars,
@@ -24,6 +13,9 @@ import { pillOutline, pillPrimary, sectionSpacing } from "@/components/site-next
 import { Reveal } from "@/components/site-next/Reveal";
 import { HeroPhotoLayer } from "@/components/site-next/HeroPhotoLayer";
 import { SectionHeading } from "@/components/site-next/SectionHeading";
+import { TrustBand } from "@/components/site-next/TrustBand";
+import { StatsBentoGrid } from "@/components/site-next/StatsBentoGrid";
+import { WhyChooseGrid } from "@/components/site-next/WhyChooseGrid";
 import { DeptBranchCard } from "@/components/site-next/DeptBranchCard";
 import { RecruitersMarquee } from "@/components/site-next/RecruitersMarquee";
 import type { RecruiterRow } from "@/lib/homepage";
@@ -51,20 +43,10 @@ export interface College {
   principal: { name: string; title: string; message: string; photoUrl: string | null } | null;
   recruiters: RecruiterRow[];
   departments: CollegeDept[];
+  academicCalendars?: AcademicCalendar[];
 }
 
 const events: { title: string; tag: string; date: string }[] = [];
-
-const iconMap: Record<string, LucideIcon> = {
-  BadgeCheck,
-  GraduationCap,
-  Briefcase,
-  Building2,
-  Users,
-  Lightbulb,
-  Award,
-  Trees,
-};
 
 /**
  * Shared landing page template for every college under the SVIT Group.
@@ -93,10 +75,14 @@ export function CollegeLandingPage({
       />
       <StatsStrip data={displayStats} />
       <ProgramsSection college={college} />
+      <AcademicCalendarsSection
+        college={college}
+        calendars={college.academicCalendars ?? []}
+      />
       <VisionMissionSection college={college} />
+      <TrustBand items={college.trustBadges} />
       <WhySection college={college} data={displayWhy} />
       <PrincipalSection college={college} />
-      <TrustBand items={college.trustBadges} />
       <Events />
       <RecruitersStrip data={displayRecruiters} />
     </>
@@ -160,7 +146,7 @@ function Hero({
             </p>
           )}
           <div className="mt-8 flex flex-col gap-[0.7rem] sm:flex-row">
-            <Link href="/admissions" className={pillPrimary}>
+            <Link href="/admissions/intake-fees" className={pillPrimary}>
               {ctaLabel}
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </Link>
@@ -224,28 +210,7 @@ function VisionMissionSection({ college }: { college: College }) {
 }
 
 function StatsStrip({ data }: { data: { value: string; label: string }[] }) {
-  if (data.length === 0) return null;
-  return (
-    <section className="border-b border-line bg-paper py-10 md:py-14">
-      {/* Homepage numbers strip: hairlines via gap-px over bg-line; odd last figure
-          spans the row on phones; one divided row from lg. */}
-      <div className="container-page">
-        <div className="grid grid-cols-2 gap-px bg-line lg:flex lg:gap-0 lg:divide-x lg:divide-line lg:bg-transparent">
-          {data.map((s) => (
-            <div
-              key={s.label}
-              className="bg-paper px-3 py-6 text-center last:odd:col-span-2 lg:flex-1 lg:px-2 lg:py-2"
-            >
-              <div className="font-display tabular-nums text-3xl font-medium text-navy md:text-4xl lg:text-3xl 2xl:text-4xl">
-                {s.value}
-              </div>
-              <div className="mt-2 text-xs font-medium text-ink-mute">{s.label}</div>
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
+  return <StatsBentoGrid items={data} className="border-b border-line py-8 md:py-10" />;
 }
 
 function ProgramsSection({ college }: { college: College }) {
@@ -297,34 +262,13 @@ function WhySection({
   college: College;
   data: { title: string; desc: string; icon: string }[];
 }) {
-  if (data.length === 0) return null;
   return (
-    <section className={`border-y border-line bg-paper-deep ${sectionSpacing}`}>
-      <div className="container-page">
-        <SectionHeading
-          center
-          eyebrow={`Why ${college.shortCode}`}
-          title="A Place to Grow, Not Just Study"
-          subtitle={`Faculty, infrastructure, research and industry links at ${college.shortCode}`}
-        />
-        <div className="mt-12 grid border-t border-l border-line md:grid-cols-2 lg:grid-cols-3">
-          {data.map((w, i) => {
-            const Icon = iconMap[w.icon] ?? BadgeCheck;
-            return (
-              <Reveal key={w.title} delay={i * 0.05} className="border-r border-b border-line">
-                <div className="h-full p-6 md:p-8">
-                  <Icon className="h-6 w-6 text-navy" strokeWidth={1.5} />
-                  <h3 className="mt-5 font-display text-xl font-medium text-navy">{w.title}</h3>
-                  <p className="mt-2 text-justify text-sm leading-relaxed text-ink-soft">
-                    {w.desc}
-                  </p>
-                </div>
-              </Reveal>
-            );
-          })}
-        </div>
-      </div>
-    </section>
+    <WhyChooseGrid
+      items={data}
+      eyebrow={`Why ${college.shortCode}`}
+      title="A Place to Grow, Not Just Study"
+      subtitle={`Faculty, infrastructure, research and industry links at ${college.shortCode}`}
+    />
   );
 }
 
@@ -366,30 +310,6 @@ function PrincipalSection({ college }: { college: College }) {
   );
 }
 
-function TrustBand({ items }: { items: { label: string; icon: string }[] }) {
-  // Admin data can repeat a badge; dedupe by label (also keeps React keys unique).
-  const unique = items.filter((item, i) => items.findIndex((x) => x.label === item.label) === i);
-  if (unique.length === 0) return null;
-  return (
-    <section className="container-page py-14">
-      <div className="grid grid-cols-2 gap-x-4 gap-y-5 border-y border-line py-7 md:grid-cols-4 md:gap-y-6">
-        {unique.map((item) => {
-          const Icon = iconMap[item.icon] ?? BadgeCheck;
-          return (
-            <div
-              key={item.label}
-              className="flex items-center justify-center gap-2 text-center text-navy"
-            >
-              <Icon className="h-5 w-5 shrink-0 text-gold" />
-              <span className="text-xs font-medium md:text-sm">{item.label}</span>
-            </div>
-          );
-        })}
-      </div>
-    </section>
-  );
-}
-
 // `events` is a static placeholder (always empty today) — render nothing rather
 // than an "Events & News" heading over a blank list.
 function Events() {
@@ -415,11 +335,72 @@ function Events() {
 function RecruitersStrip({ data }: { data: RecruiterRow[] }) {
   if (data.length === 0) return null;
   return (
-    <section className="container-page pb-20">
+    <section className={`container-page ${sectionSpacing}`}>
       <Reveal>
-        <div className="text-center text-sm font-medium text-ink-mute">Our Recruiters</div>
+        <SectionHeading
+          center
+          eyebrow="Industry Partners"
+          title="Our Recruiters"
+          subtitle="Leading organizations hiring our graduates"
+        />
         <RecruitersMarquee recruiters={data} />
       </Reveal>
+    </section>
+  );
+}
+
+function AcademicCalendarsSection({
+  college,
+  calendars,
+}: {
+  college: College;
+  calendars: AcademicCalendar[];
+}) {
+  if (calendars.length === 0) return null;
+  return (
+    <section className={`container-page ${sectionSpacing}`}>
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <SectionHeading
+          eyebrow="Schedules"
+          title="Latest Academic Calendars"
+          subtitle={`Term & examination schedules for ${college.shortCode}`}
+        />
+        <Link
+          href={`/academic-calendar?college=${encodeURIComponent(college.id)}`}
+          className="inline-flex items-center gap-1.5 text-xs font-medium text-crimson hover:underline"
+        >
+          View all calendars <ArrowRight className="h-3.5 w-3.5" />
+        </Link>
+      </div>
+      <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {calendars.map((cal) => (
+          <a
+            key={cal.id}
+            href={cal.pdf_url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group flex items-start justify-between gap-4 border border-line bg-surface p-5 transition-colors hover:border-navy/40"
+          >
+            <div className="space-y-1.5">
+              <div className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider text-crimson">
+                <CalendarDays className="h-3.5 w-3.5" />
+                {cal.academic_year}
+                {cal.term ? ` · ${cal.term}` : ""}
+              </div>
+              <h3 className="font-display text-base font-medium text-navy group-hover:text-crimson transition-colors">
+                {cal.title}
+              </h3>
+              <p className="text-xs text-ink-soft">
+                {cal.course ? `${cal.course.name} (${cal.course.code})` : "College-wide Calendar"}
+              </p>
+            </div>
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-line text-navy group-hover:border-navy group-hover:bg-navy group-hover:text-white transition-colors">
+              <FileText className="h-3.5 w-3.5" />
+              <span className="sr-only">Open PDF</span>
+            </span>
+          </a>
+        ))}
+      </div>
     </section>
   );
 }

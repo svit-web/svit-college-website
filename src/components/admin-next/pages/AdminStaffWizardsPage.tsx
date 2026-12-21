@@ -105,6 +105,10 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
 
   const [staffList, setStaffList] = useState<any[]>([]);
   const [sortBy, setSortBy] = useState<"name" | "muster">("name");
+  const [departmentFilter, setDepartmentFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "not_archived" | "published" | "draft" | "archived"
+  >("all");
   const [listLoading, setListLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -918,13 +922,32 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
   }, [departments, userScope]);
 
   const filteredStaff = useMemo(() => {
-    const q = searchQuery.toLowerCase();
-    const matched = !searchQuery
-      ? visibleStaffList
-      : visibleStaffList.filter((s) => {
-          const name = `${s.first_name || ""} ${s.last_name || ""}`.toLowerCase();
-          return name.includes(q) || (s.email || "").toLowerCase().includes(q);
-        });
+    const q = searchQuery.trim().toLowerCase();
+    const matched = visibleStaffList.filter((s) => {
+      if (q) {
+        const name = `${s.title || ""} ${s.first_name || ""} ${s.last_name || ""}`.toLowerCase();
+        const email = (s.email || "").toLowerCase();
+        if (!name.includes(q) && !email.includes(q)) return false;
+      }
+
+      if (departmentFilter !== "all") {
+        const list = s.staff_department_assignments ?? [];
+        if (departmentFilter === "__unassigned__") {
+          if (list.length > 0) return false;
+        } else if (!list.some((a: any) => a.department_id === departmentFilter)) {
+          return false;
+        }
+      }
+
+      const currentStatus = s.status || "draft";
+      if (statusFilter === "not_archived" && currentStatus === "archived") return false;
+      if (statusFilter === "published" && currentStatus !== "published") return false;
+      if (statusFilter === "draft" && currentStatus !== "draft") return false;
+      if (statusFilter === "archived" && currentStatus !== "archived") return false;
+
+      return true;
+    });
+
     if (sortBy !== "muster") return matched;
     return [...matched].sort((a, b) =>
       compareByMuster(
@@ -938,7 +961,16 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
         },
       ),
     );
-  }, [visibleStaffList, searchQuery, sortBy]);
+  }, [visibleStaffList, searchQuery, departmentFilter, statusFilter, sortBy]);
+
+  const hasActiveFilters =
+    searchQuery.trim() !== "" || departmentFilter !== "all" || statusFilter !== "all";
+
+  const resetFilters = () => {
+    setSearchQuery("");
+    setDepartmentFilter("all");
+    setStatusFilter("all");
+  };
 
   const designationGroups = useMemo(
     () =>
@@ -972,7 +1004,11 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
             <Users className="h-5 w-5 text-crimson" />
             Faculty &amp; Staff
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">{visibleStaffList.length} profiles total</p>
+          <p className="text-xs text-slate-500 mt-0.5">
+            {hasActiveFilters
+              ? `Showing ${filteredStaff.length} of ${visibleStaffList.length} profiles`
+              : `${visibleStaffList.length} profiles total`}
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -1147,7 +1183,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative w-full max-w-sm">
+        <div className="relative w-full max-w-xs sm:max-w-sm">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
           <input
             type="text"
@@ -1158,6 +1194,36 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
           />
         </div>
         <select
+          value={departmentFilter}
+          onChange={(e) => setDepartmentFilter(e.target.value)}
+          aria-label="Filter by department"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-crimson focus:outline-none"
+        >
+          <option value="all">All Departments</option>
+          {scopedDepartments.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name}
+            </option>
+          ))}
+          {!scopedDepartmentIds && <option value="__unassigned__">Unassigned (No Dept)</option>}
+        </select>
+        <select
+          value={statusFilter}
+          onChange={(e) =>
+            setStatusFilter(
+              e.target.value as "all" | "not_archived" | "published" | "draft" | "archived",
+            )
+          }
+          aria-label="Filter by status"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-crimson focus:outline-none"
+        >
+          <option value="all">All Statuses</option>
+          <option value="not_archived">Not Archived</option>
+          <option value="published">Published</option>
+          <option value="draft">Draft</option>
+          <option value="archived">Archived</option>
+        </select>
+        <select
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value as "name" | "muster")}
           aria-label="Sort staff"
@@ -1166,6 +1232,15 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
           <option value="name">Sort: Name</option>
           <option value="muster">Sort: Muster number</option>
         </select>
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="text-xs font-medium text-crimson hover:underline"
+          >
+            Reset filters
+          </button>
+        )}
       </div>
 
       {listLoading ? (
@@ -1176,9 +1251,19 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
         <div className="flex h-48 flex-col items-center justify-center text-center rounded-xl border border-slate-200 bg-white">
           <Users className="h-10 w-10 text-slate-300" />
           <p className="mt-3 text-sm font-medium text-slate-500">No faculty profiles found</p>
-          <button onClick={openNew} className="mt-3 text-xs text-crimson hover:underline">
-            Add the first profile →
-          </button>
+          {hasActiveFilters ? (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="mt-3 text-xs text-crimson hover:underline"
+            >
+              Reset filters
+            </button>
+          ) : (
+            <button onClick={openNew} className="mt-3 text-xs text-crimson hover:underline">
+              Add the first profile →
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -1236,7 +1321,9 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                       "inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold border",
                       staff.status === "published"
                         ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                        : "bg-slate-100 text-slate-500 border-slate-200",
+                        : staff.status === "archived"
+                          ? "bg-amber-50 text-amber-700 border-amber-200"
+                          : "bg-slate-100 text-slate-500 border-slate-200",
                     )}
                   >
                     {staff.status || "draft"}

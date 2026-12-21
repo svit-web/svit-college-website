@@ -42,16 +42,6 @@ export default async function AccreditationPage() {
                     <tr key={acc.id} className="border-t border-line first:border-t-0">
                       <td className="px-4 py-3 text-navy">
                         {acc.accreditation_body || `${acc.organization} (${acc.value})`}
-                        {acc.document_url && (
-                          <a
-                            href={acc.document_url}
-                            target="_blank"
-                            rel="noreferrer"
-                            className="mt-1 flex w-fit items-center gap-1.5 py-1 text-xs font-medium text-ink-soft hover:text-crimson"
-                          >
-                            <FileText className="h-3.5 w-3.5" /> View document (PDF)
-                          </a>
-                        )}
                       </td>
                       <td className="px-4 py-3 text-right text-xs font-medium text-crimson">
                         {acc.value}

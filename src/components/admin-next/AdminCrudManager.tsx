@@ -7,6 +7,7 @@ import { MediaUploader } from "./MediaUploader";
 import { SeoEditor } from "./SeoEditor";
 import { EntryPhotosEditor } from "./EntryPhotosEditor";
 import { MetadataEditor, MetadataListField } from "./MetadataEditor";
+import { SearchableCombobox } from "./SearchableCombobox";
 import { sendPasswordResetForUser } from "@/app/admin/actions";
 import { useUserScope, type ScopeLevel } from "@/hooks/useUserScope";
 import { GLOBAL_ONLY_TABLE_IDS, getRouteSections } from "@/lib/admin-sections";
@@ -155,6 +156,9 @@ interface TableFieldConfig {
   // Enum fields only: values withheld from the dropdown (an existing record
   // already holding one keeps it selectable).
   excludeOptions?: string[];
+  // Foreign-key fields only: render a searchable combobox instead of a plain
+  // <select> (useful for large lookup tables like staff_profiles).
+  searchable?: boolean;
 }
 
 const CODE_GENERATORS: Record<"slug" | "code" | "codeStrict", (name: string) => string> = {
@@ -306,6 +310,11 @@ const TABLE_CONFIGS: Record<string, TableConfig> = {
   committees: {
     fields: {
       slug: { autoGenerateFrom: { source: "name", variant: "slug" } },
+    },
+  },
+  committee_members: {
+    fields: {
+      staff_profile_id: { searchable: true },
     },
   },
   content_categories: {
@@ -494,6 +503,14 @@ const TABLE_CONFIGS: Record<string, TableConfig> = {
       show_in_footer: { booleanLabel: "Show in website footer" },
     },
   },
+  placed_students: {
+    fields: {
+      sort_order: {
+        helpText:
+          "Optional manual display order (lowest number appears first). Leave empty to sort automatically by latest batch year and creation date.",
+      },
+    },
+  },
   library_resources: {
     fields: {
       category: { options: LIBRARY_RESOURCE_CATEGORY_OPTIONS },
@@ -629,6 +646,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
   // Set when the user belongs to exactly one college: college_id is then
   // preassigned and locked. Null means they pick from the list.
   const [lockedCollegeId, setLockedCollegeId] = useState<string | null>(null);
+  const [nssNccCenterId, setNssNccCenterId] = useState<string | null>(null);
 
   useEffect(() => {
     const handler = setTimeout(() => {
@@ -647,19 +665,34 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
   const scopeDefaultLevel =
     userScope.level === "section" ? userScope.sectionScope : userScope.level;
 
-  // Row-level restriction for section-only users: a sports-section grant
-  // lets RLS write only category='sports' achievements (migration
-  // 20261008140000_sports_secretary_role.sql), so the list, the create form
-  // and the category field all mirror that — the user only ever sees and
-  // creates rows they can actually save. campus_life (the broader grant)
-  // and any full-access role sidestep this filter entirely.
+  // Row-level restriction for section-only users: a 'sports' / 'nss_ncc' grant
+  // lets RLS write sports-category achievements / sports-type events and/or
+  // rows tagged to the NSS / NCC centre. The list, create defaults, and
+  // dropdowns mirror that so admins only see and save rows RLS accepts.
+  const hasSportsGrant = admin.sections.some((s) => s.code === "sports");
+  const hasNssNccGrant = admin.sections.some((s) => s.code === "nss_ncc");
+  const isBroadEventEditor =
+    userScope.level !== "section" ||
+    admin.sections.some((s) => s.code === "campus_life" || s.code === "news_events");
+  const isBroadAchievementEditor =
+    userScope.level !== "section" || admin.sections.some((s) => s.code === "campus_life");
+
   const sportsRowFilter =
-    tableId === "achievements" &&
-    userScope.level === "section" &&
-    admin.sections.some((s) => s.code === "sports") &&
-    !admin.sections.some((s) => s.code === "campus_life")
-      ? { column: "category", value: "sports" }
-      : null;
+    tableId === "achievements" && !isBroadAchievementEditor && (hasSportsGrant || hasNssNccGrant)
+      ? {
+          column: "category",
+          value: "sports",
+          allowSports: hasSportsGrant,
+          allowNssNcc: hasSportsGrant || hasNssNccGrant,
+        }
+      : tableId === "events" && !isBroadEventEditor && (hasSportsGrant || hasNssNccGrant)
+        ? {
+            column: "event_type",
+            value: "sports",
+            allowSports: hasSportsGrant,
+            allowNssNcc: hasSportsGrant || hasNssNccGrant,
+          }
+        : null;
 
   useEffect(() => {
     async function loadSchema() {
@@ -788,6 +821,18 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
       setFkCache(cache);
       setFkOptions(options);
       setLockedCollegeId(ownCollegeIds?.length === 1 ? ownCollegeIds[0] : null);
+
+      if (tableId === "events" || tableId === "achievements") {
+        const { data: nssRow } = await publicSupabase()
+          .from("centers")
+          .select("id")
+          .eq("slug", "nss-ncc")
+          .is("deleted_at", null)
+          .maybeSingle();
+        setNssNccCenterId(nssRow?.id ?? null);
+      } else {
+        setNssNccCenterId(null);
+      }
     }
 
     loadFKOptions();
@@ -838,7 +883,15 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
       }
 
       if (sportsRowFilter) {
-        query = query.eq(sportsRowFilter.column, sportsRowFilter.value);
+        if (sportsRowFilter.allowSports && sportsRowFilter.allowNssNcc && nssNccCenterId) {
+          query = query.or(
+            `${sportsRowFilter.column}.eq.${sportsRowFilter.value},center_id.eq.${nssNccCenterId}`,
+          );
+        } else if (sportsRowFilter.allowSports) {
+          query = query.eq(sportsRowFilter.column, sportsRowFilter.value);
+        } else if (sportsRowFilter.allowNssNcc && nssNccCenterId) {
+          query = query.eq("center_id", nssNccCenterId);
+        }
       }
 
       if (departmentFilter && cols.includes("department_id")) {
@@ -873,7 +926,15 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
         query = query.order(sort.id, { ascending: !sort.desc });
       } else {
         if (cols.includes("sort_order")) {
-          query = query.order("sort_order", { ascending: true });
+          query = query.order("sort_order", { ascending: true, nullsFirst: false });
+          if (tableId === "placed_students") {
+            if (cols.includes("batch_year")) {
+              query = query.order("batch_year", { ascending: false, nullsFirst: false });
+            }
+            if (cols.includes("created_at")) {
+              query = query.order("created_at", { ascending: false });
+            }
+          }
         } else if (cols.includes("created_at")) {
           query = query.order("created_at", { ascending: false });
         } else {
@@ -911,6 +972,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
     scopeTypeFilter,
     columnFilters,
     userScope,
+    nssNccCenterId,
   ]);
 
   // Changing a filter mid-list should land back on page 1, same as a new
@@ -953,8 +1015,19 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
           initialValues[col.name] = userScope.departmentId;
         } else if (col.name === "trust_id" && scopeDefaultLevel === "trust" && userScope.trustId) {
           initialValues[col.name] = userScope.trustId;
-        } else if (sportsRowFilter && col.name === sportsRowFilter.column) {
+        } else if (
+          sportsRowFilter &&
+          col.name === sportsRowFilter.column &&
+          sportsRowFilter.allowSports
+        ) {
           initialValues[col.name] = sportsRowFilter.value;
+        } else if (
+          sportsRowFilter &&
+          col.name === "center_id" &&
+          !sportsRowFilter.allowSports &&
+          nssNccCenterId
+        ) {
+          initialValues[col.name] = nssNccCenterId;
         } else if (
           TABLE_CONFIGS[tableId]?.fields?.[col.name]?.defaultsToScopeLevel &&
           userScope.level !== "global"
@@ -2034,20 +2107,34 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                         const scopeRequiresField =
                           hasConfiguredScopeType &&
                           (col.name === "college_id" || col.name === "department_id");
+                        const isFieldRequired =
+                          !col.is_nullable ||
+                          scopeRequiresField ||
+                          !!tableFields?.[col.name]?.visibleWhen;
+                        const isFieldDisabled =
+                          (col.name === "trust_id" && userScope.level === "trust") ||
+                          (col.name === "college_id" && !!lockedCollegeId) ||
+                          (col.name === "department_id" && userScope.level === "department");
+                        if (tableFields?.[col.name]?.searchable) {
+                          return (
+                            <SearchableCombobox
+                              value={formValues[col.name] || ""}
+                              onChange={(val) => handleFieldChange(col.name, val)}
+                              options={fkOptions[fk.foreign_table] ?? []}
+                              placeholder={`-- Choose ${formatLabel(fk.foreign_table)} --`}
+                              searchPlaceholder={`Search ${formatLabel(fk.foreign_table).toLowerCase()}...`}
+                              allowClear={col.is_nullable && !isFieldRequired}
+                              required={isFieldRequired}
+                              disabled={isFieldDisabled}
+                            />
+                          );
+                        }
                         return (
                           <select
                             value={formValues[col.name] || ""}
                             onChange={(e) => handleFieldChange(col.name, e.target.value)}
-                            required={
-                              !col.is_nullable ||
-                              scopeRequiresField ||
-                              !!tableFields?.[col.name]?.visibleWhen
-                            }
-                            disabled={
-                              (col.name === "trust_id" && userScope.level === "trust") ||
-                              (col.name === "college_id" && !!lockedCollegeId) ||
-                              (col.name === "department_id" && userScope.level === "department")
-                            }
+                            required={isFieldRequired}
+                            disabled={isFieldDisabled}
                             className="w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-crimson focus:outline-none focus:ring-1 focus:ring-crimson/50 disabled:opacity-60"
                           >
                             <option value="">-- Choose {formatLabel(fk.foreign_table)} --</option>
@@ -2079,18 +2166,27 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                         const collegeScopeChoice =
                           !!enumFieldConfig?.departmentScopeForCollege &&
                           userScope.level === "college";
+                        const lockedToSportsEnum =
+                          !!sportsRowFilter &&
+                          col.name === sportsRowFilter.column &&
+                          sportsRowFilter.allowSports &&
+                          (!nssNccCenterId || formValues.center_id !== nssNccCenterId);
                         const lockedScope =
-                          !!enumFieldConfig?.lockedForNonGlobal &&
-                          userScope.level !== "global" &&
-                          !collegeScopeChoice;
+                          (!!enumFieldConfig?.lockedForNonGlobal &&
+                            userScope.level !== "global" &&
+                            !collegeScopeChoice) ||
+                          lockedToSportsEnum;
                         const excluded = enumFieldConfig?.excludeOptions ?? [];
-                        const options = collegeScopeChoice
-                          ? ["college", "department"]
-                          : lockedScope
-                            ? [scopeDefaultLevel ?? userScope.level]
-                            : col.enum_values.filter(
-                                (v: string) => !excluded.includes(v) || v === formValues[col.name],
-                              );
+                        const options = lockedToSportsEnum
+                          ? [sportsRowFilter!.value]
+                          : collegeScopeChoice
+                            ? ["college", "department"]
+                            : lockedScope
+                              ? [scopeDefaultLevel ?? userScope.level]
+                              : col.enum_values.filter(
+                                  (v: string) =>
+                                    !excluded.includes(v) || v === formValues[col.name],
+                                );
                         return (
                           <select
                             value={formValues[col.name] || ""}
@@ -2116,7 +2212,10 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                         // A row-level section filter (sportsRowFilter) locks
                         // its column to the one value RLS will accept.
                         const lockedToRowFilter =
-                          !!sportsRowFilter && col.name === sportsRowFilter.column;
+                          !!sportsRowFilter &&
+                          col.name === sportsRowFilter.column &&
+                          sportsRowFilter.allowSports &&
+                          (!nssNccCenterId || formValues.center_id !== nssNccCenterId);
                         const options = lockedToRowFilter
                           ? tableFields![col.name]!.options!.filter(
                               (o) => o.value === sportsRowFilter!.value,

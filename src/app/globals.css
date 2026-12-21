@@ -212,7 +212,9 @@
 .admin-scroll::-webkit-scrollbar-thumb:hover { background: oklch(0.68 0.04 260); }
 
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  *:not(.recruiter-marquee-track),
+  *::before,
+  *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 
 /* Admin dark panel form field utilities */
@@ -243,4 +245,18 @@
 @keyframes hero-marquee {
   from { transform: translateX(var(--mq-from)); }
   to { transform: translateX(var(--mq-to)); }
+}
+
+@keyframes recruiter-marquee {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(-50%, 0, 0); }
+}
+
+.recruiter-marquee-track {
+  animation: recruiter-marquee var(--marquee-duration, 80s) linear infinite;
+}
+
+.recruiter-marquee-wrap:hover .recruiter-marquee-track,
+.recruiter-marquee-wrap:focus-within .recruiter-marquee-track {
+  animation-play-state: paused;
 }

@@ -7,7 +7,7 @@ import { EntryCard } from "./EntryCard";
 import { EntryViewer } from "./EntryViewer";
 import { Reveal } from "./Reveal";
 
-export type EventCategory = "institute" | "college" | "department" | "club";
+export type EventCategory = "institute" | "college" | "department" | "club" | "sports";
 
 export type EventBrowserItem = {
   entry: EntryCardData;
@@ -23,6 +23,7 @@ const CHIPS: Array<{ key: "all" | EventCategory; label: string }> = [
   { key: "college", label: "College" },
   { key: "department", label: "Department" },
   { key: "club", label: "Club" },
+  { key: "sports", label: "Sports" },
 ];
 
 /**

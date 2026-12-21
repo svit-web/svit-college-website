@@ -1,11 +1,14 @@
 # Website Requirements - Task Titles & Completion Status
 
 > Detailed steps live in [`website-requirements-todo.md`](./website-requirements-todo.md).
-> Last updated 2026-12-19. Change log entries: [19](../../change_log/2026-12-17-19-review-fixes-event-urls.md),
+> Last updated 2026-12-21. Change log entries: [19](../../change_log/2026-12-17-19-review-fixes-event-urls.md),
 > [20](../../change_log/2026-12-17-20-build-reliability.md), [21](../../change_log/2026-12-17-21-website-requirements-batch.md).
 
 ## Completed
 
+- [x] **Remove `/admissions` Landing Page & References** (`FR-04 / ISS-04`): deleted `admissions/page.tsx`, pointed `/admissions` & `/admissions/inquiry` redirects to `/courses` in `next.config.ts`, updated CTAs/breadcrumbs/footer/sitemap/search index (keeping `/admissions/intake-fees` and `/admissions/scholarships`), and added `20261221112000_remove_admissions_page_links.sql`
+- [x] **Sitemap & Search Alignment (`ISS-20 / Section 3`)**: verified `/sitemap.xml` (`sitemap.ts`) + `robots.ts` + search index alignment; removed stale `/about/media`, `/admissions`, and individual facility leaf entries; no footer HTML `/sitemap` link needed
+- [x] **2-Column Footer (`Quick Links` & `Academics & Careers`)**: updated `Footer.tsx` fallback and added `20261221111500_footer_navigation_two_columns.sql` removing `anti-ragging`, `grievance`, `parents`, `student-login`, and `sc-st` links
 - [x] **Campus Life Menu & Tab Alignment, Overview Links & Facilities Anchor Redirects** (`FR-11 / ISS-11`): added Central Library before Sports and matched `CampusMegaPanel` & `CampusLifeNav` order; filtered 404 facility/event menu links; expanded `/campus-life` overview cards; included Auditorium and consolidated facility detail routes onto `/campus-life/facilities#<slug>` (+ `20261219113000_fix_campus_life_links.sql`)
 - [x] **Central Library: Remove "Books by college" Breakdown** (`CentralLibrarySections.tsx`): removed per-college book table while keeping the total count stat
 - [x] **Public Photo Clipping Fixes** (`DetailPageLayout`, `EntryAlbumSlideshow`, `chairman-message`, `principal-message`, `CollegeLandingPage`, `CommitteeMembers`, `PlacementPage`, `CenterPageSections`): defaulted detail page photos/slideshows to uncropped `fit` (`object-contain`), converted Leadership portraits to `aspect-[3/4]` with `object-top`, added `object-top` on avatars, and switched CoE/NSS equipment thumbnails to `object-contain`
@@ -45,10 +48,10 @@
 ## Pending - Needs a Decision from the College (Phase 0)
 
 - [ ] **Confirm Career Form Fields, CV Upload & Dr. Thaker Sir Workflow** (`FR-03 / ISS-03`): blocks the careers form and its storage
-- [ ] **Confirm Admission / Intake Query Cleanup Scope** (`FR-04 / ISS-04`)
+- [x] **Confirm Admission / Intake Query Cleanup Scope & `/admissions` Removal** (`FR-04 / ISS-04`): `/admissions` page removed & references cleaned up 2026-12-21
 - [ ] **Confirm Food Court Vendor List Format** (`FR-14 / ISS-10`)
 - [x] **Confirm Student Media Gallery Placement** (`FR-23, FR-24 / ISS-17`): decided 2026-12-19 to redirect `/about/media` directly to `/gallery`
-- [ ] **Confirm HTML Sitemap Page & "Synchronous verify" Scope** (`ISS-20 / Section 3`)
+- [x] **Confirm Sitemap Setup** (`ISS-20 / Section 3`): `/sitemap.xml` (`sitemap.ts`) + `robots.ts` retained; no separate HTML `/sitemap` page/link needed
 - [ ] **Confirm Campus Life Order** (`FR-11 / ISS-11`): needed before reordering nav and tiles
 
 ## Pending - Content from the College (Phase 1, via `/admin`)
@@ -72,12 +75,13 @@
 - [ ] **Build Career Application Form on `/careers`** (`FR-03 / ISS-03`)
 - [ ] **Add Structured Vendor List Rendering on Facility Detail Pages** (`FR-14 / ISS-10`)
 - [ ] **Update Campus Life Navigation & Section Ordering** (`FR-11 / ISS-11`)
+- [x] **Placement Order Setup (`placed_students` / Recruited Students Order)**: added optional `sort_order` (`NULL` = auto latest by batch & date; numbered entries pinned first) across `20261221150000_placed_students_sort_order.sql`, `placement.functions.ts`, `AdminTnpHubPage.tsx`, and `AdminCrudManager.tsx`
 - [x] **Redirect `/about/media` to `/gallery` (Replaces Embedded Media Albums)** (`FR-23, FR-24 / ISS-17`)
-- [ ] **Add HTML Sitemap Page (if confirmed)** (`ISS-20 / Section 3`)
+- [x] **Sitemap Verification & Cleanup (`/sitemap.xml`)** (`ISS-20 / Section 3`)
 
 ## Verification & Rollout (Phase 4)
 
 - [x] Typecheck (`tsc --noEmit`) clean; edited files pass `eslint` (without Prettier CRLF rule); full repo lint still has pre-existing `no-explicit-any` errors
 - [ ] **Lint**: fails on pre-existing `no-explicit-any` errors (mostly admin components) plus warnings; not introduced by this work
 - [ ] **Verify Admin Flows Logged In**: public routes were checked on a dev server; admin screens (user management, photo removal, Central Library downloads, page editors) still need a logged-in check
-- [ ] **Deploy / SQL Run**: entries 19–21 are on `main`; pending SQL migrations (`20261218160500`, `20261218160800`, `20261219110500`, `20261219113000`) need to be applied in Supabase SQL Editor and latest changes pushed to `main`
+- [ ] **Deploy / SQL Run**: entries 19–21 are on `main`; pending SQL migrations (`20261218160500`, `20261218160800`, `20261219110500`, `20261219113000`, `20261221111500`, `20261221112000`, `20261221143000`, `20261221150000`) need to be applied in Supabase SQL Editor and latest changes pushed to `main`

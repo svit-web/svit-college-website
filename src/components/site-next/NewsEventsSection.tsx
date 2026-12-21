@@ -1,24 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, CalendarDays } from "lucide-react";
 import { motion } from "framer-motion";
 import { PillLink } from "./PillLink";
 import { Reveal } from "./Reveal";
 import { CurtainImage } from "./CurtainImage";
 import { SplitHeading } from "./SplitHeading";
-import { pillLink } from "./site-styles";
 import type { EventRow, PostRow } from "@/lib/homepage";
 import { eventHref } from "@/lib/event-links";
+import { cn } from "@/lib/utils";
 
-// The card's whole area is already a link (see CardLink below), so "Read
-// more" here is a decorative pill, not a nested <a> — a real link duplicates
-// it and nested <a> tags are invalid HTML.
-function ReadMorePill() {
+function BentoActionPill({ isPrimary }: { isPrimary: boolean }) {
   return (
-    <span className={`${pillLink} w-fit justify-self-start self-start`}>
+    <span
+      className={cn(
+        "inline-flex w-fit items-center gap-1.5 rounded-lg border bg-surface/90 px-3 py-1 text-xs font-medium text-navy transition-colors group-hover:bg-surface group-hover:text-crimson",
+        isPrimary ? "border-crimson/25" : "border-navy/20",
+      )}
+    >
       Read more
-      <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+      <ArrowRight className="h-3 w-3 transition-transform group-hover:translate-x-0.5" />
     </span>
   );
 }
@@ -61,10 +63,6 @@ function formatDateRange(start: string, end: string | null): string {
   return `${formatDate(start)} – ${formatDate(end)}`;
 }
 
-// Only a real link when there's a page behind it — events can be featured
-// without ever getting a Detail page (has_detail_page is admin-controlled,
-// separate from is_featured). Linking regardless would send someone to a
-// 404 (the event detail routes call notFound() when has_detail_page is false).
 function detailHref(event: {
   slug: string | null;
   has_detail_page?: boolean;
@@ -73,36 +71,118 @@ function detailHref(event: {
   return event.has_detail_page && event.slug ? eventHref(event.slug, event.department?.code) : null;
 }
 
-// This is a homepage teaser, not the full list (that's what "All news &
-// events" is for) — capped so a growing list doesn't make the section
-// balloon.
-const MAX_EVENTS_SHOWN = 4;
-// A news row (image + title + summary) is taller than a compact event row,
-// so matching *count* doesn't match *height* — 4 news rows next to 4 events
-// (1 featured + 3 compact) measurably outgrows the events column. 3 news
-// rows lines the two columns up much closer. Only applies when the events
-// column is actually there to line up with; with no events, news gets the
-// full width in a 2-column grid instead, where this isn't a concern.
-const MAX_NEWS_SHOWN_BESIDE_EVENTS = 3;
-const MAX_NEWS_SHOWN_ALONE = 4;
+const MAX_LATEST_EVENTS_SHOWN = 5;
+const MAX_UPCOMING_EVENTS_SHOWN = 4;
+const MAX_NEWS_SHOWN_BESIDE_EVENTS = 2;
+const MAX_NEWS_SHOWN_ALONE = 2;
 
-export function NewsEventsSection({ events, posts }: { events: EventRow[]; posts: PostRow[] }) {
-  // Soonest first, so the event coming up next is the one featured — not
-  // whichever one happens to be furthest in the future.
-  const sortedEvents = [...(events ?? [])].sort(
-    (a, b) => new Date(a.start_date).getTime() - new Date(b.start_date).getTime(),
+function upcomingGridCols(count: number): string {
+  if (count <= 1) return "grid-cols-1";
+  if (count === 2) return "grid-cols-1 sm:grid-cols-2";
+  if (count === 3) return "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3";
+  return "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4";
+}
+
+function CompactEventCard({
+  event,
+  isPrimary,
+  highlightDate = false,
+  compact = false,
+}: {
+  event: EventRow;
+  isPrimary: boolean;
+  highlightDate?: boolean;
+  compact?: boolean;
+}) {
+  const href = detailHref(event);
+  return (
+    <CardLink
+      href={href}
+      className={cn(
+        "group relative grid h-full items-center gap-3.5 overflow-hidden rounded-2xl border transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:shadow-md",
+        compact ? "grid-cols-[4rem_1fr] p-3.5" : "grid-cols-[4.5rem_1fr] p-4",
+        isPrimary
+          ? "border-crimson/20 bg-crimson/[0.04] hover:border-crimson/35"
+          : "border-navy/15 bg-paper-deep/80 hover:border-navy/30",
+      )}
+    >
+      <div
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none -right-8 -top-8 absolute h-24 w-28 rounded-bl-[52px] rounded-full transition-transform duration-500 group-hover:scale-105",
+          isPrimary ? "bg-crimson/[0.08]" : "bg-navy/[0.06]",
+        )}
+      />
+
+      {event.card_photo_url ? (
+        <CurtainImage
+          src={event.card_photo_url}
+          alt={event.title}
+          className="relative z-10 aspect-square w-full overflow-hidden rounded-xl border border-line/60"
+        />
+      ) : (
+        <div
+          aria-hidden="true"
+          className={cn(
+            "relative z-10 flex aspect-square w-full items-center justify-center rounded-xl border bg-surface/90",
+            isPrimary ? "border-crimson/20 text-crimson" : "border-navy/15 text-navy",
+          )}
+        >
+          <CalendarDays className="h-5 w-5" strokeWidth={1.6} />
+        </div>
+      )}
+
+      <div className="relative z-10 grid min-w-0 gap-1.5">
+        <h4 className="line-clamp-2 font-display text-[1.02rem] font-semibold leading-snug text-navy transition-colors group-hover:text-crimson">
+          {event.title}
+        </h4>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <time
+            className={cn("text-xs font-medium", highlightDate ? "text-crimson" : "text-ink-soft")}
+          >
+            {formatDateRange(event.start_date, event.end_date)}
+          </time>
+          {href && <BentoActionPill isPrimary={isPrimary} />}
+        </div>
+      </div>
+    </CardLink>
   );
-  const [featured, ...restEvents] = sortedEvents.slice(0, MAX_EVENTS_SHOWN);
+}
+
+export function NewsEventsSection({
+  events,
+  upcomingEvents = [],
+  posts,
+}: {
+  events: EventRow[];
+  upcomingEvents?: EventRow[];
+  posts: PostRow[];
+}) {
+  const todayISO = new Date().toISOString().slice(0, 10);
+
+  // Separate strictly by event date: past events -> Latest Events (5),
+  // today/future events -> Upcoming Events (up to 4).
+  const latestEvents = [...(events ?? [])]
+    .filter((e) => (e.end_date ?? e.start_date).slice(0, 10) < todayISO)
+    .sort((a, b) => new Date(b.start_date).getTime() - new Date(a.start_date).getTime())
+    .slice(0, MAX_LATEST_EVENTS_SHOWN);
+
+  const hasEventsColumn = latestEvents.length > 0;
   const newsItems = (posts ?? []).slice(
     0,
-    featured ? MAX_NEWS_SHOWN_BESIDE_EVENTS : MAX_NEWS_SHOWN_ALONE,
+    hasEventsColumn ? MAX_NEWS_SHOWN_BESIDE_EVENTS : MAX_NEWS_SHOWN_ALONE,
   );
 
-  if (newsItems.length === 0 && !featured) return null;
+  const upcoming = [...(upcomingEvents ?? [])]
+    .filter((e) => (e.end_date ?? e.start_date).slice(0, 10) >= todayISO)
+    .sort((a, b) => new Date(a.start_date).getTime() - new Date(b.start_date).getTime())
+    .slice(0, MAX_UPCOMING_EVENTS_SHOWN);
+
+  if (newsItems.length === 0 && !hasEventsColumn && upcoming.length === 0) return null;
 
   return (
-    <section className="container-page py-20">
-      <div className="relative pb-6">
+    <section className="container-page py-7 md:py-9">
+      <div className="relative pb-5">
         <p className="text-xs font-medium uppercase tracking-[0.22em] text-crimson">
           Latest from campus
         </p>
@@ -123,169 +203,157 @@ export function NewsEventsSection({ events, posts }: { events: EventRow[]; posts
         />
       </div>
 
-      <div
-        className={
-          featured
-            ? "mt-10 grid grid-cols-1 gap-10 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] md:gap-0"
-            : "mt-10 grid grid-cols-1 gap-10"
-        }
-      >
-        {/* News column. No upcoming events to share the row with, so it gets
-            the full width — laid out as a 2-column grid of compact cards
-            instead of one narrow stacked list, to actually use that width. */}
-        <div className={featured ? "md:pr-[clamp(1.5rem,3vw,3rem)]" : undefined}>
-          {newsItems.length === 0 && (
-            <p className="py-10 text-sm text-muted-foreground">No news posted yet</p>
-          )}
-          {featured ? (
-            newsItems.map((item, i) => (
-              <Reveal key={item.id} delay={i * 0.05}>
-                <CardLink
-                  href={`/news/${item.slug}`}
-                  className="group grid gap-5 border-b border-border py-[clamp(1.8rem,3.5vw,2.6rem)] first:pt-0"
-                >
-                  <div className="flex flex-wrap items-baseline justify-between gap-4">
-                    <h3 className="max-w-[28ch] font-display text-[clamp(1.25rem,2.2vw,1.75rem)] font-medium leading-[1.16] tracking-[-0.02em] text-navy transition-colors group-hover:text-crimson">
-                      {item.title}
-                    </h3>
-                    {item.published_at && (
-                      <time className="whitespace-nowrap text-xs font-medium text-muted-foreground">
-                        {formatDate(item.published_at)}
-                      </time>
-                    )}
-                  </div>
-                  <div className="grid grid-cols-1 items-start gap-[clamp(1.2rem,2.5vw,2.2rem)] md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
-                    <div className="grid content-start justify-items-start gap-5 text-[0.95rem] text-muted-foreground">
-                      {item.summary && <p className="line-clamp-3">{item.summary}</p>}
-                      <ReadMorePill />
-                    </div>
-                    {item.card_photo_url && (
-                      <CurtainImage
-                        src={item.card_photo_url}
-                        alt={item.title}
-                        className="group aspect-video w-full"
-                      />
-                    )}
-                  </div>
-                </CardLink>
-              </Reveal>
-            ))
-          ) : (
-            <div className="grid grid-cols-1 gap-x-10 gap-y-[clamp(1.8rem,3.5vw,2.6rem)] sm:grid-cols-2">
-              {newsItems.map((item, i) => (
-                <Reveal key={item.id} delay={i * 0.05}>
-                  <CardLink href={`/news/${item.slug}`} className="group grid gap-4">
-                    {item.card_photo_url ? (
-                      <CurtainImage
-                        src={item.card_photo_url}
-                        alt={item.title}
-                        className="group aspect-video w-full"
-                      />
-                    ) : (
-                      <div className="aspect-video w-full rounded-sm bg-paper-deep" aria-hidden />
-                    )}
-                    <div className="grid gap-2.5">
-                      <div className="flex flex-wrap items-baseline justify-between gap-3">
-                        <h3 className="font-display text-[1.2rem] font-medium leading-[1.2] tracking-[-0.02em] text-navy transition-colors group-hover:text-crimson">
-                          {item.title}
-                        </h3>
-                        {item.published_at && (
-                          <time className="whitespace-nowrap text-xs font-medium text-muted-foreground">
-                            {formatDate(item.published_at)}
-                          </time>
-                        )}
-                      </div>
-                      {item.summary && (
-                        <p className="line-clamp-3 text-[0.9rem] text-muted-foreground">
-                          {item.summary}
-                        </p>
-                      )}
-                      <ReadMorePill />
-                    </div>
-                  </CardLink>
-                </Reveal>
-              ))}
+      {/* Top row: 2 columns — News (left) + Uniform-height Latest Events (right) */}
+      {(newsItems.length > 0 || hasEventsColumn) && (
+        <div
+          className={
+            hasEventsColumn
+              ? "mt-6 grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]"
+              : "mt-6 grid grid-cols-1 gap-6"
+          }
+        >
+          {/* News column */}
+          <div className="flex h-full flex-col">
+            <div className="mb-4 flex items-center justify-between gap-3">
+              <h3 className="font-display text-2xl font-medium tracking-[-0.02em] text-navy">
+                Latest <em className="font-medium">News</em>
+              </h3>
+              <span className="inline-flex rounded-full bg-crimson/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-crimson">
+                Featured
+              </span>
             </div>
+
+            {newsItems.length === 0 ? (
+              <p className="py-10 text-sm text-muted-foreground">No news posted yet</p>
+            ) : (
+              <div
+                className={cn(
+                  "grid flex-1 gap-5",
+                  hasEventsColumn ? "auto-rows-fr" : newsItems.length > 1 && "sm:grid-cols-2",
+                )}
+              >
+                {newsItems.map((item, i) => {
+                  const isPrimary = i % 2 === 0;
+                  return (
+                    <Reveal key={item.id} delay={i * 0.05} className="h-full">
+                      <CardLink
+                        href={`/news/${item.slug}`}
+                        className={cn(
+                          "group relative grid h-full gap-4 overflow-hidden rounded-2xl border p-5 md:p-6 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-md",
+                          isPrimary
+                            ? "border-crimson/20 bg-crimson/[0.04] hover:border-crimson/35"
+                            : "border-navy/15 bg-paper-deep/80 hover:border-navy/30",
+                        )}
+                      >
+                        <div
+                          aria-hidden="true"
+                          className={cn(
+                            "pointer-events-none -right-10 -top-10 absolute h-32 w-36 rounded-bl-[64px] rounded-full transition-transform duration-500 group-hover:scale-105",
+                            isPrimary ? "bg-crimson/[0.08]" : "bg-navy/[0.06]",
+                          )}
+                        />
+
+                        <div className="relative z-10 flex flex-wrap items-center justify-between gap-3">
+                          <span
+                            className={cn(
+                              "inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
+                              isPrimary ? "bg-crimson/10 text-crimson" : "bg-navy/10 text-navy",
+                            )}
+                          >
+                            {item.category?.name ?? "Campus News"}
+                          </span>
+                          {item.published_at && (
+                            <time className="whitespace-nowrap text-xs font-medium text-ink-soft">
+                              {formatDate(item.published_at)}
+                            </time>
+                          )}
+                        </div>
+
+                        <div className="relative z-10 grid grid-cols-1 items-center gap-5 md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.9fr)]">
+                          <div className="grid content-start justify-items-start gap-3">
+                            <h3 className="font-display text-[clamp(1.15rem,1.8vw,1.45rem)] font-semibold leading-snug text-navy transition-colors group-hover:text-crimson">
+                              {item.title}
+                            </h3>
+                            {item.summary && (
+                              <p className="line-clamp-3 text-sm leading-relaxed text-ink-soft">
+                                {item.summary}
+                              </p>
+                            )}
+                            <div className="pt-1">
+                              <BentoActionPill isPrimary={isPrimary} />
+                            </div>
+                          </div>
+
+                          {item.card_photo_url ? (
+                            <CurtainImage
+                              src={item.card_photo_url}
+                              alt={item.title}
+                              className="aspect-video w-full overflow-hidden rounded-xl border border-line/60"
+                            />
+                          ) : (
+                            <div
+                              aria-hidden="true"
+                              className="aspect-video w-full rounded-xl border border-line/50 bg-surface/60"
+                            />
+                          )}
+                        </div>
+                      </CardLink>
+                    </Reveal>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Latest Events column — 5 uniform compact Bento cards */}
+          {hasEventsColumn && (
+            <aside>
+              <div className="mb-4 flex items-center justify-between gap-3">
+                <h3 className="font-display text-2xl font-medium tracking-[-0.02em] text-navy">
+                  Latest <em className="font-medium">Events</em>
+                </h3>
+                <span className="inline-flex rounded-full bg-navy/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-navy">
+                  Recent
+                </span>
+              </div>
+
+              <ul className="space-y-3">
+                {latestEvents.map((event, i) => (
+                  <Reveal key={event.id} delay={i * 0.04}>
+                    <li>
+                      <CompactEventCard event={event} isPrimary={i % 2 === 0} compact />
+                    </li>
+                  </Reveal>
+                ))}
+              </ul>
+            </aside>
           )}
         </div>
+      )}
 
-        {/* Events column */}
-        {featured && (
-          <aside className="border-t border-border pt-8 md:border-l md:border-t-0 md:pl-[clamp(1.5rem,3vw,3rem)] md:pt-0">
-            <h3 className="pb-3 font-display text-2xl font-medium tracking-[-0.02em] text-navy">
+      {/* Second row below News & Latest Events: Upcoming Events if any */}
+      {upcoming.length > 0 && (
+        <div className="mt-10 border-t border-border pt-8">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-4">
+            <h3 className="font-display text-2xl font-medium tracking-[-0.02em] text-navy">
               Upcoming <em className="font-medium">Events</em>
             </h3>
+            <span className="inline-flex rounded-full bg-crimson/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-crimson">
+              Save the date
+            </span>
+          </div>
 
-            <Reveal>
-              <CardLink
-                href={detailHref(featured)}
-                className="group grid gap-3.5 border-b border-border pb-7"
-              >
-                {featured.card_photo_url ? (
-                  <CurtainImage
-                    src={featured.card_photo_url}
-                    alt={featured.title}
-                    className="group aspect-[4/3] w-full [&_img]:object-top"
-                  />
-                ) : (
-                  <div className="aspect-[4/3] w-full rounded-sm bg-paper-deep" aria-hidden />
-                )}
-                <h4 className="font-display text-[1.08rem] font-medium leading-[1.3] tracking-[-0.01em] text-navy transition-colors group-hover:text-crimson">
-                  {featured.title}
-                </h4>
-                <div className="flex items-center justify-between gap-4">
-                  <time className="text-xs font-medium text-muted-foreground">
-                    {formatDateRange(featured.start_date, featured.end_date)}
-                  </time>
-                  {detailHref(featured) && <ReadMorePill />}
-                </div>
-                {featured.description && (
-                  <p className="line-clamp-3 text-[0.9rem] text-muted-foreground">
-                    {featured.description}
-                  </p>
-                )}
-              </CardLink>
-            </Reveal>
-
-            <ul>
-              {restEvents.map((event, i) => (
-                <Reveal key={event.id} delay={0.05 + i * 0.05}>
-                  <li className="border-b border-border py-5 last:border-b-0">
-                    <CardLink
-                      href={detailHref(event)}
-                      className="group grid grid-cols-[4.5rem_1fr] items-center gap-3.5"
-                    >
-                      {event.card_photo_url ? (
-                        <CurtainImage
-                          src={event.card_photo_url}
-                          alt={event.title}
-                          className="group aspect-square w-full"
-                        />
-                      ) : (
-                        <div
-                          className="aspect-square w-full rounded-sm bg-paper-deep"
-                          aria-hidden
-                        />
-                      )}
-                      <div className="grid gap-2.5">
-                        <h4 className="font-display text-[1.08rem] font-medium leading-[1.3] tracking-[-0.01em] text-navy transition-colors group-hover:text-crimson">
-                          {event.title}
-                        </h4>
-                        <div className="flex items-center justify-between gap-4">
-                          <time className="text-xs font-medium text-muted-foreground">
-                            {formatDate(event.start_date)}
-                          </time>
-                          {detailHref(event) && <ReadMorePill />}
-                        </div>
-                      </div>
-                    </CardLink>
-                  </li>
-                </Reveal>
-              ))}
-            </ul>
-          </aside>
-        )}
-      </div>
+          <ul className={`grid gap-4 ${upcomingGridCols(upcoming.length)}`}>
+            {upcoming.map((event, i) => (
+              <Reveal key={event.id} delay={i * 0.04} className="h-full">
+                <li className="h-full">
+                  <CompactEventCard event={event} isPrimary={i % 2 === 0} highlightDate />
+                </li>
+              </Reveal>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }

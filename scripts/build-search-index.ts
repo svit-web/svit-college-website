@@ -117,13 +117,6 @@ const staticEntries = (fullName: string): SearchEntry[] => [
     description: "A message from the principal of SVIT Vasad.",
   },
   {
-    url: "/admissions",
-    type: "Page",
-    college: null,
-    title: "Admissions",
-    description: "Admission process, eligibility and intake information.",
-  },
-  {
     url: "/admissions/intake-fees",
     type: "Page",
     college: null,
@@ -136,6 +129,13 @@ const staticEntries = (fullName: string): SearchEntry[] => [
     college: null,
     title: "Scholarships",
     description: "Scholarship schemes available to students.",
+  },
+  {
+    url: "/academic-calendar",
+    type: "Page",
+    college: null,
+    title: "Academic Calendar",
+    description: "Latest college-wise and course-wise academic calendar PDFs for SVIT Vasad.",
   },
   {
     url: "/alumni",

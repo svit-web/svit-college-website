@@ -16,8 +16,8 @@ export const pillLink =
 export const circleIconButton =
   "inline-flex h-11 w-11 items-center justify-center rounded-full border border-line-strong text-ink transition-colors hover:border-ink hover:bg-ink hover:text-paper";
 
-// Vertical rhythm of the reference sections (campus-life mosaic): shrinks on phones.
-export const sectionSpacing = "py-[clamp(84px,11vw,144px)]";
+// Vertical rhythm of public sections: compact, balanced spacing across viewports.
+export const sectionSpacing = "py-[clamp(22px,2.8vw,34px)]";
 
 export const eyebrow = "text-[11px] font-medium uppercase tracking-[0.2em] text-crimson";
 

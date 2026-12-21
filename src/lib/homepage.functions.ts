@@ -200,30 +200,46 @@ export async function getCollegeHomepageItems(collegeSlug: string) {
   return data ?? [];
 }
 
-export async function getLatestEvents() {
+export async function getLatestEvents(limit = 5) {
   const supabase = publicSupabase();
+  const todayISO = new Date().toISOString().slice(0, 10);
   const { data, error } = await supabase
     .from("events")
     .select(
       "id, slug, title, tag, start_date, end_date, description, card_photo_url, album_id, registration_link, sort_order, has_detail_page, department:departments(code)",
     )
     .eq("status", "published")
-    .eq("is_featured", true)
     .is("deleted_at", null)
-    .order("featured_at", { ascending: false })
-    .limit(8);
+    .or(`end_date.lt.${todayISO},and(end_date.is.null,start_date.lt.${todayISO})`)
+    .order("start_date", { ascending: false })
+    .limit(limit);
   if (error) throw new Error(error.message);
   const rows = data ?? [];
-  // "Featured" alone doesn't mean upcoming — a featured event never stops
-  // being featured on its own, so without this an event stays on the
-  // homepage forever after it's happened. A multi-day event still counts as
-  // upcoming/current until its end_date (falling back to start_date for
-  // single-day events) has passed.
-  const todayISO = new Date().toISOString().slice(0, 10);
-  const upcoming = rows.filter((r) => (r.end_date ?? r.start_date) >= todayISO);
-  const albums = await getEntryAlbums(upcoming.map((r) => r.album_id));
-  return upcoming.map(({ album_id, ...row }) => ({
+  const albums = await getEntryAlbums(rows.map((r) => r.album_id));
+  return rows.map(({ album_id, card_photo_url, ...row }) => ({
     ...row,
-    card_photo_url: albums.get(album_id ?? "")?.coverUrl ?? null,
+    card_photo_url: albums.get(album_id ?? "")?.coverUrl ?? card_photo_url ?? null,
+  }));
+}
+
+export async function getUpcomingEvents(limit = 4) {
+  const supabase = publicSupabase();
+  const todayISO = new Date().toISOString().slice(0, 10);
+  const { data, error } = await supabase
+    .from("events")
+    .select(
+      "id, slug, title, tag, start_date, end_date, description, card_photo_url, album_id, registration_link, sort_order, has_detail_page, department:departments(code)",
+    )
+    .eq("status", "published")
+    .is("deleted_at", null)
+    .or(`end_date.gte.${todayISO},and(end_date.is.null,start_date.gte.${todayISO})`)
+    .order("start_date", { ascending: true })
+    .limit(limit);
+  if (error) throw new Error(error.message);
+  const rows = data ?? [];
+  const albums = await getEntryAlbums(rows.map((r) => r.album_id));
+  return rows.map(({ album_id, card_photo_url, ...row }) => ({
+    ...row,
+    card_photo_url: albums.get(album_id ?? "")?.coverUrl ?? card_photo_url ?? null,
   }));
 }

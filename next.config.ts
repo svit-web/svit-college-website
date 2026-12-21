@@ -81,9 +81,9 @@ const nextConfig: NextConfig = {
   // Pages that moved or were merged away — keep the old URLs reachable.
   async redirects() {
     return [
-      // The public Downloads page is hidden (FR-06). Temporary, so it can come
-      // back; the Central Library page keeps its own downloads.
-      { source: "/downloads", destination: "/admissions", permanent: false },
+      // The public Downloads and Admissions overview pages are hidden; send legacy links to Programmes.
+      { source: "/downloads", destination: "/courses", permanent: false },
+      { source: "/admissions", destination: "/courses", permanent: false },
       // Clubs and Societies were combined into one Campus Life section.
       { source: "/campus-life/clubs", destination: "/campus-life/student-groups", permanent: true },
       { source: "/student-corner", destination: "/campus-life/student-groups", permanent: true },
@@ -117,9 +117,9 @@ const nextConfig: NextConfig = {
       // unambiguous; anything uncertain is left to 404 and age out of the index.
       { source: "/Home", destination: "/", permanent: true },
       { source: "/Home/Index", destination: "/", permanent: true },
-      { source: "/Home/Admissions", destination: "/admissions", permanent: true },
-      // The enquiry form was removed; homepage buttons, the popup and printed links may still use it.
-      { source: "/admissions/inquiry", destination: "/admissions", permanent: true },
+      { source: "/Home/Admissions", destination: "/courses", permanent: true },
+      // The enquiry form and /admissions landing page were removed.
+      { source: "/admissions/inquiry", destination: "/courses", permanent: true },
       { source: "/Home/Career", destination: "/careers", permanent: true },
       { source: "/Home/Facilities", destination: "/campus-life/facilities", permanent: true },
       { source: "/Home/OnlineFees", destination: "/admissions/intake-fees", permanent: true },
