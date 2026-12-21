@@ -187,6 +187,13 @@ const staticEntries = (fullName: string): SearchEntry[] => [
     description: "Campus events and activities.",
   },
   {
+    url: "/campus-life/achievements",
+    type: "Page",
+    college: null,
+    title: "Achievements",
+    description: "Student, faculty, department, college and sports achievements at SVIT Vasad.",
+  },
+  {
     url: "/campus-life/facilities",
     type: "Page",
     college: null,

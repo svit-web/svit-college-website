@@ -75,6 +75,7 @@
 - [ ] **Build Career Application Form on `/careers`** (`FR-03 / ISS-03`)
 - [ ] **Add Structured Vendor List Rendering on Facility Detail Pages** (`FR-14 / ISS-10`)
 - [ ] **Update Campus Life Navigation & Section Ordering** (`FR-11 / ISS-11`)
+- [ ] **Accreditation Ordering Setup (`accreditations.sort_order`)**: add `sort_order` column to `accreditations`, sort `getAllAccreditations()` by `sort_order` (falling back to `organization ASC`), and expose `sort_order` help text in `/admin/tables/accreditations`
 - [x] **Placement Order Setup (`placed_students` / Recruited Students Order)**: added optional `sort_order` (`NULL` = auto latest by batch & date; numbered entries pinned first) across `20261221150000_placed_students_sort_order.sql`, `placement.functions.ts`, `AdminTnpHubPage.tsx`, and `AdminCrudManager.tsx`
 - [x] **Redirect `/about/media` to `/gallery` (Replaces Embedded Media Albums)** (`FR-23, FR-24 / ISS-17`)
 - [x] **Sitemap Verification & Cleanup (`/sitemap.xml`)** (`ISS-20 / Section 3`)

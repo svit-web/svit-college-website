@@ -25,6 +25,7 @@ const CAMPUS_LIFE_SECTION_PATHS: Record<string, string> = {
   facilities: "/campus-life/facilities",
   student_groups: "/campus-life/student-groups",
   events: "/campus-life/events",
+  achievements: "/campus-life/achievements",
   sports_and_athletics: "/campus-life/sports-and-athletics",
   nss_ncc: "/campus-life/nss-ncc",
 };

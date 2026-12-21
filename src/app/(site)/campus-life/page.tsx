@@ -9,6 +9,7 @@ import {
   Trophy,
   Users,
   CalendarDays,
+  Medal,
   Award,
   Shield,
   ArrowRight,
@@ -16,6 +17,11 @@ import {
 import { getAllStudentClubs } from "@/lib/clubs.functions";
 import { getAllFacilities } from "@/lib/facilities.functions";
 import { getAllEvents } from "@/lib/events.functions";
+import {
+  achievementCategoryLabel,
+  achievementDetailHref,
+  getCampusAchievements,
+} from "@/lib/achievements.functions";
 import { getVisibleCenters } from "@/lib/centers.functions";
 import { getSports } from "@/lib/sports.functions";
 import { LIBRARY_PATH } from "@/lib/library-paths";
@@ -48,10 +54,11 @@ function ViewAll({ href, label }: { href: string; label: string }) {
 }
 
 export default async function CampusLifeOverview() {
-  const [clubs, facilities, events, sports, centers] = await Promise.all([
+  const [clubs, facilities, events, achievements, sports, centers] = await Promise.all([
     getAllStudentClubs().catch(() => []),
     getAllFacilities().catch(() => []),
     getAllEvents().catch(() => []),
+    getCampusAchievements().catch(() => []),
     getSports().catch(() => []),
     getVisibleCenters().catch(() => []),
   ]);
@@ -88,6 +95,12 @@ export default async function CampusLifeOverview() {
       to: "/campus-life/events",
     },
     {
+      icon: Medal,
+      label: "Achievements",
+      stat: `${achievements.length}+`,
+      to: "/campus-life/achievements",
+    },
+    {
       icon: Award,
       label: "Centre of Excellence",
       stat: "CoE",
@@ -103,6 +116,7 @@ export default async function CampusLifeOverview() {
 
   // Events already come back newest-first (start_date desc); clubs/centers are name-ordered.
   const recentEvents = events.slice(0, RECENT_EVENTS);
+  const recentAchievements = achievements.slice(0, RECENT_EVENTS);
   const recentClubs = [...clubs].sort(byNewest).slice(0, RECENT_CLUBS);
   const recentCenters = [...centers].sort(byNewest).slice(0, RECENT_CENTERS);
 
@@ -170,6 +184,47 @@ export default async function CampusLifeOverview() {
         </div>
         <ViewAll href="/campus-life/events" label="View all events" />
       </div>
+
+      {recentAchievements.length > 0 && (
+        <div>
+          <SectionHeading eyebrow="Achievements" title="Honours, awards and milestones" />
+          <div className="mt-6 grid gap-4 sm:grid-cols-2">
+            {recentAchievements.map((a, i) => {
+              const body = (
+                <>
+                  <div className="text-xs font-medium uppercase tracking-widest text-crimson">
+                    {achievementCategoryLabel(a.category)}
+                  </div>
+                  <h3 className="mt-2 font-display text-xl font-medium text-navy">{a.title}</h3>
+                  {a.description && (
+                    <p className="mt-2 line-clamp-3 text-sm text-ink-soft">{a.description}</p>
+                  )}
+                </>
+              );
+              return (
+                <Reveal key={a.id} delay={i * 0.04}>
+                  {a.hasDetailPage ? (
+                    <Link
+                      href={achievementDetailHref(a.slug)}
+                      className="block h-full border border-line bg-surface p-6 transition-colors duration-300 hover:border-navy hover:bg-paper-deep active:border-navy active:bg-paper-deep"
+                    >
+                      {body}
+                    </Link>
+                  ) : (
+                    <Link
+                      href="/campus-life/achievements"
+                      className="block h-full border border-line bg-surface p-6 transition-colors duration-300 hover:border-navy hover:bg-paper-deep active:border-navy active:bg-paper-deep"
+                    >
+                      {body}
+                    </Link>
+                  )}
+                </Reveal>
+              );
+            })}
+          </div>
+          <ViewAll href="/campus-life/achievements" label="View all achievements" />
+        </div>
+      )}
 
       <div>
         <SectionHeading eyebrow="Student Clubs" title="Find your tribe" />

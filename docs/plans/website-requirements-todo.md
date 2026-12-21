@@ -89,6 +89,9 @@
   - `supabase/migrations/20261221112000_remove_admissions_page_links.sql` (archive `/admissions` / `/admissions/inquiry` menu items and point homepage/popup links to `/courses`).
 - [x] **2.6** **Add `sort_order` to `placed_students` & update `save_placement_content` RPC:**
   - Created `supabase/migrations/20261221150000_placed_students_sort_order.sql`: adds nullable `sort_order integer DEFAULT NULL` + display-order index on `(status, sort_order ASC NULLS LAST, batch_year DESC NULLS LAST, created_at DESC)`, and updates `public.save_placement_content(jsonb, jsonb, jsonb)` to persist `sort_order` (NULL when blank). *(Awaiting execution in Supabase SQL Editor.)*
+- [ ] **2.7** **Add `sort_order` to `accreditations`:**
+  - Currently `accreditations` has no `sort_order` column (`getAllAccreditations()` sorts alphabetically by `organization ASC`).
+  - Migration: `ALTER TABLE public.accreditations ADD COLUMN sort_order integer DEFAULT NULL;` (or `NOT NULL DEFAULT 0`) + index on `(status, sort_order ASC NULLS LAST, organization ASC)`, then regenerate `src/integrations/supabase/types.ts`.
 
 ---
 
@@ -146,6 +149,9 @@
 - [x] **3.22** **Placement Order Setup (`placed_students` / Recruited Students Order):**
   - Updated `src/lib/placement.functions.ts` (`PlacedStudent.sortOrder`, `comparePlacedStudents`, `getPlacedStudents` ordering by `sort_order ASC NULLS LAST, batch_year DESC NULLS LAST, created_at DESC, student_name ASC, id ASC`, with column fallback until SQL runs) and `src/integrations/supabase/types.ts`.
   - Added optional `Display Order` input & `#N` manual-order badge in `/admin/tnp-hub` (`AdminTnpHubPage.tsx`) and `placed_students.sort_order` configuration in `AdminCrudManager.tsx` (blank = auto-ordered by latest batch & creation date).
+- [ ] **3.23** **Accreditation Ordering Setup (`/about/accreditation` & `/admin/tables/accreditations`):**
+  - Update `src/lib/accreditations.functions.ts` (`Accreditation` interface and `getAllAccreditations` to select and order by `sort_order ASC NULLS LAST, organization ASC`) so `/about/accreditation` displays recognitions & descriptions in controlled order.
+  - Configure `accreditations.sort_order` help text and ordering (`nullsFirst: false`, fallback `organization ASC`) in `AdminCrudManager.tsx`.
 
 ---
 

@@ -22,7 +22,7 @@ const DEGREE_LABEL: Record<string, string> = {
   undergraduate: "Undergraduate",
   graduate: "Postgraduate",
   doctorate: "Doctorate",
-  certificate: "Certificate / Diploma",
+  certificate: "Diploma",
 };
 
 // Display order for the intake page only — independent of colleges.sort_order.

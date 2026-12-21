@@ -9,6 +9,7 @@ import {
   CalendarDays,
   ChevronRight,
   LibraryBig,
+  Medal,
   Shield,
   Trophy,
   Users,
@@ -139,6 +140,14 @@ export function useCampusCategories({
             label: c.title.split(/: | — | - /)[0].trim(),
             to: eventHref(c.slug, c.department?.code),
           })),
+      },
+      {
+        key: "achievements",
+        title: "Achievements",
+        icon: Medal,
+        allLabel: "All achievements",
+        allTo: "/campus-life/achievements",
+        items: [],
       },
       {
         key: "coe",

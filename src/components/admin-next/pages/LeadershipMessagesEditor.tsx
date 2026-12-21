@@ -191,6 +191,7 @@ function NumberedMemberListEditor({
             <AdminAccordionSection
               key={i}
               variant="subsection"
+              index={i}
               title={title}
               badge={member.photoUrl ? "Photo set" : "No photo"}
               open={!!openRows[i]}
@@ -307,6 +308,7 @@ export function LeadershipMessagesEditor({
 
   return (
     <AdminAccordionSection
+      index={0}
       title="Leadership Messages"
       description="Chairman message and Trustee list. Board of Management members are managed under Board Members; principal messages under Principal Messages."
       badge={`${trustees.length} ${trustees.length === 1 ? "trustee" : "trustees"}`}
@@ -324,6 +326,7 @@ export function LeadershipMessagesEditor({
 
       <AdminAccordionSection
         variant="subsection"
+        index={0}
         title="Chairman"
         badge={value.chairman?.name || undefined}
         open={!!openSubs.chairman}
@@ -372,6 +375,7 @@ export function LeadershipMessagesEditor({
 
       <AdminAccordionSection
         variant="subsection"
+        index={1}
         title="Trustee List"
         badge={`${trustees.length} ${trustees.length === 1 ? "trustee" : "trustees"}`}
         open={!!openSubs.trustees}

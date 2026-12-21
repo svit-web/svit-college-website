@@ -43,6 +43,51 @@ export interface AchievementSummary {
   description: string | null;
 }
 
+export interface CampusAchievement {
+  id: string;
+  slug: string;
+  title: string;
+  category: string;
+  date: string;
+  description: string | null;
+  cardPhotoUrl: string | null;
+  hasDetailPage: boolean;
+  albumId: string | null;
+  department: { name: string; code: string } | null;
+  college: { name: string; code: string } | null;
+}
+
+/**
+ * Every published achievement across the institution — backs /campus-life/achievements
+ * and /campus-life overview. Newest first by date.
+ */
+export async function getCampusAchievements(): Promise<CampusAchievement[]> {
+  const supabase = publicSupabase();
+  const { data, error } = await supabase
+    .from("achievements")
+    .select(
+      "id, slug, title, category, date, description, card_photo_url, has_detail_page, album_id, departments ( name, code ), colleges ( name, code )",
+    )
+    .eq("status", "published")
+    .is("deleted_at", null)
+    .order("date", { ascending: false });
+
+  if (error) throw error;
+  return (data ?? []).map((row) => ({
+    id: row.id,
+    slug: row.slug,
+    title: row.title,
+    category: row.category,
+    date: row.date,
+    description: row.description,
+    cardPhotoUrl: row.card_photo_url ?? null,
+    hasDetailPage: row.has_detail_page,
+    albumId: row.album_id,
+    department: row.departments ? { name: row.departments.name, code: row.departments.code } : null,
+    college: row.colleges ? { name: row.colleges.name, code: row.colleges.code } : null,
+  }));
+}
+
 /**
  * Every published, has-a-detail-page achievement — for the search index
  * (achievements were never indexed at all; see

@@ -132,8 +132,8 @@ export default async function CoursePage({ params }: { params: Promise<{ course:
         <section className="bg-paper-deep py-16">
           <div className="container-page">
             <SectionHeading
-              eyebrow="Specializations"
-              title={`Branches under ${course.name}`}
+              eyebrow="Branches"
+              title={course.name}
               subtitle={`${branches.length} ${branches.length === 1 ? "branch" : "branches"} offered across our departments.`}
             />
             <div className="mt-8 overflow-x-auto border border-line bg-surface">
@@ -141,7 +141,6 @@ export default async function CoursePage({ params }: { params: Promise<{ course:
                 <thead className="border-b border-line bg-paper-deep text-xs text-navy">
                   <tr>
                     <th className="p-4 text-left">Branch</th>
-                    <th className="p-4 text-left">Department</th>
                     <th className="p-4 text-left">Duration</th>
                     <th className="p-4 text-center">Annual Intake</th>
                     <th className="p-4 text-right">Details</th>
@@ -160,18 +159,6 @@ export default async function CoursePage({ params }: { params: Promise<{ course:
                         >
                           {branch.name}
                         </Link>
-                      </td>
-                      <td className="p-4 text-ink-soft">
-                        {branch.department ? (
-                          <Link
-                            href={`/departments/${branch.department.code}`}
-                            className="hover:text-crimson transition-colors"
-                          >
-                            {branch.department.name}
-                          </Link>
-                        ) : (
-                          "—"
-                        )}
                       </td>
                       <td className="p-4 text-ink-soft">
                         {branch.duration ??
@@ -194,7 +181,7 @@ export default async function CoursePage({ params }: { params: Promise<{ course:
                 {branches.length > 1 && totalIntake > 0 && (
                   <tfoot className="bg-paper-deep">
                     <tr className="border-t border-line">
-                      <td colSpan={3} className="p-4 text-xs font-medium text-ink-soft">
+                      <td colSpan={2} className="p-4 text-xs font-medium text-ink-soft">
                         Total Annual Intake
                       </td>
                       <td className="p-4 text-center font-medium tabular-nums text-navy">
