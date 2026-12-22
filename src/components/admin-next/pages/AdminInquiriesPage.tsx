@@ -16,27 +16,40 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import type { AdminUser } from "@/app/lib/auth/admin";
+import {
+  Constants,
+  type Enums,
+  type Json,
+  type Tables,
+  type TablesInsert,
+} from "@/integrations/supabase/types";
+import { errorMessage } from "@/lib/errors";
 
 const WHITESPACE_REGEX = /\s+/g;
 const DOUBLE_QUOTE_REGEX = /"/g;
 const UNDERSCORE_REGEX = /_/g;
 
-interface InquiryFormNode {
-  id: string;
-  form_name: string;
-  slug: string;
-  fields_config: any;
-  recipient_emails: string[];
-  status: string;
+type SubmissionStatus = Enums<"submission_status">;
+
+function isSubmissionStatus(value: string): value is SubmissionStatus {
+  return (Constants.public.Enums.submission_status as readonly string[]).includes(value);
 }
 
-interface SubmissionNode {
-  id: string;
-  form_id: string;
-  submitted_data: any;
-  status: string;
-  notes: string | null;
-  created_at: string;
+type InquiryFormNode = Pick<
+  Tables<"inquiry_forms">,
+  "id" | "form_name" | "slug" | "fields_config" | "recipient_emails" | "status"
+>;
+
+/** Field name to submitted value, as stored in the jsonb submitted_data column. */
+type SubmittedData = { [key: string]: Json | undefined };
+
+type SubmissionNode = Pick<
+  Tables<"inquiry_submissions">,
+  "id" | "form_id" | "status" | "notes" | "created_at"
+> & { submitted_data: SubmittedData | null };
+
+function toSubmittedData(value: Json): SubmittedData | null {
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? value : null;
 }
 
 export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
@@ -85,12 +98,12 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
         .order("form_name", { ascending: true });
 
       if (error) throw error;
-      setFormsList((data as any) || []);
+      setFormsList(data ?? []);
       if (data && data.length > 0) {
         setSelectedFormId((prev) => prev || data[0].id);
       }
-    } catch (err: any) {
-      toast.error(`Error loading forms list: ${err.message}`);
+    } catch (err) {
+      toast.error(`Error loading forms list: ${errorMessage(err)}`);
     } finally {
       setLoadingForms(false);
     }
@@ -107,9 +120,14 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
         .order("created_at", { ascending: false });
 
       if (error) throw error;
-      setSubmissions(data || []);
-    } catch (err: any) {
-      toast.error(`Error loading submissions: ${err.message}`);
+      setSubmissions(
+        (data ?? []).map((row) => ({
+          ...row,
+          submitted_data: toSubmittedData(row.submitted_data),
+        })),
+      );
+    } catch (err) {
+      toast.error(`Error loading submissions: ${errorMessage(err)}`);
     } finally {
       setLoadingSubmissions(false);
     }
@@ -118,7 +136,7 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
   const handleSaveForm = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      let parsedFields = [];
+      let parsedFields: Json = [];
       try {
         parsedFields = JSON.parse(formConfigFields.fields_config);
       } catch {
@@ -132,7 +150,7 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
             .filter(Boolean)
         : [];
 
-      const payload = {
+      const payload: TablesInsert<"inquiry_forms"> = {
         form_name: formConfigFields.form_name,
         slug: formConfigFields.slug.trim().toLowerCase().replace(WHITESPACE_REGEX, "-"),
         fields_config: parsedFields,
@@ -143,12 +161,12 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
       if (editingForm) {
         const { error } = await supabase
           .from("inquiry_forms")
-          .update(payload as any)
+          .update(payload)
           .eq("id", editingForm.id);
         if (error) throw error;
         toast.success("Form definition modified successfully!");
       } else {
-        const { error } = await supabase.from("inquiry_forms").insert(payload as any);
+        const { error } = await supabase.from("inquiry_forms").insert(payload);
         if (error) throw error;
         toast.success("New Form configuration created!");
       }
@@ -156,8 +174,8 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
       setIsFormModalOpen(false);
       setEditingForm(null);
       loadForms();
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   };
 
@@ -183,14 +201,14 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
     try {
       const { error } = await supabase
         .from("inquiry_forms")
-        .update({ deleted_at: new Date().toISOString(), deleted_by: userId } as any)
+        .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
         .eq("id", form.id);
 
       if (error) throw error;
       toast.success("Form template deleted.");
       loadForms();
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   };
 
@@ -201,27 +219,27 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
     try {
       const { error } = await supabase
         .from("inquiry_submissions")
-        .update({ deleted_at: new Date().toISOString(), deleted_by: userId } as any)
+        .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
         .eq("id", id);
 
       if (error) throw error;
       toast.success("Submission record removed.");
       loadSubmissions(selectedFormId);
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   };
 
-  const handleUpdateSubmission = async (id: string, patch: { status?: string; notes?: string }) => {
+  const handleUpdateSubmission = async (
+    id: string,
+    patch: { status?: SubmissionStatus; notes?: string },
+  ) => {
     try {
-      const { error } = await supabase
-        .from("inquiry_submissions")
-        .update(patch as any)
-        .eq("id", id);
+      const { error } = await supabase.from("inquiry_submissions").update(patch).eq("id", id);
       if (error) throw error;
       setSubmissions((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
-    } catch (err: any) {
-      toast.error(`Could not save: ${err.message}`);
+    } catch (err) {
+      toast.error(`Could not save: ${errorMessage(err)}`);
     }
   };
 
@@ -443,9 +461,11 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
                           <td className="px-6 py-4 text-xs">
                             <select
                               value={sub.status || "unread"}
-                              onChange={(e) =>
-                                handleUpdateSubmission(sub.id, { status: e.target.value })
-                              }
+                              onChange={(e) => {
+                                if (isSubmissionStatus(e.target.value)) {
+                                  handleUpdateSubmission(sub.id, { status: e.target.value });
+                                }
+                              }}
                               className="rounded border border-slate-200 bg-white px-2 py-1 text-xs text-slate-800 focus:outline-none"
                             >
                               <option value="unread">Unread</option>
