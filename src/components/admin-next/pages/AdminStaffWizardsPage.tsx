@@ -24,10 +24,12 @@ import {
   ChevronDown,
   ChevronUp,
   UserX,
+  type LucideIcon,
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import type { Tables } from "@/integrations/supabase/types";
+import { Constants, type Database, type Json, type Tables } from "@/integrations/supabase/types";
+import { errorMessage } from "@/lib/errors";
 import type { AdminUser } from "@/app/lib/auth/admin";
 import {
   parseFacultyCsv,
@@ -91,7 +93,100 @@ const MONTH_OPTIONS = [
 
 type Tab = "general" | "department" | "experience" | "achievements" | "expertise";
 
-const TABS: { id: Tab; label: string; icon: any }[] = [
+type ContentStatus = Database["public"]["Enums"]["content_status"];
+
+type DepartmentOption = Pick<Tables<"departments">, "id" | "name" | "code" | "college_id">;
+type DesignationOption = Pick<
+  Tables<"designations">,
+  "id" | "title" | "category" | "is_selectable"
+>;
+
+/** A staff_department_assignments row as the staff list cards read it. */
+type StaffListAssignment = Pick<
+  Tables<"staff_department_assignments">,
+  "is_primary" | "post_ids" | "department_id"
+> & {
+  department: { name: string } | null;
+  designation: { title: string } | null;
+};
+
+/** A staff list card. The fallback query (no join) leaves the assignments out. */
+type StaffListItem = Pick<
+  Tables<"staff_profiles">,
+  | "id"
+  | "title"
+  | "first_name"
+  | "last_name"
+  | "email"
+  | "status"
+  | "expertise"
+  | "metadata"
+  | "muster_number"
+  | "photo_url"
+> & { staff_department_assignments?: StaffListAssignment[] };
+
+/** An assignment in the profile panel's Department tab. */
+type StaffAssignment = Pick<
+  Tables<"staff_department_assignments">,
+  "id" | "department_id" | "designation_id" | "post_ids" | "is_primary"
+> & {
+  department: { name: string; code: string } | null;
+  designation: { title: string } | null;
+};
+
+type UnassignedStaff = Database["public"]["Functions"]["list_unassigned_staff"]["Returns"][number];
+
+type OfficeHour = { day: string; time: string };
+
+/**
+ * The General tab form: the profile row with office_hours and social_links
+ * parsed out of jsonb, muster_number as typed (a string while edited), and
+ * `_photoUrl` holding a newly uploaded photo until save.
+ */
+type GeneralForm = Partial<
+  Omit<Tables<"staff_profiles">, "office_hours" | "social_links" | "muster_number">
+> & {
+  office_hours?: OfficeHour[];
+  social_links?: Record<string, string>;
+  muster_number?: number | string | null;
+  _photoUrl?: string;
+};
+
+function isJsonObject(value: Json | undefined): value is { [key: string]: Json | undefined } {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+// office_hours must be an array of {day, time}; older rows held {}.
+function parseOfficeHours(value: Json): OfficeHour[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter(isJsonObject).map((oh) => ({
+    day: typeof oh.day === "string" ? oh.day : "",
+    time: typeof oh.time === "string" ? oh.time : "",
+  }));
+}
+
+function parseSocialLinks(value: Json): Record<string, string> {
+  if (!isJsonObject(value)) return {};
+  return Object.fromEntries(
+    Object.entries(value).filter(
+      (entry): entry is [string, string] => typeof entry[1] === "string",
+    ),
+  );
+}
+
+/** The Postgres error code (e.g. "23505" for a unique violation) of a caught Supabase error. */
+function errorCode(err: unknown): string | undefined {
+  if (err && typeof err === "object" && "code" in err && typeof err.code === "string") {
+    return err.code;
+  }
+  return undefined;
+}
+
+function toContentStatus(value: string): ContentStatus {
+  return Constants.public.Enums.content_status.find((s) => s === value) ?? "published";
+}
+
+const TABS: { id: Tab; label: string; icon: LucideIcon }[] = [
   { id: "general", label: "General", icon: UserCircle },
   { id: "department", label: "Department", icon: School },
   { id: "experience", label: "Experience", icon: Briefcase },
@@ -101,9 +196,9 @@ const TABS: { id: Tab; label: string; icon: any }[] = [
 
 export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
   const supabase = useMemo(() => createClient(), []);
-  const userScope = useUserScope(admin.roles as any);
+  const userScope = useUserScope(admin.roles);
 
-  const [staffList, setStaffList] = useState<any[]>([]);
+  const [staffList, setStaffList] = useState<StaffListItem[]>([]);
   const [sortBy, setSortBy] = useState<"name" | "muster">("name");
   const [departmentFilter, setDepartmentFilter] = useState<string>("all");
   const [statusFilter, setStatusFilter] = useState<
@@ -117,16 +212,16 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<Tab>("general");
 
-  const [departments, setDepartments] = useState<any[]>([]);
-  const [designations, setDesignations] = useState<any[]>([]);
+  const [departments, setDepartments] = useState<DepartmentOption[]>([]);
+  const [designations, setDesignations] = useState<DesignationOption[]>([]);
   const [posts, setPosts] = useState<StaffPost[]>([]);
 
   const [detailsLoading, setDetailsLoading] = useState(false);
-  const [generalForm, setGeneralForm] = useState<Record<string, any>>({});
+  const [generalForm, setGeneralForm] = useState<GeneralForm>({});
   const [generalSaving, setGeneralSaving] = useState(false);
-  const [assignments, setAssignments] = useState<any[]>([]);
-  const [achievements, setAchievements] = useState<any[]>([]);
-  const [workExperience, setWorkExperience] = useState<any[]>([]);
+  const [assignments, setAssignments] = useState<StaffAssignment[]>([]);
+  const [achievements, setAchievements] = useState<Tables<"staff_achievements">[]>([]);
+  const [workExperience, setWorkExperience] = useState<Tables<"staff_work_experience">[]>([]);
   const [expertise, setExpertise] = useState<string[]>([]);
 
   const [newAssignment, setNewAssignment] = useState<{
@@ -184,7 +279,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
   const [importFacultyOpen, setImportFacultyOpen] = useState(false);
   const [importAchievementsOpen, setImportAchievementsOpen] = useState(false);
 
-  const [allUnassignedStaff, setAllUnassignedStaff] = useState<any[]>([]);
+  const [allUnassignedStaff, setAllUnassignedStaff] = useState<UnassignedStaff[]>([]);
   const [unassignedOpen, setUnassignedOpen] = useState(false);
   const [showDeletedUnassigned, setShowDeletedUnassigned] = useState(false);
   const [claimingId, setClaimingId] = useState<string | null>(null);
@@ -278,7 +373,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
 
   async function loadUnassignedStaff() {
     try {
-      const { data, error } = await (supabase as any).rpc("list_unassigned_staff", {
+      const { data, error } = await supabase.rpc("list_unassigned_staff", {
         p_include_deleted: true,
       });
       if (error) throw error;
@@ -291,14 +386,14 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
   async function handleRestoreUnassigned(staffId: string) {
     setRestoringId(staffId);
     try {
-      const { error } = await (supabase as any).rpc("restore_unassigned_staff", {
+      const { error } = await supabase.rpc("restore_unassigned_staff", {
         p_staff_id: staffId,
       });
       if (error) throw error;
       toast.success("Restored. Assign a department to bring them back into the main list.");
       await loadUnassignedStaff();
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(errorMessage(err));
     } finally {
       setRestoringId(null);
     }
@@ -322,8 +417,8 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       setClaimingId(null);
       setClaimForm({ department_id: "", designation_id: "" });
       await Promise.all([loadStaffList(), loadUnassignedStaff()]);
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   }
 
@@ -335,14 +430,14 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
     )
       return;
     try {
-      const { error } = await (supabase as any).rpc("delete_unassigned_staff", {
+      const { error } = await supabase.rpc("delete_unassigned_staff", {
         p_staff_id: staffId,
       });
       if (error) throw error;
       toast.success("Removed.");
       await loadUnassignedStaff();
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   }
 
@@ -383,18 +478,21 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       ]);
       const firstErr = genErr || asgnErr || achvErr || workExpErr;
       if (firstErr) throw firstErr;
-      // office_hours must be an array of {day, time}; older rows held {}.
       setGeneralForm(
         gen
-          ? { ...gen, office_hours: Array.isArray(gen.office_hours) ? gen.office_hours : [] }
+          ? {
+              ...gen,
+              office_hours: parseOfficeHours(gen.office_hours),
+              social_links: parseSocialLinks(gen.social_links),
+            }
           : {},
       );
       setAssignments(asgn || []);
       setAchievements(achv || []);
       setWorkExperience(workExp || []);
       setExpertise(gen?.expertise || []);
-    } catch (err: any) {
-      toast.error(`Failed to load profile: ${err.message}`);
+    } catch (err) {
+      toast.error(`Failed to load profile: ${errorMessage(err)}`);
     } finally {
       setDetailsLoading(false);
     }
@@ -482,9 +580,9 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       setSelectedId(data.id);
       setIsNewMode(false);
       setActiveTab("general");
-    } catch (err: any) {
+    } catch (err) {
       if (createdId) await supabase.from("staff_profiles").delete().eq("id", createdId);
-      if (err.code === "23505") {
+      if (errorCode(err) === "23505") {
         const submittedEmail = newStaffForm.email.trim().toLowerCase();
         const match = unassignedStaff.find(
           (s) =>
@@ -509,7 +607,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
           toast.error(`Employee code ${employeeCode} is already used by another staff member.`);
         }
       } else {
-        toast.error(err.message);
+        toast.error(errorMessage(err));
       }
     } finally {
       setCreateLoading(false);
@@ -521,7 +619,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
     if (!selectedId) return;
     setGeneralSaving(true);
     try {
-      const currentMeta = (generalForm.metadata as Record<string, any>) ?? {};
+      const currentMeta = generalForm.metadata ?? {};
       const employeeCode = (generalForm.employee_code || "").trim();
       if (!EMPLOYEE_CODE_REGEX.test(employeeCode)) {
         toast.error(
@@ -564,7 +662,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
           muster_number: musterNumber,
           photo_url: generalForm._photoUrl ?? generalForm.photo_url ?? null,
           office_hours: (generalForm.office_hours || []).filter(
-            (oh: any) => oh?.day?.trim() && oh?.time?.trim(),
+            (oh) => oh.day.trim() && oh.time.trim(),
           ),
           social_links: Object.fromEntries(
             Object.entries(generalForm.social_links || {}).filter(
@@ -580,11 +678,11 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       if (error) throw error;
       toast.success("Profile saved!");
       loadStaffList();
-    } catch (err: any) {
+    } catch (err) {
       toast.error(
-        err.code === "23505"
+        errorCode(err) === "23505"
           ? `Employee code ${generalForm.employee_code} is already used by another staff member.`
-          : err.message,
+          : errorMessage(err),
       );
     } finally {
       setGeneralSaving(false);
@@ -601,8 +699,8 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       toast.success("Moved to trash.");
       if (selectedId === staffId) closePanel();
       loadStaffList();
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   }
 
@@ -642,8 +740,8 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       setNewAssignment({ department_id: "", designation_id: "", post_ids: [], is_primary: false });
       loadDetails(selectedId);
       loadStaffList();
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   }
 
@@ -658,14 +756,15 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
         prev.map((a) => (a.id === assignmentId ? { ...a, post_ids: postIds } : a)),
       );
       loadStaffList();
-    } catch (err: any) {
+    } catch (err) {
       // The DB rejects a second HOD / I/C HOD in the same department and names the current head.
-      toast.error(err.message);
+      toast.error(errorMessage(err));
     }
   }
 
   async function handleDeleteAssignment(id: string) {
-    if (assignments.filter((a) => !a.deleted_at).length <= 1) {
+    // loadDetails only loads live (deleted_at IS NULL) assignments.
+    if (assignments.length <= 1) {
       toast.error(
         "Every faculty member must have at least one department. Add another assignment before removing this one.",
       );
@@ -678,8 +777,8 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
         .eq("id", id);
       toast.success("Removed.");
       loadDetails(selectedId!);
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   }
 
@@ -687,7 +786,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
     e.preventDefault();
     if (!selectedId || !newAchievement.title.trim()) return;
     try {
-      const { error } = await (supabase as any).from("staff_achievements").insert({
+      const { error } = await supabase.from("staff_achievements").insert({
         staff_id: selectedId,
         type: newAchievement.type,
         title: newAchievement.title.trim(),
@@ -698,21 +797,21 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       toast.success("Achievement added!");
       setNewAchievement({ type: "award", title: "", year: "", description: "" });
       loadDetails(selectedId);
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   }
 
   async function handleDeleteAchievement(id: string) {
     try {
-      await (supabase as any)
+      await supabase
         .from("staff_achievements")
         .update({ deleted_at: new Date().toISOString(), deleted_by: admin.id })
         .eq("id", id);
       toast.success("Removed.");
       loadDetails(selectedId!);
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   }
 
@@ -810,13 +909,11 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
         if (updateErr) throw updateErr;
         toast.success("Work experience updated!");
       } else {
-        const { error: insertErr } = await supabase
-          .from("staff_work_experience")
-          .insert({
-            ...payload,
-            staff_id: selectedId,
-            created_by: admin.id,
-          });
+        const { error: insertErr } = await supabase.from("staff_work_experience").insert({
+          ...payload,
+          staff_id: selectedId,
+          created_by: admin.id,
+        });
         if (insertErr) throw insertErr;
         if (convertingLegacyExpId) {
           const { error: legacyErr } = await supabase
@@ -868,8 +965,8 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       if (error) throw error;
       setExpertise(updated);
       setNewTag("");
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   }
 
@@ -883,8 +980,8 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
         .eq("id", selectedId);
       if (error) throw error;
       setExpertise(updated);
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   }
 
@@ -905,9 +1002,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
   const visibleStaffList = useMemo(() => {
     if (!scopedDepartmentIds) return staffList;
     return staffList.filter((s) =>
-      (s.staff_department_assignments ?? []).some((a: any) =>
-        scopedDepartmentIds.has(a.department_id),
-      ),
+      (s.staff_department_assignments ?? []).some((a) => scopedDepartmentIds.has(a.department_id)),
     );
   }, [staffList, scopedDepartmentIds]);
 
@@ -934,7 +1029,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
         const list = s.staff_department_assignments ?? [];
         if (departmentFilter === "__unassigned__") {
           if (list.length > 0) return false;
-        } else if (!list.some((a: any) => a.department_id === departmentFilter)) {
+        } else if (!list.some((a) => a.department_id === departmentFilter)) {
           return false;
         }
       }
@@ -981,14 +1076,14 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
     [designations],
   );
 
-  const getPrimary = (staff: any) => {
+  const getPrimary = (staff: StaffListItem) => {
     const assignments = staff.staff_department_assignments;
     if (!assignments?.length) return null;
-    return assignments.find((a: any) => a.is_primary) || assignments[0];
+    return assignments.find((a) => a.is_primary) || assignments[0];
   };
 
   const achievementsByType = useMemo(() => {
-    const groups: Record<string, any[]> = {};
+    const groups: Record<string, Tables<"staff_achievements">[]> = {};
     achievements.forEach((a) => {
       if (!groups[a.type]) groups[a.type] = [];
       groups[a.type].push(a);
@@ -1598,7 +1693,10 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                           <select
                             value={generalForm.status || "published"}
                             onChange={(e) =>
-                              setGeneralForm((p) => ({ ...p, status: e.target.value }))
+                              setGeneralForm((p) => ({
+                                ...p,
+                                status: toContentStatus(e.target.value),
+                              }))
                             }
                             className="field-input"
                           >
@@ -2038,7 +2136,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                                     {MONTH_OPTIONS[w.start_month - 1]?.label} {w.start_year} —{" "}
                                     {w.is_current
                                       ? "Present"
-                                      : `${MONTH_OPTIONS[w.end_month - 1]?.label} ${w.end_year}`}
+                                      : `${MONTH_OPTIONS[(w.end_month ?? 0) - 1]?.label} ${w.end_year}`}
                                     {" · "}
                                     {
                                       WORK_EXPERIENCE_CATEGORIES.find((c) => c.value === w.category)
@@ -2401,7 +2499,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                                   {t.label}
                                 </p>
                                 <div className="space-y-2">
-                                  {achievementsByType[t.value].map((a: any) => (
+                                  {achievementsByType[t.value].map((a) => (
                                     <div
                                       key={a.id}
                                       className="flex items-start justify-between rounded-lg border border-zinc-800 bg-zinc-900/40 p-3"
@@ -2593,8 +2691,8 @@ function ImportFacultyModal({
   supabase: ReturnType<typeof createClient>;
   admin: AdminUser;
   scope: UserScope;
-  departments: any[];
-  designations: any[];
+  departments: DepartmentOption[];
+  designations: DesignationOption[];
   posts: StaffPost[];
   ownDepartmentCode?: string;
   onClose: () => void;
@@ -2622,8 +2720,8 @@ function ImportFacultyModal({
         toast.success(`Imported ${result.created + result.updated} faculty record(s).`);
         onDone();
       }
-    } catch (err: any) {
-      toast.error(err.message || "Import failed.");
+    } catch (err) {
+      toast.error(errorMessage(err, "Import failed."));
     } finally {
       setImporting(false);
     }
@@ -2704,7 +2802,7 @@ function ImportAchievementsModal({
 }: {
   supabase: ReturnType<typeof createClient>;
   scope: UserScope;
-  departments: any[];
+  departments: DepartmentOption[];
   onClose: () => void;
 }) {
   const [file, setFile] = useState<File | null>(null);
@@ -2722,8 +2820,8 @@ function ImportAchievementsModal({
       if (result.created > 0) {
         toast.success(`Imported ${result.created} achievement(s).`);
       }
-    } catch (err: any) {
-      toast.error(err.message || "Import failed.");
+    } catch (err) {
+      toast.error(errorMessage(err, "Import failed."));
     } finally {
       setImporting(false);
     }
