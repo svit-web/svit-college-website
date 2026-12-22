@@ -19,6 +19,7 @@ export const metadata: Metadata = {
 
 function categoriesFor(event: CampusEvent): EventCategory[] {
   const cats: EventCategory[] = [];
+  if (event.event_type === "sports") cats.push("sports");
   if (event.club_id) cats.push("club");
   if (event.scope_type === "department") cats.push("department");
   if (event.scope_type === "college") cats.push("college");

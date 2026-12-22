@@ -15,6 +15,7 @@ import {
   LogOut,
   BookOpen,
   PanelLeft,
+  Search,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -53,6 +54,7 @@ const NAV_GROUPS: NavGroup[] = [
       { label: "Colleges", to: "/admin/colleges" },
       { label: "Departments", to: "/admin/tables/departments" },
       { label: "Courses", to: "/admin/tables/courses" },
+      { label: "Academic Calendars", to: "/admin/academic-calendars" },
       { label: "Facilities", to: "/admin/tables/facilities" },
       { label: "Labs", to: "/admin/labs" },
     ],
@@ -79,6 +81,7 @@ const NAV_GROUPS: NavGroup[] = [
     icon: Globe,
     items: [
       { label: "Homepage Layout", to: "/admin/homepage" },
+      { label: "Careers / Jobs", to: "/admin/careers" },
       { label: "About Page", to: "/admin/page-editors/about" },
       { label: "Admissions Page", to: "/admin/page-editors/admissions" },
       { label: "Menus / Nav", to: "/admin/menus" },
@@ -143,6 +146,7 @@ export function AdminSidebar({
   onMobileClose,
 }: SidebarProps) {
   const pathname = usePathname();
+  const [menuSearch, setMenuSearch] = useState("");
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({
     Academics: true,
     "Staff & Faculty": true,
@@ -174,6 +178,24 @@ export function AdminSidebar({
     ...group,
     items: group.items.filter((item) => isRouteAllowedForUser(item.to, scopeLevel, sectionCodes)),
   })).filter((group) => group.items.length > 0);
+  const normalizedSearch = menuSearch.trim().toLowerCase();
+  const isSearching = normalizedSearch.length > 0;
+  const showDashboard = !isSearching || "dashboard".includes(normalizedSearch);
+  const filteredGroups = isSearching
+    ? visibleGroups
+        .map((group) => {
+          if (group.label.toLowerCase().includes(normalizedSearch)) return group;
+          return {
+            ...group,
+            items: group.items.filter(
+              (item) =>
+                item.label.toLowerCase().includes(normalizedSearch) ||
+                item.to.toLowerCase().includes(normalizedSearch),
+            ),
+          };
+        })
+        .filter((group) => group.items.length > 0)
+    : visibleGroups;
   const userInitial = (admin.first_name?.[0] || admin.last_name?.[0] || "A").toUpperCase();
   const userFullName = `${admin.first_name || ""} ${admin.last_name || ""}`.trim() || "Admin";
 
@@ -241,9 +263,48 @@ export function AdminSidebar({
 
       {/* Collapsed: show avatar only */}
       {collapsed && !isMobile && (
-        <div className="flex justify-center py-3 border-b border-zinc-800">
+        <div className="flex flex-col items-center gap-2 py-3 border-b border-zinc-800">
           <div className="flex h-7 w-7 items-center justify-center rounded-full bg-crimson/20 text-xs font-bold text-crimson border border-crimson/30">
             {userInitial}
+          </div>
+          <button
+            type="button"
+            onClick={onToggle}
+            title="Expand sidebar to search menu"
+            aria-label="Expand sidebar to search menu"
+            className="rounded-md p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white transition"
+          >
+            <Search className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
+
+      {/* Menu search */}
+      {(!collapsed || isMobile) && (
+        <div className="px-3 py-2 border-b border-zinc-800">
+          <div className="relative">
+            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+            <input
+              type="text"
+              value={menuSearch}
+              onChange={(e) => setMenuSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Escape" && menuSearch) setMenuSearch("");
+              }}
+              placeholder="Search menu..."
+              aria-label="Search admin menu"
+              className="w-full rounded-lg border border-zinc-800 bg-zinc-900 py-1.5 pl-8 pr-7 text-xs text-white placeholder:text-zinc-500 focus:border-zinc-600 focus:outline-none"
+            />
+            {menuSearch && (
+              <button
+                type="button"
+                onClick={() => setMenuSearch("")}
+                aria-label="Clear menu search"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-zinc-400 hover:text-white"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
         </div>
       )}
@@ -251,26 +312,28 @@ export function AdminSidebar({
       {/* Nav */}
       <nav className="flex-1 overflow-y-auto py-2 px-2 space-y-0.5 admin-scroll">
         {/* Dashboard */}
-        <Link
-          href="/admin"
-          onClick={isMobile ? onMobileClose : undefined}
-          className={cn(
-            "flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium transition",
-            collapsed && !isMobile && "justify-center px-2",
-            isActive("/admin")
-              ? "bg-zinc-800 text-white"
-              : "text-zinc-400 hover:bg-zinc-900 hover:text-white",
-          )}
-          title={collapsed && !isMobile ? "Dashboard" : undefined}
-        >
-          <LayoutDashboard className="h-4 w-4 shrink-0" />
-          {(!collapsed || isMobile) && <span>Dashboard</span>}
-        </Link>
+        {showDashboard && (
+          <Link
+            href="/admin"
+            onClick={isMobile ? onMobileClose : undefined}
+            className={cn(
+              "flex items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium transition",
+              collapsed && !isMobile && "justify-center px-2",
+              isActive("/admin")
+                ? "bg-zinc-800 text-white"
+                : "text-zinc-400 hover:bg-zinc-900 hover:text-white",
+            )}
+            title={collapsed && !isMobile ? "Dashboard" : undefined}
+          >
+            <LayoutDashboard className="h-4 w-4 shrink-0" />
+            {(!collapsed || isMobile) && <span>Dashboard</span>}
+          </Link>
+        )}
 
         {/* Groups */}
-        {visibleGroups.map((group) => {
+        {filteredGroups.map((group) => {
           const hasActive = groupHasActive(group);
-          const expanded = expandedGroups[group.label] || hasActive;
+          const expanded = isSearching || expandedGroups[group.label] || hasActive;
           const visibleItems = group.items;
 
           if (collapsed && !isMobile) {
@@ -360,6 +423,12 @@ export function AdminSidebar({
             </div>
           );
         })}
+
+        {isSearching && !showDashboard && filteredGroups.length === 0 && (
+          <p className="px-2.5 py-6 text-center text-xs text-zinc-500">
+            No menu items match &ldquo;{menuSearch.trim()}&rdquo;
+          </p>
+        )}
       </nav>
 
       {/* Footer logout */}

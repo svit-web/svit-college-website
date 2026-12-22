@@ -28,7 +28,7 @@ export default async function PrincipalMessagePage() {
                 <img
                   src={p.photo_url}
                   alt={p.name}
-                  className="h-20 w-20 shrink-0 rounded-full border border-line object-cover"
+                  className="aspect-[3/4] w-24 shrink-0 border border-line object-cover object-top"
                 />
               )}
               <div>

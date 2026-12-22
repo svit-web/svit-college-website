@@ -17,5 +17,5 @@ export default async function AdminEventsPage() {
     redirect("/admin");
   }
 
-  return <AdminCrudManager tableId="events" admin={admin} />;
+  return <AdminCrudManager tableId="events" admin={admin} routePath="/admin/events" />;
 }

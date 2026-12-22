@@ -56,24 +56,27 @@ type FooterColumn = {
 };
 
 // Fallback columns while the 'footer_navigation' menu is missing or empty
-// (seeded with these same links by 20261029160000_footer_navigation_menu.sql).
+// (kept in sync with 20261221111500_footer_navigation_two_columns.sql).
 const DEFAULT_COLUMNS: FooterColumn[] = [
   {
     title: "Quick Links",
     links: [
       { label: "About Us", to: "/about" },
-      { label: "Admissions", to: "/admissions" },
+      { label: "Colleges", to: "/colleges" },
       { label: "Campus Life", to: "/campus-life" },
-      { label: "Placement", to: "/placement" },
-      { label: "News & Events", to: "/news" },
+      { label: "Events", to: "/campus-life/events" },
+      { label: "Gallery", to: "/gallery" },
+      { label: "News", to: "/news" },
     ],
     externalLinks: [],
   },
   {
-    title: "Important",
+    title: "Academics & Careers",
     links: [
-      { label: "Anti-Ragging", to: "/anti-ragging" },
-      { label: "Grievance Redressal", to: "/grievance" },
+      { label: "Programmes", to: "/courses" },
+      { label: "Intake & Fees", to: "/admissions/intake-fees" },
+      { label: "Scholarships", to: "/admissions/scholarships" },
+      { label: "Placement", to: "/placement" },
       { label: "Careers", to: "/careers" },
     ],
     externalLinks: [{ label: "Alumni", href: "https://alumni.svitvasad.ac.in" }],

@@ -73,8 +73,8 @@ export default async function Parents() {
               Have a concern or feedback? Reach out to the Parent Relations team.
             </p>
           </div>
-          <Link href="/admissions" className={`shrink-0 ${pillPrimary}`}>
-            Get in Touch
+          <Link href="/about/committees" className={`shrink-0 ${pillPrimary}`}>
+            View Committees
           </Link>
         </div>
       </section>

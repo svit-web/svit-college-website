@@ -2,7 +2,7 @@
 
 > **Source analysis:** [`website-requirements-changes-analysis.md`](./website-requirements-changes-analysis.md)  
 > **Summary status list:** [`website-requirements-status.md`](./website-requirements-status.md)  
-> **Status (2026-12-19):** All items needing no college input plus navigation/courses/about layout refinements are implemented; the rest wait on Phase 0 decisions, content from the college, or running the new menu SQL migrations.
+> **Status (2026-12-21):** Code updates for Courses, About, Campus Life, Central Library, Photo Clipping, Admin Staff Wizards, 2-Column Footer, `/admissions` Removal, and Sitemap alignment are complete; pending items wait on Phase 0 decisions, content entry from the college, or running the SQL migrations in `2.5`.
 
 ---
 
@@ -10,16 +10,17 @@
 
 - [x] **0.1** Confirm **FR-01 / ISS-01**: Confirmed — refers to `"Disciplines We Offer"` heading in `SportsSection.tsx` (changed to `"Sports We Offer"`).
 - [ ] **0.2** Confirm **FR-03 / ISS-03**: Exact fields for the `/careers` form, whether CV/PDF upload is required, and Dr. Thaker Sir's email/notification workflow.
-- [ ] **0.3** Confirm **FR-04 / ISS-04**: Confirm `"unwanted query"` means the already-removed `/admissions/inquiry` references (step 1 text, homepage buttons, popup), and check if `/admissions/intake-fees` needs any removals.
+- [x] **0.3** Confirm **FR-04 / ISS-04**: Decided 2026-12-21 to remove the `/admissions` landing page and replace all references/CTAs with `/courses` or `/admissions/intake-fees` (keeping `/admissions/intake-fees` and `/admissions/scholarships`).
 - [x] **0.4** Confirm **FR-06 / ISS-06**: Should `/downloads` be hidden from navigation/links only, or also redirect/`notFound()`, and confirm Central Library downloads remain visible.
-  - *Decided 2026-12-17: hide all links, `/downloads` redirects (temporarily) to `/admissions`; Central Library downloads stay.*
+  - *Decided 2026-12-17: hide all links, `/downloads` redirects (temporarily) to `/courses` (updated 2026-12-21 from `/admissions`); Central Library downloads stay.*
 - [x] **0.5** Confirm **FR-07 / ISS-07**: Check live DB (`menu_items`, `homepage_items`, `downloads`, `pages`) for any `"Academic Calendar"` entry to replace with `/courses`.
   - *Checked 2026-12-17: only a `downloads` notice ("Academic Calendar 2026-27", link `#`). Decision: remove it entirely (soft-deleted).*
 - [x] **0.6** Confirm **FR-27 / FR-28 / ISS-19**: Course `sort_order` hierarchy applied (`20261217132000_courses_sort_order.sql`); remaining **Confirm** rows in `course-content-suggestions.md` tracked under **1.5**.
 - [ ] **0.7** Confirm **FR-14 / ISS-10**: Should the Food Court Vendor List be structured (`metadata.vendors` table/cards) or plain facility `description`/`highlights`?
 - [x] **0.8** Confirm **FR-23 / FR-24 / ISS-17**: Should `/about/media` embed student gallery albums inline or just link to `/gallery` with `show_in_public_gallery = true` albums enabled?
   - *Decided 2026-12-19: redirect `/about/media` directly to `/gallery` (`next.config.ts`, `about/media/page.tsx`, `menu_items`).*
-- [ ] **0.9** Confirm **ISS-20 / Section 3**: Confirm whether an HTML `/sitemap` page is needed alongside `/sitemap.xml` and `menu_items`, and clarify `"Synchronous verify"`.
+- [x] **0.9** Confirm **ISS-20 / Section 3**: Confirm whether an HTML `/sitemap` page is needed alongside `/sitemap.xml` and `menu_items`, and clarify `"Synchronous verify"`.
+  - *Decided 2026-12-21: `/sitemap.xml` (`sitemap.ts`) + `robots.ts` + navbar Search cover indexing without adding an HTML `/sitemap` page or footer UI link; `"Synchronous verify"` scope only needed if still tracked separately.*
 
 ---
 
@@ -79,10 +80,18 @@
   - Either seed a `'careers'` row in `inquiry_forms` (reusing existing `inquiry_submissions` RLS & `/admin/inquiries` inbox) or add a dedicated `career_applications` table + RLS, and configure storage bucket/policy if public CV uploads are enabled.
 - [x] **2.4** Regenerate `src/integrations/supabase/types.ts` from the updated live schema and verify `pending` migrations (`03–06` in `change_log/README.md`) are reconciled.
   - *Done 2026-12-17: types regenerated; 03–06 verified on production, 03 completed (`downloads` category check now includes `library`).*
-- [ ] **2.5** *(Menu updates, SQL created 2026-12-18/19)* Apply pending `menu_items` migrations in Supabase SQL Editor:
+- [ ] **2.5** *(Menu & Campus Life data updates, SQL created 2026-12-18/19)* Apply pending SQL migrations in Supabase SQL Editor:
   - `supabase/migrations/20261218160500_remove_admissions_from_academics_submenu.sql` (archive `/admissions` child under Academics).
   - `supabase/migrations/20261218160800_academics_menu_url_to_courses.sql` (point top-level Academics item to `/courses`).
   - `supabase/migrations/20261219110500_about_media_menu_to_gallery.sql` (point `SVIT Media` link from `/about/media` to `/gallery`).
+  - `supabase/migrations/20261219113000_fix_campus_life_links.sql` (fix broken/legacy Campus Life `homepage_items` tile URLs and assign `auditorium` category `amenities`).
+  - `supabase/migrations/20261221111500_footer_navigation_two_columns.sql` (replace `footer_navigation` with 2 clean columns: `Quick Links` and `Academics & Careers`).
+  - `supabase/migrations/20261221112000_remove_admissions_page_links.sql` (archive `/admissions` / `/admissions/inquiry` menu items and point homepage/popup links to `/courses`).
+- [x] **2.6** **Add `sort_order` to `placed_students` & update `save_placement_content` RPC:**
+  - Created `supabase/migrations/20261221150000_placed_students_sort_order.sql`: adds nullable `sort_order integer DEFAULT NULL` + display-order index on `(status, sort_order ASC NULLS LAST, batch_year DESC NULLS LAST, created_at DESC)`, and updates `public.save_placement_content(jsonb, jsonb, jsonb)` to persist `sort_order` (NULL when blank). *(Awaiting execution in Supabase SQL Editor.)*
+- [ ] **2.7** **Add `sort_order` to `accreditations`:**
+  - Currently `accreditations` has no `sort_order` column (`getAllAccreditations()` sorts alphabetically by `organization ASC`).
+  - Migration: `ALTER TABLE public.accreditations ADD COLUMN sort_order integer DEFAULT NULL;` (or `NOT NULL DEFAULT 0`) + index on `(status, sort_order ASC NULLS LAST, organization ASC)`, then regenerate `src/integrations/supabase/types.ts`.
 
 ---
 
@@ -100,16 +109,19 @@
   - Redirect `/downloads` in `next.config.ts` or return `notFound()` in `src/app/(site)/downloads/page.tsx` (per Phase 0.4).
 - [x] **3.5** (`FR-08, 26–28 / ISS-19`) Updated course queries to sort by `sort_order, name` in `programmes.functions.ts`, `intake-fees.functions.ts`, `departments.functions.ts`, and `admissions-details.functions.ts` (plus `src/integrations/supabase/types.ts`).
 - [ ] **3.6** (`FR-14 / ISS-10`, *pending Phase 0.7*) Add structured Vendor List rendering (`metadata.vendors`) in `src/app/(site)/campus-life/facilities/[...slug]/page.tsx` and `src/lib/facilities.functions.ts`.
-- [ ] **3.7** (`FR-11 / ISS-11`) Update Campus Life ordering in `CampusLifeNav.tsx`, `CampusMegaPanel.tsx`, `campus-life/page.tsx`, `facilities.functions.ts`, and `centers.functions.ts` to match the approved logical order / `sort_order`.
+- [ ] **3.7** (`FR-11 / ISS-11`) Campus Life navigation ordering & links:
+  - [x] *(Done 2026-12-19)* Aligned `CampusMegaPanel.tsx` & `CampusLifeNav.tsx` order (with Central Library before Sports), filtered broken facility/event links in the menu, expanded `/campus-life` overview cards, included Auditorium on `/campus-life/facilities`, and consolidated facility detail routes to `/campus-life/facilities#<slug>`.
+  - [ ] Add `sort_order` to `facilities.functions.ts` and `centers.functions.ts` if custom DB ordering (`2.2`) is requested.
 - [x] **3.8** (`FR-17, 18 / ISS-14`) Update `src/lib/accreditations.functions.ts` (`getAllAccreditations` to select `document_url`) and render PDF view/download links on `src/app/(site)/about/accreditation/page.tsx`.
   - *Done 2026-12-17.*
 - [x] **3.9** (`FR-23, 24 / ISS-17`) Redirect `/about/media` directly to `/gallery`:
   - *Done 2026-12-19: replaced `src/app/(site)/about/media/page.tsx` with `redirect('/gallery')`, added permanent redirect in `next.config.ts`, and removed `/about/media` from `src/app/sitemap.ts` (`/gallery` is already indexed).*
 - [x] **3.10** (`FR-25 / ISS-18`) Remove `Twitter` from `socialIconMap` in `src/components/site-next/Footer.tsx` and `socialIcons` in `src/app/(site)/about/media/page.tsx`.
   - *Done 2026-12-17 (`about/media/page.tsx` later replaced with `/gallery` redirect on 2026-12-19).*
-- [ ] **3.11** (`ISS-20 / Section 3`) Sitemap & search alignment:
+- [x] **3.11** (`ISS-20 / Section 3`) Sitemap, footer sections & search alignment:
   - [x] *(Done 2026-12-17)* Sync `scripts/build-search-index.ts` with `src/app/sitemap.ts` (add `/news/[slug]`, `/programs/[program]`, `/campus-life/central-library`, `/campus-life/centre-of-excellence`, `/campus-life/nss-ncc`; drop redirected `/campus` and duplicate `CENTERS_WITH_OWN_PAGE` entries).
-  - [ ] Add an HTML `/sitemap` page (`src/app/(site)/sitemap/page.tsx`) if confirmed in Phase 0.9.
+  - [x] *(Done 2026-12-21)* Updated `Footer.tsx` fallback and created `20261221111500_footer_navigation_two_columns.sql` with 2 columns (`Quick Links` and `Academics & Careers`) using core existing public routes (without `parents`, `student-login`, `anti-ragging`, `grievance`, or `sc-st`).
+  - [x] *(Done 2026-12-21)* Confirmed `/sitemap.xml` (`sitemap.ts`) + `robots.ts` handle crawler discovery cleanly without adding an unlinked HTML `/sitemap` reference in the footer; removed `/admissions` and legacy facility leaf routes from `sitemap.ts` and `build-search-index.ts`.
 
 ### B. Admin Panel UX Improvements
 - [x] **3.12** (`FR-18 / ISS-14`) Add a PDF/file uploader (`MediaUploader type="file"`) for `accreditation.relatedDocuments` in `AdminPageEditor` (or document clearly that accreditation PDFs belong in `/admin/tables/accreditations`).
@@ -125,6 +137,21 @@
   - Removed `Intake` field from cards on `src/app/(site)/courses/page.tsx`.
   - Added `getBranchesByProgrammeCode` in `src/lib/programmes.functions.ts` and rendered **Branches under `{course.name}`** table on `src/app/(site)/courses/[course]/page.tsx` below Learning Outcomes and above Recruiters; removed the right-hand `At a glance` & `Quick Links` sidebar and expanded highlights/outcomes across the full container width.
   - Removed the four info/accreditation pill badges (`Est.`, `AICTE Approved`, `NBA Accredited`, `GTU Affiliated`) from `src/app/(site)/about/layout.tsx`.
+- [x] **3.19** *(Central Library & Photo Clipping Fixes, 2026-12-19)*:
+  - Removed **Books by college** table from `src/components/site-next/CentralLibrarySections.tsx`.
+  - Defaulted `DetailPageLayout.tsx` & `EntryAlbumSlideshow.tsx` to uncropped `"fit"` (`object-contain`) so Event, CoE, NSS/NCC, and Society pages do not crop portrait posters/photos.
+  - Updated Chairman/Principal/College Principal portraits (`chairman-message/page.tsx`, `principal-message/page.tsx`, `CollegeLandingPage.tsx`) to `aspect-[3/4]` with `object-cover object-top`; added `object-top` to `CommitteeMembers.tsx` & `PlacementPage.tsx` avatars; switched equipment thumbnails in `CenterPageSections.tsx` to `object-contain bg-paper-deep`.
+- [x] **3.20** *(Admin Staff Wizards Experience Tab Fix, 2026-12-19)*:
+  - Updated `src/components/admin-next/pages/AdminStaffWizardsPage.tsx` to check query errors, show existing `staff_work_experience` entries at the top with Edit/Update + Delete controls, add typed update handling (`handleSaveWorkExperience`), and show unmigrated legacy `staff_achievements` (`type = 'experience'`) rows with Edit & Convert.
+- [x] **3.21** *(Remove `/admissions` Landing Page & References, 2026-12-21)*:
+  - Deleted `src/app/(site)/admissions/page.tsx` and pointed `/admissions`, `/admissions/inquiry`, `/Home/Admissions`, and `/downloads` to `/courses` in `next.config.ts` (preserving `/admissions/intake-fees` and `/admissions/scholarships`).
+  - Replaced internal `/admissions` links in `Footer.tsx`, `CollegeLandingPage.tsx`, `HeroNew.tsx`, `CTABanner.tsx`, `parents/page.tsx`, `home-popup.ts`, `intake-fees/page.tsx`, `scholarships/page.tsx`, `sitemap.ts`, and `build-search-index.ts`, plus added `20261221112000_remove_admissions_page_links.sql`.
+- [x] **3.22** **Placement Order Setup (`placed_students` / Recruited Students Order):**
+  - Updated `src/lib/placement.functions.ts` (`PlacedStudent.sortOrder`, `comparePlacedStudents`, `getPlacedStudents` ordering by `sort_order ASC NULLS LAST, batch_year DESC NULLS LAST, created_at DESC, student_name ASC, id ASC`, with column fallback until SQL runs) and `src/integrations/supabase/types.ts`.
+  - Added optional `Display Order` input & `#N` manual-order badge in `/admin/tnp-hub` (`AdminTnpHubPage.tsx`) and `placed_students.sort_order` configuration in `AdminCrudManager.tsx` (blank = auto-ordered by latest batch & creation date).
+- [ ] **3.23** **Accreditation Ordering Setup (`/about/accreditation` & `/admin/tables/accreditations`):**
+  - Update `src/lib/accreditations.functions.ts` (`Accreditation` interface and `getAllAccreditations` to select and order by `sort_order ASC NULLS LAST, organization ASC`) so `/about/accreditation` displays recognitions & descriptions in controlled order.
+  - Configure `accreditations.sort_order` help text and ordering (`nullsFirst: false`, fallback `organization ASC`) in `AdminCrudManager.tsx`.
 
 ---
 

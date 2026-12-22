@@ -327,7 +327,7 @@ export function PlacementPage({ data, mous = [] }: PlacementPageProps) {
                                   alt={s.studentName}
                                   fill
                                   sizes="80px"
-                                  className="object-cover"
+                                  className="object-cover object-top"
                                 />
                               </div>
                             ) : (

@@ -103,6 +103,7 @@ export function AdminAccordionSection({
   onToggle,
   headerRight,
   variant = "section",
+  index,
   children,
 }: {
   title: string;
@@ -112,18 +113,48 @@ export function AdminAccordionSection({
   onToggle: () => void;
   headerRight?: React.ReactNode;
   variant?: "section" | "subsection";
+  /** Optional 0-based position; when set, sections alternate between navy and crimson accents. */
+  index?: number;
   children: React.ReactNode;
 }) {
   const isSub = variant === "subsection";
+  const hasTone = index !== undefined;
+  const isCrimson = hasTone && index % 2 === 1;
+
+  const containerTone = hasTone
+    ? isCrimson
+      ? `border-crimson/20 border-l-crimson bg-white ${isSub ? "border-l-[3px]" : "border-l-4"}`
+      : `border-navy/20 border-l-navy bg-white ${isSub ? "border-l-[3px]" : "border-l-4"}`
+    : `border-slate-200 ${isSub ? "bg-slate-50/40" : "bg-white"}`;
+
+  const headerTone = hasTone
+    ? isCrimson
+      ? "bg-crimson/[0.04] hover:bg-crimson/[0.08]"
+      : "bg-navy/[0.04] hover:bg-navy/[0.08]"
+    : isSub
+      ? "bg-slate-50/70 hover:bg-slate-100/70"
+      : "hover:bg-slate-50/80";
+
+  const titleTone = hasTone && isCrimson ? "text-crimson" : "text-navy";
+  const badgeTone = hasTone
+    ? isCrimson
+      ? "bg-crimson/10 text-crimson"
+      : "bg-navy/10 text-navy"
+    : "bg-slate-100 text-slate-600";
+  const bodyBorder = hasTone
+    ? isCrimson
+      ? "border-crimson/15"
+      : "border-navy/15"
+    : "border-slate-200";
+  const chevronTone = hasTone
+    ? isCrimson
+      ? "text-crimson/70"
+      : "text-navy/70"
+    : "text-slate-400";
+
   return (
-    <section
-      className={`overflow-hidden rounded-lg border border-slate-200 ${isSub ? "bg-slate-50/40" : "bg-white"}`}
-    >
-      <div
-        className={`flex items-center gap-2 transition ${
-          isSub ? "bg-slate-50/70 hover:bg-slate-100/70" : "hover:bg-slate-50/80"
-        }`}
-      >
+    <section className={`overflow-hidden rounded-lg border ${containerTone}`}>
+      <div className={`flex items-center gap-2 transition ${headerTone}`}>
         <button
           type="button"
           aria-expanded={open}
@@ -135,14 +166,14 @@ export function AdminAccordionSection({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h4
-                className={`font-bold uppercase tracking-wider text-navy ${
+                className={`font-bold uppercase tracking-wider ${titleTone} ${
                   isSub ? "text-[11px]" : "text-xs"
                 }`}
               >
                 {title}
               </h4>
               {badge && (
-                <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${badgeTone}`}>
                   {badge}
                 </span>
               )}
@@ -150,14 +181,14 @@ export function AdminAccordionSection({
             {description && <p className="mt-0.5 text-[11px] text-slate-500">{description}</p>}
           </div>
           <ChevronDown
-            className={`h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+            className={`h-4 w-4 shrink-0 transition-transform duration-200 ${chevronTone} ${open ? "rotate-180" : ""}`}
           />
         </button>
         {headerRight && <div className="pr-2.5">{headerRight}</div>}
       </div>
       {open && (
         <div
-          className={`border-t border-slate-200 bg-white ${
+          className={`border-t bg-white ${bodyBorder} ${
             isSub ? "space-y-2.5 p-3" : "space-y-3 p-4"
           }`}
         >
@@ -262,6 +293,8 @@ function ObjectEditor({
     setNewKey("");
   };
 
+  let subSectionCount = 0;
+
   return (
     <div className="space-y-3">
       {Object.keys(value).map((key) => {
@@ -282,10 +315,12 @@ function ObjectEditor({
         );
 
         if (isJsonObject(fieldValue) || Array.isArray(fieldValue)) {
+          const subIndex = subSectionCount++;
           return (
             <AdminAccordionSection
               key={key}
               variant="subsection"
+              index={subIndex}
               title={humanizeKey(key)}
               badge={valueBadge(fieldValue)}
               open={!!openSubs[key]}
@@ -381,6 +416,7 @@ function ArrayEditor({
             <AdminAccordionSection
               key={i}
               variant="subsection"
+              index={i}
               title={itemPreviewTitle(item, i)}
               open={!!openItems[i]}
               onToggle={() => setOpenItems((prev) => ({ ...prev, [i]: !prev[i] }))}
@@ -561,6 +597,7 @@ export function MetadataEditor({
   defaultOpen = false,
   groups,
   omitKeys = [],
+  startIndex = 0,
 }: {
   value: JsonValue;
   onChange: (next: JsonValue) => void;
@@ -568,6 +605,8 @@ export function MetadataEditor({
   groups?: MetadataEditorGroup[];
   /** Keys with their own form field: left out of the form view, kept on save. */
   omitKeys?: string[];
+  /** Starting index for alternating section colors (e.g. 1 when preceded by a separate section). */
+  startIndex?: number;
 }) {
   // `value` is an object, except while the user is mid-edit in the JSON view
   // with unparseable text — then it's that raw string, kept so the draft
@@ -618,7 +657,12 @@ export function MetadataEditor({
   // Renders one titled accordion section for a subset of keys. Removing a key inside
   // the subset must remove it from the whole object, so the merge deletes
   // every key of the subset before re-adding what the section now holds.
-  const renderSection = (title: string, description: string | undefined, keys: string[]) => {
+  const renderSection = (
+    title: string,
+    description: string | undefined,
+    keys: string[],
+    index: number,
+  ) => {
     const subset: JsonObject = {};
     for (const key of keys) if (key in objectValue) subset[key] = objectValue[key];
     const mergeSection = (next: JsonObject) => {
@@ -630,6 +674,7 @@ export function MetadataEditor({
     return (
       <AdminAccordionSection
         key={title}
+        index={index}
         title={title}
         description={description}
         badge={sectionBadge(keys)}
@@ -754,8 +799,9 @@ export function MetadataEditor({
 
         {mode === "form" ? (
           <div className="space-y-2.5">
-            {groups.map((g) => renderSection(g.title, g.description, g.keys))}
-            {ungroupedKeys.length > 0 && renderSection("Other Fields", undefined, ungroupedKeys)}
+            {groups.map((g, i) => renderSection(g.title, g.description, g.keys, i + startIndex))}
+            {ungroupedKeys.length > 0 &&
+              renderSection("Other Fields", undefined, ungroupedKeys, groups.length + startIndex)}
           </div>
         ) : (
           <div className="rounded-lg border border-slate-200 bg-white p-3">{jsonView}</div>

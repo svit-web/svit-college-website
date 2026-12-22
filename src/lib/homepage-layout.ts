@@ -8,11 +8,11 @@ export const HOMEPAGE_LAYOUT_KEY = "homepage_layout";
 
 export const HOMEPAGE_SECTIONS = [
   { id: "colleges", label: "Our Colleges", hint: "Grid of constituent colleges" },
+  { id: "trust", label: "Trust band", hint: "Trust badges" },
   { id: "carousel", label: "Carousel", hint: "Slides from Homepage Items" },
   { id: "stats", label: "Stats strip", hint: "Live and curated figures" },
   { id: "campus_life", label: "Life beyond the classroom", hint: "Campus life tiles" },
   { id: "why", label: "Why SVIT", hint: "Icon cards" },
-  { id: "trust", label: "Trust band", hint: "Trust badges" },
   { id: "news_events", label: "News & Events", hint: "Latest events and featured posts" },
   { id: "recruiters", label: "Recruiters", hint: "Recruiter logo marquee" },
   { id: "cta", label: "CTA banner", hint: "Closing call to action" },

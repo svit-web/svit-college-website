@@ -3,6 +3,8 @@
 // Client component: the sports grid owns the Entry viewer state (CONTEXT.md:
 // Entry viewer), so one viewer serves every sport Card on the page.
 import { useState } from "react";
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { eyebrow, sectionH2, sectionSpacing } from "./site-styles";
 import { SectionHeading } from "./SectionHeading";
 import { Reveal } from "./Reveal";
@@ -78,7 +80,7 @@ function SportsStats({
   return (
     <div className="grid grid-cols-3 divide-x divide-line border-y border-line">
       {[
-        { value: `${sports.length}+`, label: "Sports Offered" },
+        { value: `${sports.length}`, label: "Sports Offered" },
         { value: `${outdoorCount}`, label: "Outdoor Disciplines" },
         { value: `${indoorCount}`, label: "Indoor Disciplines" },
       ].map((s) => (
@@ -93,48 +95,81 @@ function SportsStats({
   );
 }
 
-function SportsGrid({ sports, albums }: { sports: Sport[]; albums: Record<string, EntryAlbum> }) {
-  const [open, setOpen] = useState<EntryCardData | null>(null);
+export interface SportsFeedItem {
+  eyebrow: string;
+  entry: EntryCardData;
+}
 
+function SportsGrid({
+  sports,
+  albums,
+  onOpenViewer,
+}: {
+  sports: Sport[];
+  albums: Record<string, EntryAlbum>;
+  onOpenViewer: (entry: EntryCardData) => void;
+}) {
   return (
-    <>
-      <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {sports.map((sport, i) => (
-          <Reveal key={sport.id} delay={i * 0.04}>
-            {/* Anchor target for the Campus mega-panel's per-sport links. */}
-            <div id={sportAnchor(sport)} className="h-full scroll-mt-24">
-              <EntryCard
-                entry={toEntry(sport, albums[sport.id])}
-                eyebrow={sportEyebrow(sport)}
-                onOpenViewer={setOpen}
-                sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
-              />
-            </div>
-          </Reveal>
-        ))}
-      </div>
-      <EntryViewer entry={open} onClose={() => setOpen(null)} />
-    </>
+    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {sports.map((sport, i) => (
+        <Reveal key={sport.id} delay={i * 0.04}>
+          {/* Anchor target for the Campus mega-panel's per-sport links. */}
+          <div id={sportAnchor(sport)} className="h-full scroll-mt-24">
+            <EntryCard
+              entry={toEntry(sport, albums[sport.id])}
+              eyebrow={sportEyebrow(sport)}
+              onOpenViewer={onOpenViewer}
+              sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
+            />
+          </div>
+        </Reveal>
+      ))}
+    </div>
+  );
+}
+
+function SportsFeedGrid({
+  items,
+  onOpenViewer,
+}: {
+  items: SportsFeedItem[];
+  onOpenViewer: (entry: EntryCardData) => void;
+}) {
+  return (
+    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+      {items.map((item, i) => (
+        <Reveal key={item.entry.id} delay={Math.min(i, 8) * 0.03}>
+          <EntryCard
+            entry={item.entry}
+            eyebrow={item.eyebrow}
+            onOpenViewer={onOpenViewer}
+          />
+        </Reveal>
+      ))}
+    </div>
   );
 }
 
 /**
- * "Sports & Athletics" content, sourced from the `sports` table (which also
- * holds the courts/grounds formerly listed under facilities).
- * `variant="standalone"` (default) renders full-bleed colored bands for a bare
- * page; `variant="embedded"` renders plain stacked sections for use inside a
- * constrained layout like the Campus Life sidebar page.
+ * "Sports & Athletics" content, sourced from the `sports` table (disciplines/
+ * facilities), `events` (event_type = 'sports'), and `achievements`
+ * (category = 'sports').
  */
 export function SportsSection({
   sports,
   albums = {},
+  events = [],
+  achievements = [],
   variant = "standalone",
 }: {
   sports: Sport[];
   /** Entry albums keyed by sport id. */
   albums?: Record<string, EntryAlbum>;
+  events?: SportsFeedItem[];
+  achievements?: SportsFeedItem[];
   variant?: "standalone" | "embedded";
 }) {
+  const [open, setOpen] = useState<EntryCardData | null>(null);
   const outdoorCount = sports.filter((s) => s.category === "outdoor").length;
   const indoorCount = sports.filter((s) => s.category === "indoor").length;
 
@@ -156,10 +191,38 @@ export function SportsSection({
           <section>
             <SectionHeading eyebrow="Our Sports" title="Sports We Offer" />
             <div className="mt-6">
-              <SportsGrid sports={sports} albums={albums} />
+              <SportsGrid sports={sports} albums={albums} onOpenViewer={setOpen} />
             </div>
           </section>
         )}
+
+        {events.length > 0 && (
+          <section id="sports-events" className="scroll-mt-24">
+            <div className="flex flex-wrap items-end justify-between gap-4">
+              <SectionHeading eyebrow="Events" title="Sports Events & Tournaments" />
+              <Link
+                href="/campus-life/events"
+                className="inline-flex items-center gap-1 text-xs font-medium text-crimson hover:underline"
+              >
+                All Campus Events <ArrowRight className="h-3 w-3" />
+              </Link>
+            </div>
+            <div className="mt-6">
+              <SportsFeedGrid items={events} onOpenViewer={setOpen} />
+            </div>
+          </section>
+        )}
+
+        {achievements.length > 0 && (
+          <section id="sports-achievements" className="scroll-mt-24">
+            <SectionHeading eyebrow="Honours" title="Sports Achievements" />
+            <div className="mt-6">
+              <SportsFeedGrid items={achievements} onOpenViewer={setOpen} />
+            </div>
+          </section>
+        )}
+
+        <EntryViewer entry={open} onClose={() => setOpen(null)} />
       </div>
     );
   }
@@ -187,10 +250,30 @@ export function SportsSection({
         <section className={`container-page ${sectionSpacing}`}>
           <SectionHeading center eyebrow="Our Sports" title="Sports We Offer" />
           <div className="mt-12">
-            <SportsGrid sports={sports} albums={albums} />
+            <SportsGrid sports={sports} albums={albums} onOpenViewer={setOpen} />
           </div>
         </section>
       )}
+
+      {events.length > 0 && (
+        <section className={`container-page ${sectionSpacing}`}>
+          <SectionHeading center eyebrow="Events" title="Sports Events & Tournaments" />
+          <div className="mt-12">
+            <SportsFeedGrid items={events} onOpenViewer={setOpen} />
+          </div>
+        </section>
+      )}
+
+      {achievements.length > 0 && (
+        <section className={`container-page ${sectionSpacing}`}>
+          <SectionHeading center eyebrow="Honours" title="Sports Achievements" />
+          <div className="mt-12">
+            <SportsFeedGrid items={achievements} onOpenViewer={setOpen} />
+          </div>
+        </section>
+      )}
+
+      <EntryViewer entry={open} onClose={() => setOpen(null)} />
     </>
   );
 }

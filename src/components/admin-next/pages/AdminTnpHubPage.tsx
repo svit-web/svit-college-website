@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { MediaUploader } from "@/components/admin-next/MediaUploader";
 import {
+  comparePlacedStudents,
   getPlacementContent,
   getPlacementColleges,
   savePlacementContent,
@@ -173,8 +174,9 @@ export function AdminTnpHubPage() {
     id: "",
     studentName: "",
     companyName: "",
-    batchYear: "2024",
+    batchYear: String(new Date().getFullYear()),
     photo: null,
+    sortOrder: null,
     collegeId: "",
     status: "published",
   });
@@ -185,8 +187,9 @@ export function AdminTnpHubPage() {
       id: `s_${Date.now()}`,
       studentName: "",
       companyName: "",
-      batchYear: "2024",
+      batchYear: String(new Date().getFullYear()),
       photo: null,
+      sortOrder: null,
       collegeId: colleges[0]?.slug ?? "",
       status: "published",
     });
@@ -212,15 +215,19 @@ export function AdminTnpHubPage() {
     if (editingStudentId) {
       setData((prev) => ({
         ...prev,
-        placedStudents: prev.placedStudents.map((s) =>
-          s.id === editingStudentId ? studentForm : s,
-        ),
+        placedStudents: prev.placedStudents
+          .map((s) => (s.id === editingStudentId ? studentForm : s))
+          .sort(comparePlacedStudents),
       }));
       toast.success("Student card updated");
     } else {
+      const nextStudent: PlacedStudent = {
+        ...studentForm,
+        createdAt: studentForm.createdAt ?? new Date().toISOString(),
+      };
       setData((prev) => ({
         ...prev,
-        placedStudents: [studentForm, ...prev.placedStudents],
+        placedStudents: [nextStudent, ...prev.placedStudents].sort(comparePlacedStudents),
       }));
       toast.success("Student card added");
     }
@@ -633,7 +640,8 @@ export function AdminTnpHubPage() {
             <div>
               <h2 className="text-sm font-bold text-slate-900">Placed Student Cards</h2>
               <p className="text-xs text-slate-500">
-                Manage student photos, company names, and batch years for the showcase grid.
+                Cards with a manual Display Order appear first (lowest first); all others sort
+                automatically by latest batch &amp; entry.
               </p>
             </div>
             <button
@@ -651,6 +659,11 @@ export function AdminTnpHubPage() {
                 key={s.id}
                 className={`group relative flex flex-col items-center rounded-xl border p-3 text-center transition ${s.status === "draft" ? "border-amber-300 bg-amber-50/50" : "border-slate-200 bg-white hover:border-navy"}`}
               >
+                {s.sortOrder !== null && s.sortOrder !== undefined && (
+                  <span className="absolute top-1.5 left-1.5 rounded-full bg-navy/10 px-1.5 py-0.5 text-[9px] font-bold text-navy">
+                    #{s.sortOrder}
+                  </span>
+                )}
                 {s.status === "draft" && (
                   <span className="absolute top-1.5 right-1.5 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-bold text-amber-700 border border-amber-300">
                     Draft
@@ -884,22 +897,47 @@ export function AdminTnpHubPage() {
                 </div>
               </div>
 
-              <div className="space-y-1">
-                <label className="text-xs font-semibold text-slate-700">Visibility</label>
-                <select
-                  value={studentForm.status ?? "published"}
-                  onChange={(e) =>
-                    setStudentForm({
-                      ...studentForm,
-                      status: e.target.value as PlacedStudent["status"],
-                    })
-                  }
-                  className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-800 bg-white"
-                >
-                  <option value="published">Published — shown on the Placement page</option>
-                  <option value="draft">Draft — saved but hidden from the site</option>
-                </select>
+              <div className="grid grid-cols-2 gap-2">
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">Visibility</label>
+                  <select
+                    value={studentForm.status ?? "published"}
+                    onChange={(e) =>
+                      setStudentForm({
+                        ...studentForm,
+                        status: e.target.value as PlacedStudent["status"],
+                      })
+                    }
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-800 bg-white"
+                  >
+                    <option value="published">Published — shown on the Placement page</option>
+                    <option value="draft">Draft — saved but hidden from the site</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="text-xs font-semibold text-slate-700">
+                    Display Order (Optional)
+                  </label>
+                  <input
+                    type="number"
+                    value={studentForm.sortOrder ?? ""}
+                    onChange={(e) => {
+                      const raw = e.target.value.trim();
+                      const parsed = raw === "" ? null : Number(raw);
+                      setStudentForm({
+                        ...studentForm,
+                        sortOrder: parsed !== null && Number.isFinite(parsed) ? Math.trunc(parsed) : null,
+                      });
+                    }}
+                    placeholder="Auto (latest first)"
+                    className="w-full rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-800"
+                  />
+                </div>
               </div>
+              <p className="-mt-1 text-[11px] text-slate-500">
+                Leave Display Order blank to sort automatically by latest batch year &amp; entry.
+              </p>
 
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700">Student Photo</label>

@@ -214,6 +214,7 @@ export function AdminPageEditor({
         }
         defaultOpen
         groups={groups}
+        startIndex={typeof metadata !== "string" && metadata.leadership ? 1 : 0}
       />
     </div>
   );

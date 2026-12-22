@@ -129,7 +129,7 @@ const ITEM_TYPE_LABELS: Record<string, string> = {
 };
 
 const ITEM_TYPES = Object.keys(ITEM_TYPE_LABELS).filter(
-  (t) => t !== "quick_link" && t !== "hero_slide",
+  (t) => t !== "quick_link" && t !== "hero_slide" && t !== "job",
 );
 
 // Keys must match CAMPUS_LIFE_SECTION_PATHS in src/lib/homepage.functions.ts.
@@ -242,6 +242,7 @@ function HomepageItemsManager({ userId }: { userId: string | undefined }) {
         .select(
           "id, item_type, scope_type, college_id, title, subtitle, body, icon_name, eyebrow, title_accent, image_url, link_href, link_label, link_entity_type, link_entity_id, secondary_link_href, secondary_link_label, metadata, sort_order, is_active, status",
         )
+        .neq("item_type", "job")
         .is("deleted_at", null)
         .order("item_type", { ascending: true })
         .order("sort_order", { ascending: true });
@@ -569,7 +570,7 @@ function HomepageItemsManager({ userId }: { userId: string | undefined }) {
                 </div>
               )}
 
-              {["why_choose", "job", "hero_slide", "hero", "promo_card", "carousel_slide"].includes(
+              {["why_choose", "hero_slide", "hero", "promo_card", "carousel_slide"].includes(
                 form.item_type,
               ) && (
                 <div className="space-y-1.5">

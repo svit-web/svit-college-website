@@ -8,6 +8,7 @@ import { MediaUploader } from "@/components/admin-next/MediaUploader";
 import {
   Users,
   Plus,
+  Pencil,
   Trash2,
   Loader2,
   Save,
@@ -26,6 +27,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import type { Tables } from "@/integrations/supabase/types";
 import type { AdminUser } from "@/app/lib/auth/admin";
 import {
   parseFacultyCsv,
@@ -103,6 +105,10 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
 
   const [staffList, setStaffList] = useState<any[]>([]);
   const [sortBy, setSortBy] = useState<"name" | "muster">("name");
+  const [departmentFilter, setDepartmentFilter] = useState<string>("all");
+  const [statusFilter, setStatusFilter] = useState<
+    "all" | "not_archived" | "published" | "draft" | "archived"
+  >("all");
   const [listLoading, setListLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
 
@@ -158,6 +164,9 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
     description: "",
   };
   const [newWorkExperience, setNewWorkExperience] = useState(emptyWorkExperience);
+  const [editingWorkExpId, setEditingWorkExpId] = useState<string | null>(null);
+  const [convertingLegacyExpId, setConvertingLegacyExpId] = useState<string | null>(null);
+  const [workExpSaving, setWorkExpSaving] = useState(false);
   const [newTag, setNewTag] = useState("");
   const [newStaffForm, setNewStaffForm] = useState({
     title: "Dr.",
@@ -339,8 +348,16 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
 
   async function loadDetails(staffId: string) {
     setDetailsLoading(true);
+    setEditingWorkExpId(null);
+    setConvertingLegacyExpId(null);
+    setNewWorkExperience(emptyWorkExperience);
     try {
-      const [{ data: gen }, { data: asgn }, { data: achv }, { data: workExp }] = await Promise.all([
+      const [
+        { data: gen, error: genErr },
+        { data: asgn, error: asgnErr },
+        { data: achv, error: achvErr },
+        { data: workExp, error: workExpErr },
+      ] = await Promise.all([
         supabase.from("staff_profiles").select("*").eq("id", staffId).maybeSingle(),
         supabase
           .from("staff_department_assignments")
@@ -349,13 +366,13 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
           )
           .eq("staff_id", staffId)
           .is("deleted_at", null),
-        (supabase as any)
+        supabase
           .from("staff_achievements")
           .select("*")
           .eq("staff_id", staffId)
           .is("deleted_at", null)
           .order("year", { ascending: false }),
-        (supabase as any)
+        supabase
           .from("staff_work_experience")
           .select("*")
           .eq("staff_id", staffId)
@@ -364,6 +381,8 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
           .order("start_year", { ascending: false })
           .order("start_month", { ascending: false }),
       ]);
+      const firstErr = genErr || asgnErr || achvErr || workExpErr;
+      if (firstErr) throw firstErr;
       // office_hours must be an array of {day, time}; older rows held {}.
       setGeneralForm(
         gen
@@ -719,7 +738,50 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
     return null;
   }
 
-  async function handleAddWorkExperience(e: React.FormEvent) {
+  function startEditWorkExperience(w: Tables<"staff_work_experience">) {
+    setEditingWorkExpId(w.id);
+    setConvertingLegacyExpId(null);
+    setNewWorkExperience({
+      category: (w.category === "industry" ? "industry" : "teaching") as WorkExperienceCategory,
+      position: w.position || "",
+      organization: w.organization || "",
+      start_month: w.start_month ? String(w.start_month) : "",
+      start_year: w.start_year ? String(w.start_year) : "",
+      end_month: w.end_month ? String(w.end_month) : "",
+      end_year: w.end_year ? String(w.end_year) : "",
+      is_current: Boolean(w.is_current),
+      description: w.description || "",
+    });
+  }
+
+  function startConvertLegacyExperience(a: Tables<"staff_achievements">) {
+    const rawTitle = String(a.title || "").trim();
+    const atMatch = rawTitle.match(/^(.*?)\s+at\s+(.*)$/i);
+    const currentYear = new Date().getFullYear();
+    const parsedYear =
+      typeof a.year === "number" && a.year >= 1950 && a.year <= currentYear ? String(a.year) : "";
+    setEditingWorkExpId(null);
+    setConvertingLegacyExpId(a.id);
+    setNewWorkExperience({
+      category: "teaching",
+      position: atMatch ? atMatch[1].trim() : rawTitle,
+      organization: atMatch ? atMatch[2].trim() : "",
+      start_month: "",
+      start_year: parsedYear,
+      end_month: "",
+      end_year: "",
+      is_current: false,
+      description: a.description || "",
+    });
+  }
+
+  function cancelEditWorkExperience() {
+    setEditingWorkExpId(null);
+    setConvertingLegacyExpId(null);
+    setNewWorkExperience(emptyWorkExperience);
+  }
+
+  async function handleSaveWorkExperience(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedId) return;
     const error = validateWorkExperience(newWorkExperience);
@@ -727,9 +789,9 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       toast.error(error);
       return;
     }
+    setWorkExpSaving(true);
     try {
-      const { error: insertErr } = await (supabase as any).from("staff_work_experience").insert({
-        staff_id: selectedId,
+      const payload = {
         category: newWorkExperience.category,
         position: newWorkExperience.position.trim(),
         organization: newWorkExperience.organization.trim(),
@@ -739,27 +801,53 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
         end_year: newWorkExperience.is_current ? null : Number(newWorkExperience.end_year),
         is_current: newWorkExperience.is_current,
         description: newWorkExperience.description.trim() || null,
-        created_by: admin.id,
-      });
-      if (insertErr) throw insertErr;
-      toast.success("Work experience added!");
-      setNewWorkExperience(emptyWorkExperience);
-      loadDetails(selectedId);
-    } catch (err: any) {
-      toast.error(err.message);
+      };
+      if (editingWorkExpId) {
+        const { error: updateErr } = await supabase
+          .from("staff_work_experience")
+          .update({ ...payload, updated_by: admin.id })
+          .eq("id", editingWorkExpId);
+        if (updateErr) throw updateErr;
+        toast.success("Work experience updated!");
+      } else {
+        const { error: insertErr } = await supabase
+          .from("staff_work_experience")
+          .insert({
+            ...payload,
+            staff_id: selectedId,
+            created_by: admin.id,
+          });
+        if (insertErr) throw insertErr;
+        if (convertingLegacyExpId) {
+          const { error: legacyErr } = await supabase
+            .from("staff_achievements")
+            .update({ deleted_at: new Date().toISOString(), deleted_by: admin.id })
+            .eq("id", convertingLegacyExpId);
+          if (legacyErr) throw legacyErr;
+        }
+        toast.success("Work experience added!");
+      }
+      cancelEditWorkExperience();
+      await loadDetails(selectedId);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to save work experience.");
+    } finally {
+      setWorkExpSaving(false);
     }
   }
 
   async function handleDeleteWorkExperience(id: string) {
     try {
-      await (supabase as any)
+      const { error: delErr } = await supabase
         .from("staff_work_experience")
         .update({ deleted_at: new Date().toISOString(), deleted_by: admin.id })
         .eq("id", id);
+      if (delErr) throw delErr;
+      if (editingWorkExpId === id) cancelEditWorkExperience();
       toast.success("Removed.");
-      loadDetails(selectedId!);
-    } catch (err: any) {
-      toast.error(err.message);
+      await loadDetails(selectedId!);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to remove work experience.");
     }
   }
 
@@ -834,13 +922,32 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
   }, [departments, userScope]);
 
   const filteredStaff = useMemo(() => {
-    const q = searchQuery.toLowerCase();
-    const matched = !searchQuery
-      ? visibleStaffList
-      : visibleStaffList.filter((s) => {
-          const name = `${s.first_name || ""} ${s.last_name || ""}`.toLowerCase();
-          return name.includes(q) || (s.email || "").toLowerCase().includes(q);
-        });
+    const q = searchQuery.trim().toLowerCase();
+    const matched = visibleStaffList.filter((s) => {
+      if (q) {
+        const name = `${s.title || ""} ${s.first_name || ""} ${s.last_name || ""}`.toLowerCase();
+        const email = (s.email || "").toLowerCase();
+        if (!name.includes(q) && !email.includes(q)) return false;
+      }
+
+      if (departmentFilter !== "all") {
+        const list = s.staff_department_assignments ?? [];
+        if (departmentFilter === "__unassigned__") {
+          if (list.length > 0) return false;
+        } else if (!list.some((a: any) => a.department_id === departmentFilter)) {
+          return false;
+        }
+      }
+
+      const currentStatus = s.status || "draft";
+      if (statusFilter === "not_archived" && currentStatus === "archived") return false;
+      if (statusFilter === "published" && currentStatus !== "published") return false;
+      if (statusFilter === "draft" && currentStatus !== "draft") return false;
+      if (statusFilter === "archived" && currentStatus !== "archived") return false;
+
+      return true;
+    });
+
     if (sortBy !== "muster") return matched;
     return [...matched].sort((a, b) =>
       compareByMuster(
@@ -854,7 +961,16 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
         },
       ),
     );
-  }, [visibleStaffList, searchQuery, sortBy]);
+  }, [visibleStaffList, searchQuery, departmentFilter, statusFilter, sortBy]);
+
+  const hasActiveFilters =
+    searchQuery.trim() !== "" || departmentFilter !== "all" || statusFilter !== "all";
+
+  const resetFilters = () => {
+    setSearchQuery("");
+    setDepartmentFilter("all");
+    setStatusFilter("all");
+  };
 
   const designationGroups = useMemo(
     () =>
@@ -888,7 +1004,11 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
             <Users className="h-5 w-5 text-crimson" />
             Faculty &amp; Staff
           </h1>
-          <p className="text-xs text-slate-500 mt-0.5">{visibleStaffList.length} profiles total</p>
+          <p className="text-xs text-slate-500 mt-0.5">
+            {hasActiveFilters
+              ? `Showing ${filteredStaff.length} of ${visibleStaffList.length} profiles`
+              : `${visibleStaffList.length} profiles total`}
+          </p>
         </div>
         <div className="flex items-center gap-2">
           <button
@@ -1063,7 +1183,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       )}
 
       <div className="flex flex-wrap items-center gap-3">
-        <div className="relative w-full max-w-sm">
+        <div className="relative w-full max-w-xs sm:max-w-sm">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
           <input
             type="text"
@@ -1074,6 +1194,36 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
           />
         </div>
         <select
+          value={departmentFilter}
+          onChange={(e) => setDepartmentFilter(e.target.value)}
+          aria-label="Filter by department"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-crimson focus:outline-none"
+        >
+          <option value="all">All Departments</option>
+          {scopedDepartments.map((d) => (
+            <option key={d.id} value={d.id}>
+              {d.name}
+            </option>
+          ))}
+          {!scopedDepartmentIds && <option value="__unassigned__">Unassigned (No Dept)</option>}
+        </select>
+        <select
+          value={statusFilter}
+          onChange={(e) =>
+            setStatusFilter(
+              e.target.value as "all" | "not_archived" | "published" | "draft" | "archived",
+            )
+          }
+          aria-label="Filter by status"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-crimson focus:outline-none"
+        >
+          <option value="all">All Statuses</option>
+          <option value="not_archived">Not Archived</option>
+          <option value="published">Published</option>
+          <option value="draft">Draft</option>
+          <option value="archived">Archived</option>
+        </select>
+        <select
           value={sortBy}
           onChange={(e) => setSortBy(e.target.value as "name" | "muster")}
           aria-label="Sort staff"
@@ -1082,6 +1232,15 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
           <option value="name">Sort: Name</option>
           <option value="muster">Sort: Muster number</option>
         </select>
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={resetFilters}
+            className="text-xs font-medium text-crimson hover:underline"
+          >
+            Reset filters
+          </button>
+        )}
       </div>
 
       {listLoading ? (
@@ -1092,9 +1251,19 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
         <div className="flex h-48 flex-col items-center justify-center text-center rounded-xl border border-slate-200 bg-white">
           <Users className="h-10 w-10 text-slate-300" />
           <p className="mt-3 text-sm font-medium text-slate-500">No faculty profiles found</p>
-          <button onClick={openNew} className="mt-3 text-xs text-crimson hover:underline">
-            Add the first profile →
-          </button>
+          {hasActiveFilters ? (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="mt-3 text-xs text-crimson hover:underline"
+            >
+              Reset filters
+            </button>
+          ) : (
+            <button onClick={openNew} className="mt-3 text-xs text-crimson hover:underline">
+              Add the first profile →
+            </button>
+          )}
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
@@ -1152,7 +1321,9 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                       "inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold border",
                       staff.status === "published"
                         ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                        : "bg-slate-100 text-slate-500 border-slate-200",
+                        : staff.status === "archived"
+                          ? "bg-amber-50 text-amber-700 border-amber-200"
+                          : "bg-slate-100 text-slate-500 border-slate-200",
                     )}
                   >
                     {staff.status || "draft"}
@@ -1835,13 +2006,141 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
 
                   {activeTab === "experience" && (
                     <div className="space-y-5">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between">
+                          <h3 className="text-xs font-semibold text-zinc-300 uppercase tracking-wide">
+                            Recorded Work Experience ({workExperience.length})
+                          </h3>
+                        </div>
+                        {workExperience.length === 0 ? (
+                          <p className="rounded-xl border border-dashed border-zinc-800 p-5 text-center text-xs text-zinc-500">
+                            No work experience recorded yet.
+                          </p>
+                        ) : (
+                          workExperience.map((w) => {
+                            const isEditingThis = editingWorkExpId === w.id;
+                            return (
+                              <div
+                                key={w.id}
+                                className={cn(
+                                  "flex items-start justify-between gap-3 rounded-lg border p-3 transition",
+                                  isEditingThis
+                                    ? "border-crimson bg-crimson/10"
+                                    : "border-zinc-800 bg-zinc-900/40",
+                                )}
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-sm font-medium text-white">
+                                    {w.position}{" "}
+                                    <span className="text-zinc-400">· {w.organization}</span>
+                                  </p>
+                                  <p className="text-xs text-zinc-400 mt-0.5">
+                                    {MONTH_OPTIONS[w.start_month - 1]?.label} {w.start_year} —{" "}
+                                    {w.is_current
+                                      ? "Present"
+                                      : `${MONTH_OPTIONS[w.end_month - 1]?.label} ${w.end_year}`}
+                                    {" · "}
+                                    {
+                                      WORK_EXPERIENCE_CATEGORIES.find((c) => c.value === w.category)
+                                        ?.label
+                                    }
+                                  </p>
+                                  {w.description && (
+                                    <p className="text-xs text-zinc-400 mt-1 whitespace-pre-line">
+                                      {w.description}
+                                    </p>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <button
+                                    type="button"
+                                    title="Edit work experience"
+                                    onClick={() => startEditWorkExperience(w)}
+                                    className="rounded p-1.5 text-zinc-400 hover:bg-zinc-800 hover:text-white transition"
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    title="Delete work experience"
+                                    onClick={() => handleDeleteWorkExperience(w.id)}
+                                    className="rounded p-1.5 text-zinc-500 hover:bg-rose-500/10 hover:text-rose-400 transition"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })
+                        )}
+                      </div>
+
+                      {achievements.some((a) => a.type === "experience") && (
+                        <div className="space-y-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3">
+                          <h4 className="text-[11px] font-semibold uppercase tracking-wide text-amber-300">
+                            Legacy Experience Entries (Convert to Work Experience)
+                          </h4>
+                          {achievements
+                            .filter((a) => a.type === "experience")
+                            .map((a) => (
+                              <div
+                                key={a.id}
+                                className="flex items-start justify-between gap-3 rounded-lg border border-zinc-800 bg-zinc-900/50 p-3"
+                              >
+                                <div className="min-w-0 flex-1">
+                                  <p className="text-sm font-medium text-white">{a.title}</p>
+                                  {(a.year || a.description) && (
+                                    <p className="text-xs text-zinc-400 mt-0.5">
+                                      {a.year ? `Year: ${a.year}` : ""}
+                                      {a.year && a.description ? " · " : ""}
+                                      {a.description || ""}
+                                    </p>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => startConvertLegacyExperience(a)}
+                                    className="rounded border border-amber-500/40 px-2 py-1 text-[11px] font-medium text-amber-300 hover:bg-amber-500/10 transition"
+                                  >
+                                    Edit &amp; Convert
+                                  </button>
+                                  <button
+                                    type="button"
+                                    title="Delete legacy entry"
+                                    onClick={() => handleDeleteAchievement(a.id)}
+                                    className="rounded p-1 text-zinc-500 hover:bg-rose-500/10 hover:text-rose-400 transition"
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                        </div>
+                      )}
+
                       <form
-                        onSubmit={handleAddWorkExperience}
+                        onSubmit={handleSaveWorkExperience}
                         className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 space-y-3"
                       >
-                        <h3 className="text-xs font-semibold text-zinc-300 uppercase tracking-wide">
-                          Add Work Experience
-                        </h3>
+                        <div className="flex items-center justify-between">
+                          <h3 className="text-xs font-semibold text-zinc-300 uppercase tracking-wide">
+                            {editingWorkExpId
+                              ? "Update Work Experience"
+                              : convertingLegacyExpId
+                                ? "Convert & Add Work Experience"
+                                : "Add Work Experience"}
+                          </h3>
+                          {(editingWorkExpId || convertingLegacyExpId) && (
+                            <button
+                              type="button"
+                              onClick={cancelEditWorkExperience}
+                              className="text-xs text-zinc-400 hover:text-white transition"
+                            >
+                              Cancel
+                            </button>
+                          )}
+                        </div>
                         <div className="space-y-1">
                           <label className="field-label">Category</label>
                           <select
@@ -1986,57 +2285,30 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                             className="field-input resize-none"
                           />
                         </div>
-                        <div className="flex justify-end">
+                        <div className="flex justify-end gap-2">
+                          {(editingWorkExpId || convertingLegacyExpId) && (
+                            <button
+                              type="button"
+                              onClick={cancelEditWorkExperience}
+                              className="rounded-lg border border-zinc-700 px-3.5 py-1.5 text-xs font-medium text-zinc-300 hover:text-white transition"
+                            >
+                              Cancel
+                            </button>
+                          )}
                           <button
                             type="submit"
-                            className="rounded-lg bg-crimson px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-crimson/90 transition"
+                            disabled={workExpSaving}
+                            className="flex items-center gap-1.5 rounded-lg bg-crimson px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-crimson/90 disabled:opacity-50 transition"
                           >
-                            Add
+                            {workExpSaving && <Loader2 className="h-3 w-3 animate-spin" />}
+                            {editingWorkExpId
+                              ? "Save Changes"
+                              : convertingLegacyExpId
+                                ? "Save & Convert"
+                                : "Add"}
                           </button>
                         </div>
                       </form>
-
-                      <div className="space-y-2">
-                        {workExperience.length === 0 ? (
-                          <p className="rounded-xl border border-dashed border-zinc-800 p-6 text-center text-xs text-zinc-600">
-                            No work experience recorded yet.
-                          </p>
-                        ) : (
-                          workExperience.map((w) => (
-                            <div
-                              key={w.id}
-                              className="flex items-start justify-between rounded-lg border border-zinc-800 bg-zinc-900/40 p-3"
-                            >
-                              <div>
-                                <p className="text-sm font-medium text-white">
-                                  {w.position}{" "}
-                                  <span className="text-zinc-500">· {w.organization}</span>
-                                </p>
-                                <p className="text-xs text-zinc-500 mt-0.5">
-                                  {MONTH_OPTIONS[w.start_month - 1]?.label} {w.start_year} —{" "}
-                                  {w.is_current
-                                    ? "Present"
-                                    : `${MONTH_OPTIONS[w.end_month - 1]?.label} ${w.end_year}`}
-                                  {" · "}
-                                  {
-                                    WORK_EXPERIENCE_CATEGORIES.find((c) => c.value === w.category)
-                                      ?.label
-                                  }
-                                </p>
-                                {w.description && (
-                                  <p className="text-xs text-zinc-500 mt-0.5">{w.description}</p>
-                                )}
-                              </div>
-                              <button
-                                onClick={() => handleDeleteWorkExperience(w.id)}
-                                className="rounded p-1 text-zinc-600 hover:bg-rose-500/10 hover:text-rose-400 transition shrink-0"
-                              >
-                                <Trash2 className="h-3.5 w-3.5" />
-                              </button>
-                            </div>
-                          ))
-                        )}
-                      </div>
                     </div>
                   )}
 

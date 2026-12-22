@@ -16,6 +16,7 @@ import { DEFAULT_HERO_APPEARANCE } from "@/lib/theme";
 import { DEFAULT_MISC, getMiscSettings } from "@/lib/site-settings.functions";
 import { ORGANIZATION_ID, SITE_URL, absoluteUrl, metaDescription } from "@/lib/seo";
 import { JsonLd } from "@/components/site-next/JsonLd";
+import { getLatestCalendarsForCollegeSlug } from "@/lib/academic-calendars.functions";
 
 // ISR: this page reads from Supabase (not Next's fetch()), so without this
 // it re-queries the DB on every single request. Caching the render for 5
@@ -41,16 +42,25 @@ function byType(items: HomepageItems, type: string) {
 }
 
 async function loadCollege(slug: string) {
-  const [dbCollege, departments, globalItems, collegeItems, recruiters, appearance, misc] =
-    await Promise.all([
-      getCollegeBySlug(slug),
-      getDepartmentsByCollegeSlug(slug),
-      getGlobalHomepageItems(),
-      getCollegeHomepageItems(slug),
-      getRecruiterLogos(),
-      getHeroAppearance().catch(() => DEFAULT_HERO_APPEARANCE),
-      getMiscSettings().catch(() => DEFAULT_MISC),
-    ]);
+  const [
+    dbCollege,
+    departments,
+    globalItems,
+    collegeItems,
+    recruiters,
+    appearance,
+    misc,
+    academicCalendars,
+  ] = await Promise.all([
+    getCollegeBySlug(slug),
+    getDepartmentsByCollegeSlug(slug),
+    getGlobalHomepageItems(),
+    getCollegeHomepageItems(slug),
+    getRecruiterLogos(),
+    getHeroAppearance().catch(() => DEFAULT_HERO_APPEARANCE),
+    getMiscSettings().catch(() => DEFAULT_MISC),
+    getLatestCalendarsForCollegeSlug(slug).catch(() => []),
+  ]);
   if (!dbCollege) return null;
 
   function resolve(type: string) {
@@ -111,6 +121,7 @@ async function loadCollege(slug: string) {
     trustBadges,
     recruiters,
     departments,
+    academicCalendars,
   };
 
   return { college, appearance, ctaLabel: misc.cta_button_label };

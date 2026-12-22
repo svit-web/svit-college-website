@@ -3095,6 +3095,7 @@ export type Database = {
           id: string
           package_lpa: number | null
           photo_url: string | null
+          sort_order: number | null
           status: string
           student_name: string
           updated_at: string
@@ -3110,6 +3111,7 @@ export type Database = {
           id?: string
           package_lpa?: number | null
           photo_url?: string | null
+          sort_order?: number | null
           status?: string
           student_name?: string
           updated_at?: string
@@ -3125,6 +3127,7 @@ export type Database = {
           id?: string
           package_lpa?: number | null
           photo_url?: string | null
+          sort_order?: number | null
           status?: string
           student_name?: string
           updated_at?: string

@@ -22,7 +22,7 @@ const DEGREE_LABEL: Record<string, string> = {
   undergraduate: "Undergraduate",
   graduate: "Postgraduate",
   doctorate: "Doctorate",
-  certificate: "Certificate / Diploma",
+  certificate: "Diploma",
 };
 
 // Display order for the intake page only — independent of colleges.sort_order.
@@ -63,7 +63,7 @@ export default async function IntakeFeesPage() {
         subtitle="Programme-wise annual intake and tuition fees (per semester) across all SVIT colleges."
         crumbs={[
           { label: "Home", to: "/" },
-          { label: "Admissions", to: "/admissions" },
+          { label: "Programmes", to: "/courses" },
           { label: "Intake & Fees" },
         ]}
       />

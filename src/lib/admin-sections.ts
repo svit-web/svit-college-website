@@ -10,6 +10,7 @@
 // navigation) and AdminSidebar (link visibility).
 export const GLOBAL_ONLY_ROUTE_PREFIXES = [
   "/admin/homepage",
+  "/admin/careers",
   "/admin/tables/homepage_items",
   "/admin/tables/pages",
   "/admin/page-editors",
@@ -148,12 +149,14 @@ export const GLOBAL_ONLY_TABLE_IDS = new Set([
 // alongside the pre-existing 'campus_life' grant).
 export const ROUTE_SECTION_MAP: Record<string, string[]> = {
   "/admin/homepage": ["home_page"],
+  "/admin/careers": ["home_page"],
   "/admin/posts": ["news_events"],
   "/admin/tables/content_categories": ["news_events"],
-  "/admin/events": ["news_events"],
+  "/admin/events": ["news_events", "campus_life", "sports", "nss_ncc"],
   "/admin/inquiries": ["admissions"],
   "/admin/admissions-details": ["admissions"],
   "/admin/scholarships": ["admissions"],
+  "/admin/academic-calendars": ["academic_calendars"],
   "/admin/tnp-hub": ["placement"],
   "/admin/recruiters": ["placement"],
   "/admin/tables/placed_students": ["placement"],
@@ -164,12 +167,12 @@ export const ROUTE_SECTION_MAP: Record<string, string[]> = {
   "/admin/tables/accreditations": ["about_us"],
   "/admin/page-editors/about": ["about_us"],
   "/admin/sports": ["campus_life", "sports"],
-  "/admin/tables/achievements": ["campus_life", "sports"],
+  "/admin/tables/achievements": ["campus_life", "sports", "nss_ncc"],
   "/admin/tables/gallery_albums": ["campus_life"],
   "/admin/tables/gallery_media": ["campus_life"],
   "/admin/tables/student_clubs": ["campus_life"],
   "/admin/coe": ["campus_life"],
-  "/admin/nss-ncc": ["campus_life"],
+  "/admin/nss-ncc": ["campus_life", "sports", "nss_ncc"],
   "/admin/tables/center_equipment": ["campus_life"],
   "/admin/tables/center_programs": ["campus_life"],
   "/admin/tables/center_members": ["campus_life"],

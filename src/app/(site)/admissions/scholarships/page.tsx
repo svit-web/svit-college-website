@@ -43,14 +43,14 @@ function ScholarshipCard({ s }: { s: Scholarship }) {
         <h3 className="font-display text-lg font-medium text-navy leading-snug">{s.name}</h3>
         {s.provider && <p className="mt-0.5 text-xs text-ink-soft">{s.provider}</p>}
       </div>
-      {s.description && (
-        <p className="text-sm text-ink/70 text-justify leading-relaxed flex-1">{s.description}</p>
-      )}
       {s.eligibility && (
         <div className="bg-paper-deep px-4 py-3">
           <p className="text-xs font-medium text-ink-soft mb-1">Eligibility</p>
           <p className="text-sm text-ink/80">{s.eligibility}</p>
         </div>
+      )}
+      {s.description && (
+        <p className="text-sm text-ink/70 text-justify leading-relaxed">{s.description}</p>
       )}
     </div>
   );
@@ -75,7 +75,7 @@ export default async function ScholarshipsPage() {
         subtitle="We believe financial constraints should never stand in the way of education. Explore available scholarships and support programmes."
         crumbs={[
           { label: "Home", to: "/" },
-          { label: "Admissions", to: "/admissions" },
+          { label: "Programmes", to: "/courses" },
           { label: "Scholarships" },
         ]}
       />
@@ -118,8 +118,8 @@ export default async function ScholarshipsPage() {
           <p className="mt-3 text-sm text-ink-soft md:text-base">
             Our admissions team can guide you through the application and documentation process.
           </p>
-          <Link href="/admissions" className={`mt-6 ${pillPrimary}`}>
-            Contact Admissions Office
+          <Link href="/courses" className={`mt-6 ${pillPrimary}`}>
+            Explore Programmes
           </Link>
         </div>
       </section>

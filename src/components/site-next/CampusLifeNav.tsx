@@ -7,6 +7,7 @@ import {
   LibraryBig,
   Users,
   CalendarDays,
+  Medal,
   Trophy,
   Shield,
   Award,
@@ -23,6 +24,7 @@ const NAV: { to: string; label: string; icon: typeof Home; exact?: boolean }[] =
   { to: "/campus-life/sports-and-athletics", label: "Sports & Athletics", icon: Trophy },
   { to: "/campus-life/student-groups", label: "Student Groups", icon: Users },
   { to: "/campus-life/events", label: "Events", icon: CalendarDays },
+  { to: "/campus-life/achievements", label: "Achievements", icon: Medal },
   { to: COE_PATH, label: "Centre of Excellence", icon: Award },
   { to: NSS_NCC_PATH, label: "NSS / NCC", icon: Shield },
 ];
