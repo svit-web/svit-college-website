@@ -16,16 +16,15 @@ Handoff for a fresh agent. Read `CLAUDE.md`, `AGENTS.md` and `PRODUCT.md` first.
   - Batches 3 and 4 were pushed on 2026-12-22 together with the upstream merge `9f39c18`.
   - Batch 5 (`23780e5`, pushed 2026-12-22): AdminTrashPage, AdminSportsPage, AdminInquiriesPage.
     See "Batch 5 notes" below.
-- `npm run lint` (after batch 5): 170 `@typescript-eslint/no-explicit-any` errors in 5 files, plus 15
+  - Batch 6 (`4a3875c`, 2026-12-22): AdminMenusPage, AdminMediaPage, AdminHomepagePage.
+    See "Batch 6 notes" below.
+- `npm run lint` (after batch 6): 118 `@typescript-eslint/no-explicit-any` errors in 2 files. Before batch 6: 170 `@typescript-eslint/no-explicit-any` errors in 5 files, plus 15
   `<img>` warnings (leave those) and 13 `prettier/prettier` errors that came in with upstream
   commits `307e159` and `b20c94f` (not part of this cleanup; CI does not lint).
 - `npx tsc --noEmit` is clean. Keep it clean after every batch.
 
 | Errors | File |
 | --- | --- |
-| 14 | src/components/admin-next/pages/AdminMenusPage.tsx |
-| 17 | src/components/admin-next/pages/AdminMediaPage.tsx |
-| 21 | src/components/admin-next/pages/AdminHomepagePage.tsx |
 | 42 | src/components/admin-next/pages/AdminStaffWizardsPage.tsx (was 47; upstream `307e159` removed 5) |
 | 76 | src/components/admin-next/AdminCrudManager.tsx |
 
@@ -181,7 +180,30 @@ Covers AdminTrashPage (11), AdminSportsPage (12) and AdminInquiriesPage (14).
   - Sports: list, edit, save with no changes.
   - Inquiries: list, filter, detail view.
 
-## Batch 6: menus, media, homepage (52 errors)
+## Batch 6: menus, media, homepage (52 errors): done in `4a3875c`
+
+### Batch 6 notes
+
+- **Shared media types:** `src/components/admin-next/media-types.ts` holds `MediaFolder`/`MediaFile`
+  (full rows), the picker's `Pick` types and `toScopeLevel()`. No `eq("folder_id", null)` bug left.
+- **Homepage is `homepage_items` rows, not `app_settings` jsonb** (the plan text below was wrong).
+  The campus-life tile entity picker used a dynamic `any` table; it is now one typed query per
+  table (events/student_clubs/facilities), same filters. Option counts match SQL (14/27/143).
+- **Homepage no-change saves change the row hash once, then it stays stable.** The edit form has
+  always loaded NULL text columns as `""` and spreads the form into the payload, so the first save
+  writes empty strings (12 or 13 unsaved rows already had `""` from earlier admin saves). Not
+  caused by this batch; invisible on the public site. Second saves kept the hash.
+- **Pre-existing race (not fixed):** switching the Homepage scope while a reload is still running
+  can briefly show the previous scope's items (no request cancellation in `loadItems`).
+- **No audit triggers** on `homepage_items`, `menu_items` or `media_*`; `audit_logs` gets nothing.
+- **Click-through done:** Menus: all 3 trees fully expanded (counts match SQL), reorder down and
+  back, no-change saves on a `quote` and a `group` item (hash unchanged). Media: root and
+  subfolder, breadcrumbs, 2 file-detail no-change saves (hash unchanged), Create Folder dialog
+  opened and cancelled (upload not run). MediaLibraryPicker browse + search. Homepage: every
+  scope (counts match SQL), one no-change save per item type per scope (17 rows), entity options
+  for every tile link type, Add dialog cancelled. Local and live home page text identical (only
+  Cloudflare's email obfuscation differs). No console errors.
+
 
 Covers AdminMenusPage (14), AdminMediaPage (17) and AdminHomepagePage (21).
 
