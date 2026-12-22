@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { MediaUploader } from "@/components/admin-next/MediaUploader";
-import { MetadataEditor } from "@/components/admin-next/MetadataEditor";
+import { MetadataEditor, fromDbJson, type JsonValue } from "@/components/admin-next/MetadataEditor";
 import { HeroAppearancePanel } from "@/components/admin-next/pages/HeroAppearancePanel";
 import type { AdminUser } from "@/app/lib/auth/admin";
 import type { HeroAppearance } from "@/lib/theme";
@@ -25,6 +25,50 @@ import type { HomePopup } from "@/lib/home-popup";
 import { HomepageLayoutPanel } from "@/components/admin-next/pages/HomepageLayoutPanel";
 import { CollegePagesPanel } from "@/components/admin-next/pages/CollegePagesPanel";
 import type { HomepageLayoutEntry } from "@/lib/homepage-layout";
+import { errorMessage } from "@/lib/errors";
+import {
+  Constants,
+  type Database,
+  type Tables,
+  type TablesInsert,
+} from "@/integrations/supabase/types";
+
+type Enums = Database["public"]["Enums"];
+
+// The columns the items list loads and the edit form reads.
+const ITEM_COLUMNS =
+  "id, item_type, scope_type, college_id, title, subtitle, body, icon_name, eyebrow, title_accent, image_url, link_href, link_label, link_entity_type, link_entity_id, secondary_link_href, secondary_link_label, metadata, sort_order, is_active, status";
+
+type HomepageItem = Pick<
+  Tables<"homepage_items">,
+  | "id"
+  | "item_type"
+  | "scope_type"
+  | "college_id"
+  | "title"
+  | "subtitle"
+  | "body"
+  | "icon_name"
+  | "eyebrow"
+  | "title_accent"
+  | "image_url"
+  | "link_href"
+  | "link_label"
+  | "link_entity_type"
+  | "link_entity_id"
+  | "secondary_link_href"
+  | "secondary_link_label"
+  | "metadata"
+  | "sort_order"
+  | "is_active"
+  | "status"
+>;
+
+type EntityOption = { id: string; label: string };
+
+function toContentStatus(value: string): Enums["content_status"] {
+  return Constants.public.Enums.content_status.find((s) => s === value) ?? "published";
+}
 
 export function AdminHomepagePage({
   admin,
@@ -151,10 +195,33 @@ const TILE_LINK_TYPE_LABELS: Record<string, string> = {
   none: "No link (photo + text only)",
 };
 
-const EMPTY_FORM = {
+type HomepageForm = {
+  item_type: string;
+  scope_type: Enums["scope_level"];
+  college_id: string | null;
+  title: string;
+  subtitle: string;
+  body: string;
+  icon_name: string;
+  eyebrow: string;
+  title_accent: string;
+  image_url: string;
+  link_href: string;
+  link_label: string;
+  link_entity_type: string | null;
+  link_entity_id: string | null;
+  secondary_link_href: string;
+  secondary_link_label: string;
+  sort_order: number;
+  is_active: boolean;
+  status: Enums["content_status"];
+  metadata: JsonValue;
+};
+
+const EMPTY_FORM: HomepageForm = {
   item_type: "stat",
   scope_type: "global",
-  college_id: null as string | null,
+  college_id: null,
   title: "",
   subtitle: "",
   body: "",
@@ -164,8 +231,8 @@ const EMPTY_FORM = {
   image_url: "",
   link_href: "",
   link_label: "",
-  link_entity_type: "custom" as string | null,
-  link_entity_id: null as string | null,
+  link_entity_type: "custom",
+  link_entity_id: null,
   secondary_link_href: "",
   secondary_link_label: "",
   sort_order: 10,
@@ -173,19 +240,25 @@ const EMPTY_FORM = {
   status: "published",
   // slot (e.g. home_cta_banner), textSizes and image_alt live here — edited
   // via the typed MetadataEditor, not raw JSON.
-  metadata: {} as Record<string, any>,
+  metadata: {},
 };
+
+/** metadata.slot of a saved item (e.g. "home_cta_banner"), if any. */
+function metadataSlot(item: HomepageItem | null): unknown {
+  const meta = item?.metadata;
+  return meta !== null && typeof meta === "object" && !Array.isArray(meta) ? meta.slot : undefined;
+}
 
 function HomepageItemsManager({ userId }: { userId: string | undefined }) {
   const supabase = useMemo(() => createClient(), []);
   const [colleges, setColleges] = useState<{ id: string; name: string; code: string }[]>([]);
   const [selectedScope, setSelectedScope] = useState<"global" | string>("global");
-  const [items, setItems] = useState<any[]>([]);
+  const [items, setItems] = useState<HomepageItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<any | null>(null);
-  const [form, setForm] = useState({ ...EMPTY_FORM });
-  const [entityOptions, setEntityOptions] = useState<{ id: string; label: string }[]>([]);
+  const [editingItem, setEditingItem] = useState<HomepageItem | null>(null);
+  const [form, setForm] = useState<HomepageForm>({ ...EMPTY_FORM });
+  const [entityOptions, setEntityOptions] = useState<EntityOption[]>([]);
   const [loadingEntityOptions, setLoadingEntityOptions] = useState(false);
 
   useEffect(() => {
@@ -195,28 +268,55 @@ function HomepageItemsManager({ userId }: { userId: string | undefined }) {
       setEntityOptions([]);
       return;
     }
-    const table =
-      type === "facility" ? "facilities" : type === "student_club" ? "student_clubs" : "events";
-    const nameColumn = type === "event" ? "title" : "name";
     setLoadingEntityOptions(true);
-    let query = (supabase as any)
-      .from(table)
-      .select(`id, ${nameColumn}`)
-      .eq("status", "published")
-      .eq("has_detail_page", true)
-      .is("deleted_at", null);
-    // Facilities rows with a department_id are labs — they resolve via
-    // /departments/[dept]/labs/[slug], not the campus-life facilities path.
-    if (type === "facility") query = query.is("department_id", null);
-    query.order(nameColumn, { ascending: true }).then(({ data, error }: any) => {
-      if (error) {
-        toast.error(`Failed to load ${TILE_LINK_TYPE_LABELS[type]} options: ${error.message}`);
-        setEntityOptions([]);
-      } else {
-        setEntityOptions((data || []).map((row: any) => ({ id: row.id, label: row[nameColumn] })));
+    // Only published entities with their own detail page can be linked.
+    const loadOptions = async (): Promise<EntityOption[]> => {
+      if (type === "event") {
+        const { data, error } = await supabase
+          .from("events")
+          .select("id, title")
+          .eq("status", "published")
+          .eq("has_detail_page", true)
+          .is("deleted_at", null)
+          .order("title", { ascending: true });
+        if (error) throw error;
+        return (data || []).map((row) => ({ id: row.id, label: row.title }));
       }
-      setLoadingEntityOptions(false);
-    });
+      if (type === "student_club") {
+        const { data, error } = await supabase
+          .from("student_clubs")
+          .select("id, name")
+          .eq("status", "published")
+          .eq("has_detail_page", true)
+          .is("deleted_at", null)
+          .order("name", { ascending: true });
+        if (error) throw error;
+        return (data || []).map((row) => ({ id: row.id, label: row.name }));
+      }
+      // Facilities rows with a department_id are labs — they resolve via
+      // /departments/[dept]/labs/[slug], not the campus-life facilities path.
+      const { data, error } = await supabase
+        .from("facilities")
+        .select("id, name")
+        .eq("status", "published")
+        .eq("has_detail_page", true)
+        .is("deleted_at", null)
+        .is("department_id", null)
+        .order("name", { ascending: true });
+      if (error) throw error;
+      return (data || []).map((row) => ({ id: row.id, label: row.name }));
+    };
+    loadOptions().then(
+      (options) => {
+        setEntityOptions(options);
+        setLoadingEntityOptions(false);
+      },
+      (err) => {
+        toast.error(`Failed to load ${TILE_LINK_TYPE_LABELS[type]} options: ${errorMessage(err)}`);
+        setEntityOptions([]);
+        setLoadingEntityOptions(false);
+      },
+    );
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [form.item_type, form.link_entity_type]);
 
@@ -237,11 +337,9 @@ function HomepageItemsManager({ userId }: { userId: string | undefined }) {
   async function loadItems() {
     setLoading(true);
     try {
-      let query = (supabase as any)
+      let query = supabase
         .from("homepage_items")
-        .select(
-          "id, item_type, scope_type, college_id, title, subtitle, body, icon_name, eyebrow, title_accent, image_url, link_href, link_label, link_entity_type, link_entity_id, secondary_link_href, secondary_link_label, metadata, sort_order, is_active, status",
-        )
+        .select(ITEM_COLUMNS)
         .neq("item_type", "job")
         .is("deleted_at", null)
         .order("item_type", { ascending: true })
@@ -256,8 +354,8 @@ function HomepageItemsManager({ userId }: { userId: string | undefined }) {
       const { data, error } = await query;
       if (error) throw error;
       setItems(data || []);
-    } catch (err: any) {
-      toast.error(`Failed to load items: ${err.message}`);
+    } catch (err) {
+      toast.error(`Failed to load items: ${errorMessage(err)}`);
     } finally {
       setLoading(false);
     }
@@ -273,7 +371,7 @@ function HomepageItemsManager({ userId }: { userId: string | undefined }) {
     setIsModalOpen(true);
   }
 
-  function openEdit(item: any) {
+  function openEdit(item: HomepageItem) {
     setEditingItem(item);
     setForm({
       item_type: item.item_type || "stat",
@@ -295,7 +393,7 @@ function HomepageItemsManager({ userId }: { userId: string | undefined }) {
       sort_order: item.sort_order ?? 10,
       is_active: item.is_active ?? true,
       status: item.status || "published",
-      metadata: item.metadata ?? {},
+      metadata: fromDbJson(item.metadata),
     });
     setIsModalOpen(true);
   }
@@ -305,7 +403,7 @@ function HomepageItemsManager({ userId }: { userId: string | undefined }) {
     try {
       const isTile = form.item_type === "campus_life_tile";
       const linkEntityType = isTile ? form.link_entity_type : null;
-      const payload: any = {
+      const payload: TablesInsert<"homepage_items"> = {
         ...form,
         college_id: form.scope_type === "college" ? form.college_id : null,
         link_entity_type: linkEntityType,
@@ -322,14 +420,14 @@ function HomepageItemsManager({ userId }: { userId: string | undefined }) {
       };
 
       if (editingItem) {
-        const { error } = await (supabase as any)
+        const { error } = await supabase
           .from("homepage_items")
           .update(payload)
           .eq("id", editingItem.id);
         if (error) throw error;
         toast.success("Item updated!");
       } else {
-        const { error } = await (supabase as any)
+        const { error } = await supabase
           .from("homepage_items")
           .insert({ ...payload, created_by: userId });
         if (error) throw error;
@@ -337,14 +435,14 @@ function HomepageItemsManager({ userId }: { userId: string | undefined }) {
       }
       setIsModalOpen(false);
       loadItems();
-    } catch (err: any) {
-      toast.error(`Save failed: ${err.message}`);
+    } catch (err) {
+      toast.error(`Save failed: ${errorMessage(err)}`);
     }
   }
 
-  async function handleDelete(item: any) {
+  async function handleDelete(item: HomepageItem) {
     if (!confirm("Delete this item? It will move to the trash.")) return;
-    const { error } = await (supabase as any)
+    const { error } = await supabase
       .from("homepage_items")
       .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
       .eq("id", item.id);
@@ -362,15 +460,16 @@ function HomepageItemsManager({ userId }: { userId: string | undefined }) {
       acc[key].push(item);
       return acc;
     },
-    {} as Record<string, any[]>,
+    {} as Record<string, HomepageItem[]>,
   );
 
   // The homepage bottom banner's button text is the site-wide cta_button_label
   // setting (Settings → Call to Action), not this card's link_label.
   const isCtaBannerItem =
-    form.item_type === "promo_card" && (editingItem?.metadata as any)?.slot === "home_cta_banner";
+    form.item_type === "promo_card" && metadataSlot(editingItem) === "home_cta_banner";
 
-  const f = (key: keyof typeof EMPTY_FORM, val: any) => setForm((p) => ({ ...p, [key]: val }));
+  const f = <K extends keyof HomepageForm>(key: K, val: HomepageForm[K]) =>
+    setForm((p) => ({ ...p, [key]: val }));
 
   return (
     <div className="space-y-4">
@@ -426,11 +525,11 @@ function HomepageItemsManager({ userId }: { userId: string | undefined }) {
                   {ITEM_TYPE_LABELS[type] ?? type}
                 </span>
                 <span className="text-xs text-slate-400">
-                  {(typeItems as any[]).length} item{(typeItems as any[]).length !== 1 ? "s" : ""}
+                  {typeItems.length} item{typeItems.length !== 1 ? "s" : ""}
                 </span>
               </div>
               <div className="divide-y divide-slate-100">
-                {(typeItems as any[]).map((item) => (
+                {typeItems.map((item) => (
                   <div
                     key={item.id}
                     className="flex items-center justify-between px-4 py-3 hover:bg-slate-50 transition"
@@ -775,7 +874,7 @@ function HomepageItemsManager({ userId }: { userId: string | undefined }) {
                   <label className="text-xs font-semibold uppercase text-slate-600">Status</label>
                   <select
                     value={form.status}
-                    onChange={(e) => f("status", e.target.value)}
+                    onChange={(e) => f("status", toContentStatus(e.target.value))}
                     className="w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:outline-none"
                   >
                     <option value="published">Published</option>

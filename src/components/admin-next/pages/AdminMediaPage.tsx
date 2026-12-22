@@ -18,6 +18,13 @@ import {
 import { toast } from "sonner";
 import { uploadMediaFile } from "@/lib/upload-media-next";
 import type { AdminUser } from "@/app/lib/auth/admin";
+import { errorMessage } from "@/lib/errors";
+import {
+  toScopeLevel,
+  type MediaFile,
+  type MediaFolder,
+  type ScopeLevel,
+} from "@/components/admin-next/media-types";
 
 function formatBytes(bytes: number, decimals = 2) {
   if (!bytes) return "0 Bytes";
@@ -29,7 +36,7 @@ function formatBytes(bytes: number, decimals = 2) {
 }
 
 export function AdminMediaPage({ admin }: { admin: AdminUser }) {
-  const supabase = useMemo(() => createClient(), []) as any;
+  const supabase = useMemo(() => createClient(), []);
   const userId = admin.id;
 
   const userScope = useMemo(() => {
@@ -44,23 +51,31 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
   }, [admin.roles]);
 
   const [currentFolderId, setCurrentFolderId] = useState<string | null>(null);
-  const [folderHistory, setFolderHistory] = useState<any[]>([]);
+  const [folderHistory, setFolderHistory] = useState<MediaFolder[]>([]);
 
-  const [folders, setFolders] = useState<any[]>([]);
-  const [files, setFiles] = useState<any[]>([]);
+  const [folders, setFolders] = useState<MediaFolder[]>([]);
+  const [files, setFiles] = useState<MediaFile[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [isFolderModalOpen, setIsFolderModalOpen] = useState(false);
   const [newFolderName, setNewFolderName] = useState("");
-  const [editingFolder, setEditingFolder] = useState<any | null>(null);
+  const [editingFolder, setEditingFolder] = useState<MediaFolder | null>(null);
 
   const [isFileModalOpen, setIsFileModalOpen] = useState(false);
-  const [selectedFile, setSelectedFile] = useState<any | null>(null);
+  const [selectedFile, setSelectedFile] = useState<MediaFile | null>(null);
   const [altText, setAltText] = useState("");
   const [caption, setCaption] = useState("");
   const [updatingFile, setUpdatingFile] = useState(false);
 
   const [uploading, setUploading] = useState(false);
+
+  // New folders and files take the uploader's scope. An admin with no scope
+  // (never let into the dashboard) gets the same error the insert used to.
+  const requireScopeLevel = (): ScopeLevel => {
+    const level = toScopeLevel(userScope.level);
+    if (!level) throw new Error(`Invalid media scope: ${userScope.level}`);
+    return level;
+  };
 
   const loadDirectory = async () => {
     setLoading(true);
@@ -90,8 +105,8 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
       });
       if (filesErr) throw filesErr;
       setFiles(filesData || []);
-    } catch (err: any) {
-      toast.error(`Error loading media files: ${err.message}`);
+    } catch (err) {
+      toast.error(`Error loading media files: ${errorMessage(err)}`);
     } finally {
       setLoading(false);
     }
@@ -102,7 +117,7 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentFolderId, userScope.level, userScope.departmentId]);
 
-  const handleEnterFolder = (folder: any) => {
+  const handleEnterFolder = (folder: MediaFolder) => {
     setFolderHistory((prev) => [...prev, folder]);
     setCurrentFolderId(folder.id);
   };
@@ -112,13 +127,6 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
     if (!newFolderName.trim()) return;
 
     try {
-      const payload: Record<string, any> = {
-        name: newFolderName.trim(),
-        parent_id: currentFolderId,
-        scope_type: userScope.level === "global" ? "global" : userScope.level,
-        department_id: userScope.level === "department" ? userScope.departmentId : null,
-      };
-
       if (editingFolder) {
         const { error } = await supabase
           .from("media_folders")
@@ -127,7 +135,12 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
         if (error) throw error;
         toast.success("Folder renamed successfully!");
       } else {
-        const { error } = await supabase.from("media_folders").insert(payload);
+        const { error } = await supabase.from("media_folders").insert({
+          name: newFolderName.trim(),
+          parent_id: currentFolderId,
+          scope_type: requireScopeLevel(),
+          department_id: userScope.level === "department" ? userScope.departmentId : null,
+        });
         if (error) throw error;
         toast.success("Folder created successfully!");
       }
@@ -136,12 +149,12 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
       setNewFolderName("");
       setEditingFolder(null);
       loadDirectory();
-    } catch (err: any) {
-      toast.error(`Folder error: ${err.message}`);
+    } catch (err) {
+      toast.error(`Folder error: ${errorMessage(err)}`);
     }
   };
 
-  const handleDeleteFolder = async (folder: any, e: React.MouseEvent) => {
+  const handleDeleteFolder = async (folder: MediaFolder, e: React.MouseEvent) => {
     e.stopPropagation();
     const confirmed = window.confirm(`Are you sure you want to delete folder "${folder.name}"?`);
     if (!confirmed) return;
@@ -154,8 +167,8 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
       if (error) throw error;
       toast.success("Folder deleted.");
       loadDirectory();
-    } catch (err: any) {
-      toast.error(`Failed to delete folder: ${err.message}`);
+    } catch (err) {
+      toast.error(`Failed to delete folder: ${errorMessage(err)}`);
     }
   };
 
@@ -176,9 +189,9 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
         file_path: uploaded.publicUrl,
         mime_type: uploaded.mimeType || "application/octet-stream",
         file_size: uploaded.size,
-        scope_type: userScope.level === "global" ? "global" : userScope.level,
+        scope_type: requireScopeLevel(),
         department_id: userScope.level === "department" ? userScope.departmentId : null,
-        status: "published",
+        status: "published" as const,
       };
 
       const { error: dbErr } = await supabase.from("media_files").insert(payload);
@@ -186,14 +199,14 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
 
       toast.success("File uploaded to library successfully!");
       loadDirectory();
-    } catch (err: any) {
-      toast.error(`Upload failed: ${err.message}`);
+    } catch (err) {
+      toast.error(`Upload failed: ${errorMessage(err)}`);
     } finally {
       setUploading(false);
     }
   };
 
-  const handleOpenFileModal = (file: any) => {
+  const handleOpenFileModal = (file: MediaFile) => {
     setSelectedFile(file);
     setAltText(file.alt_text || "");
     setCaption(file.caption || "");
@@ -219,14 +232,14 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
       toast.success("File details updated!");
       setIsFileModalOpen(false);
       loadDirectory();
-    } catch (err: any) {
-      toast.error(`Failed to update details: ${err.message}`);
+    } catch (err) {
+      toast.error(`Failed to update details: ${errorMessage(err)}`);
     } finally {
       setUpdatingFile(false);
     }
   };
 
-  const handleDeleteFile = async (file: any) => {
+  const handleDeleteFile = async (file: MediaFile) => {
     const confirmed = window.confirm(
       `Move file "${file.filename}" to Trash? It can be restored from there.`,
     );
@@ -246,8 +259,8 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
       toast.success("File moved to Trash.");
       setIsFileModalOpen(false);
       loadDirectory();
-    } catch (err: any) {
-      toast.error(`Delete failed: ${err.message}`);
+    } catch (err) {
+      toast.error(`Delete failed: ${errorMessage(err)}`);
     }
   };
 
