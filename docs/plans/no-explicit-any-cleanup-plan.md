@@ -18,14 +18,16 @@ Handoff for a fresh agent. Read `CLAUDE.md`, `AGENTS.md` and `PRODUCT.md` first.
     See "Batch 5 notes" below.
   - Batch 6 (`4a3875c`, 2026-12-22): AdminMenusPage, AdminMediaPage, AdminHomepagePage.
     See "Batch 6 notes" below.
-- `npm run lint` (after batch 6): 118 `@typescript-eslint/no-explicit-any` errors in 2 files. Before batch 6: 170 `@typescript-eslint/no-explicit-any` errors in 5 files, plus 15
+  - Batch 7a (`b315461`, 2026-12-22): AdminStaffWizardsPage. See "Batch 7a notes" below.
+- `npm run lint` (after batch 7a): 76 `@typescript-eslint/no-explicit-any` errors in 1 file, and
+  8 upstream `prettier/prettier` errors (batch 7a's `eslint --fix` fixed the 5 that were in the
+  staff wizards file). Before batch 6: 170 `@typescript-eslint/no-explicit-any` errors in 5 files, plus 15
   `<img>` warnings (leave those) and 13 `prettier/prettier` errors that came in with upstream
   commits `307e159` and `b20c94f` (not part of this cleanup; CI does not lint).
 - `npx tsc --noEmit` is clean. Keep it clean after every batch.
 
 | Errors | File |
 | --- | --- |
-| 42 | src/components/admin-next/pages/AdminStaffWizardsPage.tsx (was 47; upstream `307e159` removed 5) |
 | 76 | src/components/admin-next/AdminCrudManager.tsx |
 
 To recount the errors per file:
@@ -217,7 +219,29 @@ Covers AdminMenusPage (14), AdminMediaPage (17) and AdminHomepagePage (21).
   - Media: browse root and subfolders, search, open the upload dialog. Don't upload unless needed.
   - Homepage: every section, save with no changes, check the hash. Also compare the live home page with the local one and confirm the text is identical.
 
-## Batch 7a: AdminStaffWizardsPage (42 errors, was 47)
+## Batch 7a: AdminStaffWizardsPage (42 errors, was 47): done in `b315461`
+
+### Batch 7a notes
+
+- **No import preview exists.** Both import dialogs parse and write in one step. The "preview" was
+  run with 2 `ZZ Test (delete me)` rows that fail validation before any write (faculty: unknown
+  designation, unknown post; achievements: unknown email). Both showed 0 created, 2 errors.
+- **General form:** `office_hours` and `social_links` are parsed from jsonb on load. Live data only
+  holds `{day, time}` strings and string links, and the save filters are unchanged, so no-change
+  saves keep the row hash (checked on 3 profiles).
+- **Dead filter removed:** `handleDeleteAssignment` filtered on `a.deleted_at`, which the query
+  never selects (it already loads only live rows). Now `assignments.length <= 1`; same behaviour.
+- **Other admins edit staff on prod during the day.** Several `staff_profiles` and
+  `staff_work_experience` rows changed during the test (Chirag Trivedi, Jigisha Patel). Compare
+  hashes on rows created before the baseline, and check `updated_at` against what you clicked.
+- **Click-through done:** list (449 cards, matches SQL), status/department/unassigned filters,
+  search and muster sort (all match SQL); every panel tab on 3 profiles (office hours, 3 social
+  links, 68 achievements, 2 assignments with posts); Posts picker opened; General no-change save
+  on 3 profiles and 3 work-experience no-change edits (hashes unchanged); Achievements and Add
+  Faculty forms opened (no writes); both import dialogs; Unassigned panel (95 rows, show deleted,
+  assign form opened and cancelled). Public `/departments/civ/staff`, `/staff/511-SPD` and
+  `/staff/3022-PDM` match the live site text. No console errors.
+
 
 - Highest-risk screen: it handles CSV faculty import (`src/lib/faculty-import.ts`, papaparse) and the staff wizards.
 - Type the parsed CSV rows. Reuse the `staff_profiles` `Update` type that batch 1 introduced in faculty-import.ts.
