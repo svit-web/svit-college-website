@@ -26,7 +26,7 @@ Handoff for a fresh agent. Read `CLAUDE.md`, `AGENTS.md` and `PRODUCT.md` first.
 | 14 | src/components/admin-next/pages/AdminMenusPage.tsx |
 | 17 | src/components/admin-next/pages/AdminMediaPage.tsx |
 | 21 | src/components/admin-next/pages/AdminHomepagePage.tsx |
-| 47 | src/components/admin-next/pages/AdminStaffWizardsPage.tsx |
+| 42 | src/components/admin-next/pages/AdminStaffWizardsPage.tsx (was 47; upstream `307e159` removed 5) |
 | 76 | src/components/admin-next/AdminCrudManager.tsx |
 
 To recount the errors per file:
