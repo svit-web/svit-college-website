@@ -8,19 +8,21 @@ Handoff for a fresh agent. Read `CLAUDE.md`, `AGENTS.md` and `PRODUCT.md` first.
 - Done:
   - Batch 1 (`2c8befa`): data layer and public components.
   - Batch 2 (`cd3688c`): 16 small admin files.
-  - Batch 3 (`9329fa2`, not pushed): SeoEditor, AdminLabsPage, library-admin.ts, EntryPhotosEditor
+  - Batch 3 (`9329fa2`): SeoEditor, AdminLabsPage, library-admin.ts, EntryPhotosEditor
     (plus a one-line `album_id` narrowing in AdminCenterPage and AdminLibraryPage). See "Batch 3 notes" below.
-  - Batch 4 (`94a3142`, not pushed): AdminPageEditor, center-admin.ts, AdminUserManagementPage
+  - Batch 4 (`94a3142`): AdminPageEditor, center-admin.ts, AdminUserManagementPage
     (plus MetadataEditor `fromDbJson()` and LeadershipMessagesEditor `parseLeadership()`).
     See "Batch 4 notes" below.
-- `npm run lint`: 212 `@typescript-eslint/no-explicit-any` errors in 8 files, plus 15 `<img>` warnings (leave those). No other errors.
+  - Batches 3 and 4 were pushed on 2026-12-22 together with the upstream merge `9f39c18`.
+  - Batch 5 (`23780e5`, not pushed): AdminTrashPage, AdminSportsPage, AdminInquiriesPage.
+    See "Batch 5 notes" below.
+- `npm run lint` (after batch 5): 170 `@typescript-eslint/no-explicit-any` errors in 5 files, plus 15
+  `<img>` warnings (leave those) and 13 `prettier/prettier` errors that came in with upstream
+  commits `307e159` and `b20c94f` (not part of this cleanup; CI does not lint).
 - `npx tsc --noEmit` is clean. Keep it clean after every batch.
 
 | Errors | File |
 | --- | --- |
-| 11 | src/components/admin-next/pages/AdminTrashPage.tsx |
-| 12 | src/components/admin-next/pages/AdminSportsPage.tsx |
-| 14 | src/components/admin-next/pages/AdminInquiriesPage.tsx |
 | 14 | src/components/admin-next/pages/AdminMenusPage.tsx |
 | 17 | src/components/admin-next/pages/AdminMediaPage.tsx |
 | 21 | src/components/admin-next/pages/AdminHomepagePage.tsx |
@@ -145,7 +147,29 @@ Covers AdminPageEditor (8), center-admin.ts (9) and AdminUserManagementPage (10)
   - Every Centre of Excellence tab.
   - User Management: list loads, roles show, the edit dialog opens. Do not toggle a real user without asking. If one is needed, use the sports_secretary demo account and only with the user's OK.
 
-## Batch 5: trash, sports, inquiries (37 errors)
+## Batch 5: trash, sports, inquiries (37 errors): done in `23780e5`
+
+### Batch 5 notes
+
+- **Restore already resets status.** The "known bug" below was fixed upstream before this batch:
+  restore sends `status: "published"` when the row has a `status` column.
+- **Pre-existing bug (not fixed):** `placed_students` has no `updated_by` column, but Trash restore
+  always sends `updated_by`, so restoring a placed student will fail. The generated types surfaced
+  it (`staff_achievements` and `staff_work_experience` also have no `status`, which the runtime
+  check already handles). Needs a separate `fix(trash)` commit.
+- **Trash typing:** `TrashTable` is the `as const` table list; rows are mapped to a small
+  `TrashRecord` (label, code, hasStatus). The restore payload goes through one commented
+  `TablesUpdate<TrashTable>` boundary cast because the table is picked at runtime.
+- **Sports Carrom row hash changed on a no-change save.** Rows migrated from facilities have `NULL`
+  coach/photo fields; the edit form has always loaded them as `""`, so the first save writes empty
+  strings. Unchanged code, invisible on the public site. Cricket's no-change save kept its hash.
+- **Scholarships page delete** (not AdminCrudManager) leaves `status` as is and writes no audit row.
+  The `ZZ Test` scholarship is now soft-deleted with `status = 'published'` (was `draft`).
+- **Click-through done:** Trash: all 50 tables load (counts checked against the DB), `ZZ Test`
+  scholarship restored (audit row written) and soft-deleted again. Sports: list, Cricket and
+  Carrom (nested metadata) edit + no-change save. Inquiries: both templates, search filter
+  (counts match SQL), template edit modal opened and cancelled. Inquiry hashes unchanged; no
+  console errors.
 
 Covers AdminTrashPage (11), AdminSportsPage (12) and AdminInquiriesPage (14).
 
