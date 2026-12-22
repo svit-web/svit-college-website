@@ -14,7 +14,7 @@ Handoff for a fresh agent. Read `CLAUDE.md`, `AGENTS.md` and `PRODUCT.md` first.
     (plus MetadataEditor `fromDbJson()` and LeadershipMessagesEditor `parseLeadership()`).
     See "Batch 4 notes" below.
   - Batches 3 and 4 were pushed on 2026-12-22 together with the upstream merge `9f39c18`.
-  - Batch 5 (`23780e5`, not pushed): AdminTrashPage, AdminSportsPage, AdminInquiriesPage.
+  - Batch 5 (`23780e5`, pushed 2026-12-22): AdminTrashPage, AdminSportsPage, AdminInquiriesPage.
     See "Batch 5 notes" below.
 - `npm run lint` (after batch 5): 170 `@typescript-eslint/no-explicit-any` errors in 5 files, plus 15
   `<img>` warnings (leave those) and 13 `prettier/prettier` errors that came in with upstream
@@ -195,7 +195,7 @@ Covers AdminMenusPage (14), AdminMediaPage (17) and AdminHomepagePage (21).
   - Media: browse root and subfolders, search, open the upload dialog. Don't upload unless needed.
   - Homepage: every section, save with no changes, check the hash. Also compare the live home page with the local one and confirm the text is identical.
 
-## Batch 7a: AdminStaffWizardsPage (47 errors)
+## Batch 7a: AdminStaffWizardsPage (42 errors, was 47)
 
 - Highest-risk screen: it handles CSV faculty import (`src/lib/faculty-import.ts`, papaparse) and the staff wizards.
 - Type the parsed CSV rows. Reuse the `staff_profiles` `Update` type that batch 1 introduced in faculty-import.ts.
