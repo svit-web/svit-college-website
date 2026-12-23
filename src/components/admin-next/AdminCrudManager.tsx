@@ -6,7 +6,12 @@ import { publicSupabase } from "@/lib/supabase-public";
 import { MediaUploader } from "./MediaUploader";
 import { SeoEditor } from "./SeoEditor";
 import { EntryPhotosEditor } from "./EntryPhotosEditor";
-import { MetadataEditor, MetadataListField } from "./MetadataEditor";
+import {
+  MetadataEditor,
+  MetadataListField,
+  type JsonObject,
+  type JsonValue,
+} from "./MetadataEditor";
 import { SearchableCombobox } from "./SearchableCombobox";
 import { sendPasswordResetForUser } from "@/app/admin/actions";
 import { useUserScope, type ScopeLevel } from "@/hooks/useUserScope";
@@ -35,6 +40,9 @@ import {
   getPaginationRowModel,
   getSortedRowModel,
   flexRender,
+  type CellContext,
+  type ColumnDef,
+  type HeaderContext,
   type SortingState,
 } from "@tanstack/react-table";
 import {
@@ -52,6 +60,108 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { NEW_ENTRY_IMAGE_FIT } from "@/lib/entry";
+import { errorMessage } from "@/lib/errors";
+import { toJson } from "@/lib/json";
+import type { Database, Json, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
+
+type TableName = keyof Database["public"]["Tables"];
+
+/** One column as reported by the get_table_schema_info RPC. */
+interface SchemaColumn {
+  name: string;
+  type: string;
+  is_nullable: boolean;
+  enum_values: string[] | null;
+}
+
+interface SchemaForeignKey {
+  column: string;
+  foreign_table: string;
+}
+
+interface TableSchema {
+  columns: SchemaColumn[];
+  primary_key: string;
+  foreign_keys: SchemaForeignKey[];
+}
+
+/**
+ * A row of whichever table this screen manages. Its columns are only known
+ * at runtime (from the schema RPC), so values are narrowed where they're used.
+ */
+type CrudRow = Record<string, unknown>;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
+function stringOrNull(value: unknown): string | null {
+  return typeof value === "string" ? value : null;
+}
+
+/** Parses the get_table_schema_info RPC result; null if it isn't a table schema. */
+function parseTableSchema(value: Json): TableSchema | null {
+  if (!isRecord(value) || typeof value.primary_key !== "string") return null;
+  const rawColumns = Array.isArray(value.columns) ? value.columns : [];
+  const rawForeignKeys = Array.isArray(value.foreign_keys) ? value.foreign_keys : [];
+  const columns: SchemaColumn[] = rawColumns.flatMap((c) =>
+    isRecord(c)
+      ? [
+          {
+            name: String(c.name),
+            type: String(c.type),
+            is_nullable: c.is_nullable === true,
+            enum_values: Array.isArray(c.enum_values) ? c.enum_values.map(String) : null,
+          },
+        ]
+      : [],
+  );
+  const foreign_keys: SchemaForeignKey[] = rawForeignKeys.flatMap((fk) =>
+    isRecord(fk) ? [{ column: String(fk.column), foreign_table: String(fk.foreign_table) }] : [],
+  );
+  return { columns, primary_key: value.primary_key, foreign_keys };
+}
+
+/** A form value as JSON for the MetadataEditor; values JSON can't hold become null. */
+function toJsonValue(value: unknown): JsonValue {
+  if (value === null || typeof value === "string" || typeof value === "boolean") return value;
+  if (typeof value === "number") return value;
+  if (Array.isArray(value)) return value.map(toJsonValue);
+  if (isRecord(value)) {
+    const out: JsonObject = {};
+    for (const [key, item] of Object.entries(value)) {
+      if (item !== undefined) out[key] = toJsonValue(item);
+    }
+    return out;
+  }
+  return null;
+}
+
+// Shared columns written to a runtime-chosen table. Only called when the live
+// schema has these columns; the generated per-table types can't express
+// "whichever table this is", so the payload is taken as its Update type.
+function softDeletePayload(userId: string, hasStatus: boolean): TablesUpdate<TableName> {
+  return {
+    deleted_at: new Date().toISOString(),
+    deleted_by: userId,
+    ...(hasStatus ? { status: "archived" } : {}),
+  } as TablesUpdate<TableName>;
+}
+
+function statusPayload(status: "published" | "draft", userId: string): TablesUpdate<TableName> {
+  return { status, updated_by: userId } as TablesUpdate<TableName>;
+}
+
+/** A text/select control's value: strings and numbers as-is, anything else empty. */
+function inputValue(value: unknown): string | number {
+  return typeof value === "string" || typeof value === "number" ? value : "";
+}
+
+/** A control's value with falsy values shown as "" (what `value || ""` did). */
+function textValue(value: unknown): string {
+  if (typeof value === "string") return value;
+  return typeof value === "number" && value !== 0 ? String(value) : "";
+}
 
 const TRAILING_ID_REGEX = /_id$/;
 const SEPARATOR_REGEX = /[_-]/g;
@@ -607,14 +717,16 @@ interface AdminCrudManagerProps {
 
 export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManagerProps) {
   const supabase = useMemo(() => createClient(), []);
-  const supabaseClient = supabase as any;
+  // The route picks the table at runtime; get_table_schema_info confirms it
+  // exists before anything is queried (schema stays null otherwise).
+  const table = tableId as TableName;
 
   const [schemaLoading, setSchemaLoading] = useState(true);
   const [dataLoading, setDataLoading] = useState(false);
   const [mutating, setMutating] = useState(false);
 
-  const [schema, setSchema] = useState<any>(null);
-  const [records, setRecords] = useState<any[]>([]);
+  const [schema, setSchema] = useState<TableSchema | null>(null);
+  const [records, setRecords] = useState<CrudRow[]>([]);
   const [recordCount, setRecordCount] = useState(0);
 
   const [page, setPage] = useState(0);
@@ -631,9 +743,9 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
   const [columnFilters, setColumnFilters] = useState<Record<string, string>>({});
 
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [editingRecord, setEditingRecord] = useState<any | null>(null);
+  const [editingRecord, setEditingRecord] = useState<CrudRow | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
-  const [formValues, setFormValues] = useState<Record<string, any>>({});
+  const [formValues, setFormValues] = useState<CrudRow>({});
   // Column names (on a new record only) still being live-derived from their
   // `autoGenerateFrom.source` field; typing directly into one removes it here.
   const [autoFields, setAutoFields] = useState<Set<string>>(new Set());
@@ -698,12 +810,12 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
     async function loadSchema() {
       setSchemaLoading(true);
       try {
-        const { data, error } = await supabaseClient.rpc("get_table_schema_info", {
+        const { data, error } = await supabase.rpc("get_table_schema_info", {
           target_table: tableId,
         });
 
         if (error) throw error;
-        setSchema(data);
+        setSchema(parseTableSchema(data));
 
         setRecords([]);
         setPage(0);
@@ -713,9 +825,9 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
         setScopeTypeFilter("");
         setColumnFilters({});
         setRowSelection({});
-      } catch (err: any) {
+      } catch (err) {
         console.error("Failed to load schema:", err);
-        toast.error(`Error loading table schema: ${err.message}`);
+        toast.error(`Error loading table schema: ${errorMessage(err)}`);
       } finally {
         setSchemaLoading(false);
       }
@@ -726,6 +838,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
 
   useEffect(() => {
     if (!schema?.foreign_keys || schema.foreign_keys.length === 0) return;
+    const foreignKeys = schema.foreign_keys;
 
     // The colleges a college- or department-level user belongs to; null for
     // everyone else (global admins see every college, trust/institute admins
@@ -745,11 +858,11 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
     async function loadFKOptions() {
       const cache: Record<string, Record<string, string>> = {};
       const options: Record<string, { value: string; label: string }[]> = {};
-      const hasCollegeFk = schema.foreign_keys.some((fk: any) => fk.foreign_table === "colleges");
+      const hasCollegeFk = foreignKeys.some((fk) => fk.foreign_table === "colleges");
       const ownCollegeIds = hasCollegeFk ? await resolveOwnCollegeIds().catch(() => null) : null;
 
       await Promise.all(
-        schema.foreign_keys.map(async (fk: any) => {
+        foreignKeys.map(async (fk) => {
           try {
             const isNameSplit = FK_NAME_SPLIT_TABLES.has(fk.foreign_table);
             const labelCol = isNameSplit
@@ -782,34 +895,39 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
               (tableId === "mous" &&
                 fk.foreign_table === "departments" &&
                 userScope.level === "section");
-            const client = (
-              readPublicly ? publicSupabase() : supabaseClient
-            ) as typeof supabaseClient;
-            let { data, error } = await client
-              .from(fk.foreign_table)
-              .select(selectCols)
-              .is("deleted_at", null)
-              .eq("status", "published")
-              .order(labelCol, { ascending: true });
+            const client = readPublicly ? publicSupabase() : supabase;
+            // Like tableId, the referenced table comes from the schema RPC.
+            const foreignTable = fk.foreign_table as TableName;
+            // The select list is built at runtime, so rows come back untyped
+            // and are read as plain records below.
+            const fetchRows = async (filtered: boolean) => {
+              const base = client.from(foreignTable).select(selectCols);
+              const query = filtered
+                ? base.is("deleted_at", null).eq("status" as string, "published")
+                : base;
+              const result = await query.order(labelCol, { ascending: true });
+              return { data: result.data as CrudRow[] | null, error: result.error };
+            };
+            let { data, error } = await fetchRows(true);
 
             if (error) {
-              ({ data, error } = await client
-                .from(fk.foreign_table)
-                .select(selectCols)
-                .order(labelCol, { ascending: true }));
+              ({ data, error } = await fetchRows(false));
             }
             if (error) throw error;
-            if (data && narrowToOwn) data = data.filter((row: any) => narrowToOwn.includes(row.id));
+            if (data && narrowToOwn) {
+              data = data.filter((row) => narrowToOwn.includes(String(row.id)));
+            }
 
             if (data) {
               cache[fk.foreign_table] = {};
-              options[fk.foreign_table] = data.map((row: any) => {
-                let display = row[labelCol] || row.id;
+              options[fk.foreign_table] = data.map((row) => {
+                const id = String(row.id);
+                let display = String(row[labelCol] || id);
                 if (isNameSplit) {
-                  display = `${row.first_name || ""} ${row.last_name || ""}`.trim() || row.id;
+                  display = `${row.first_name || ""} ${row.last_name || ""}`.trim() || id;
                 }
-                cache[fk.foreign_table][row.id] = display;
-                return { value: row.id, label: display };
+                cache[fk.foreign_table][id] = display;
+                return { value: id, label: display };
               });
             }
           } catch (err) {
@@ -844,9 +962,9 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
     setDataLoading(true);
 
     try {
-      let query = supabaseClient.from(tableId).select("*", { count: "exact" });
+      let query = supabase.from(table).select("*", { count: "exact" });
 
-      const cols = schema.columns.map((c: any) => c.name);
+      const cols = schema.columns.map((c) => c.name);
 
       if (userScope.level !== "global") {
         // A user can hold more than one role grant at the same scope tier
@@ -890,15 +1008,17 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
         } else if (sportsRowFilter.allowSports) {
           query = query.eq(sportsRowFilter.column, sportsRowFilter.value);
         } else if (sportsRowFilter.allowNssNcc && nssNccCenterId) {
-          query = query.eq("center_id", nssNccCenterId);
+          query = query.eq("center_id" as string, nssNccCenterId);
         }
       }
 
+      // Columns are checked against the live schema (cols) before filtering,
+      // so they're passed as plain strings rather than one table's names.
       if (departmentFilter && cols.includes("department_id")) {
-        query = query.eq("department_id", departmentFilter);
+        query = query.eq("department_id" as string, departmentFilter);
       }
       if (scopeTypeFilter && cols.includes("scope_type")) {
-        query = query.eq("scope_type", scopeTypeFilter);
+        query = query.eq("scope_type" as string, scopeTypeFilter);
       }
       for (const [column, value] of Object.entries(columnFilters)) {
         if (!value || !cols.includes(column)) continue;
@@ -951,9 +1071,9 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
 
       setRecords(data || []);
       setRecordCount(count || 0);
-    } catch (err: any) {
+    } catch (err) {
       console.error("Error loading data:", err);
-      toast.error(`Failed to load records: ${err.message}`);
+      toast.error(`Failed to load records: ${errorMessage(err)}`);
     } finally {
       setDataLoading(false);
     }
@@ -981,11 +1101,12 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
     setPage(0);
   }, [departmentFilter, scopeTypeFilter, columnFilters]);
 
-  const handleOpenModal = (record: any = null) => {
+  const handleOpenModal = (record: CrudRow | null = null) => {
+    if (!schema) return;
     setEditingRecord(record);
-    const initialValues: Record<string, any> = {};
+    const initialValues: CrudRow = {};
 
-    schema.columns.forEach((col: any) => {
+    schema.columns.forEach((col) => {
       if (
         col.name === "created_at" ||
         col.name === "updated_at" ||
@@ -1060,13 +1181,13 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
     setIsModalOpen(true);
   };
 
-  const handleFieldChange = (name: string, value: any) => {
+  const handleFieldChange = (name: string, value: unknown) => {
     setFormValues((prev) => {
       const next = { ...prev, [name]: value };
       if (autoFields.size > 0) {
         for (const [col, cfg] of Object.entries(TABLE_CONFIGS[tableId]?.fields ?? {})) {
           if (cfg.autoGenerateFrom?.source === name && autoFields.has(col)) {
-            next[col] = CODE_GENERATORS[cfg.autoGenerateFrom.variant](value ?? "");
+            next[col] = CODE_GENERATORS[cfg.autoGenerateFrom.variant](String(value ?? ""));
           }
         }
       }
@@ -1085,8 +1206,8 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
   const logAuditAction = async (
     action: "INSERT" | "UPDATE" | "DELETE",
     recordId: string,
-    oldValues: any,
-    newValues: any,
+    oldValues: CrudRow | null,
+    newValues: CrudRow | null,
   ) => {
     try {
       await supabase.from("audit_logs").insert({
@@ -1094,20 +1215,20 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
         action,
         table_name: tableId,
         record_id: recordId,
-        old_values: oldValues || {},
-        new_values: newValues || {},
-      } as any);
+        old_values: toJson(oldValues || {}),
+        new_values: toJson(newValues || {}),
+      } satisfies TablesInsert<"audit_logs">);
     } catch (err) {
       console.error("Failed to write to audit_logs:", err);
     }
   };
 
-  const buildPayload = (): Record<string, any> => {
-    const payload: Record<string, any> = {};
+  const buildPayload = (activeSchema: TableSchema): CrudRow => {
+    const payload: CrudRow = {};
 
-    schema.columns.forEach((col: any) => {
+    activeSchema.columns.forEach((col) => {
       if (
-        col.name === schema.primary_key ||
+        col.name === activeSchema.primary_key ||
         col.name === "created_at" ||
         col.name === "updated_at" ||
         col.name === "deleted_at" ||
@@ -1187,7 +1308,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
     // still hold a value from before the admin changed scope_type, and that
     // stale value would otherwise go straight into the payload. See
     // docs/audits/events-achievements-add-flow-2026-10.md #1/#2.
-    if (schema.columns.some((c: any) => c.name === "scope_type")) {
+    if (activeSchema.columns.some((c) => c.name === "scope_type")) {
       if (payload.scope_type !== "department" && "department_id" in payload) {
         payload.department_id = null;
       }
@@ -1248,39 +1369,48 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
   // Inserts or updates depending on editingRecord, writing the audit log
   // either way. Returns the saved row (synthesized for an update, since that
   // path doesn't select the row back).
-  const persistRecord = async (payload: Record<string, any>): Promise<any> => {
+  const persistRecord = async (
+    activeSchema: TableSchema,
+    payload: CrudRow,
+  ): Promise<CrudRow | null> => {
     if (editingRecord) {
-      const pkVal = editingRecord[schema.primary_key];
+      const pkVal = String(editingRecord[activeSchema.primary_key]);
 
-      if (schema.columns.some((c: any) => c.name === "updated_by")) {
+      if (activeSchema.columns.some((c) => c.name === "updated_by")) {
         payload.updated_by = admin.id;
       }
 
-      const { error } = await supabaseClient
-        .from(tableId)
-        .update(payload)
-        .eq(schema.primary_key, pkVal);
+      // payload is built from the live column list, so it is taken as the
+      // table's update type here; Postgres and RLS still check the write.
+      const { error } = await supabase
+        .from(table)
+        .update(payload as TablesUpdate<TableName>)
+        .eq(activeSchema.primary_key, pkVal);
       if (error) throw error;
 
       await logAuditAction("UPDATE", pkVal, editingRecord, payload);
       return { ...editingRecord, ...payload };
     }
 
-    if (schema.columns.some((c: any) => c.name === "created_by")) {
+    if (activeSchema.columns.some((c) => c.name === "created_by")) {
       payload.created_by = admin.id;
     }
 
-    const { data: insertedData, error } = await supabaseClient
-      .from(tableId)
-      .insert(payload)
+    // supabase-js can't check .insert() against a union of every table's
+    // Insert type (unlike .update()), and the table is only known at runtime.
+    // payload comes from the live column list; Postgres and RLS check it.
+    const { data: insertedData, error } = await supabase
+      .from(table)
+      .insert(payload as never)
       .select()
       .single();
     if (error) throw error;
 
-    if (insertedData) {
-      await logAuditAction("INSERT", insertedData[schema.primary_key], null, payload);
+    const inserted: CrudRow | null = insertedData;
+    if (inserted) {
+      await logAuditAction("INSERT", String(inserted[activeSchema.primary_key]), null, payload);
     }
-    return insertedData;
+    return inserted;
   };
 
   const handleSave = async (e: React.FormEvent) => {
@@ -1289,10 +1419,10 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
     setMutating(true);
 
     try {
-      const payload = buildPayload();
+      const payload = buildPayload(schema);
       const typedSlug =
         typeof payload.slug === "string" && payload.slug !== "" ? payload.slug : null;
-      const saved = await persistRecord(payload);
+      const saved = await persistRecord(schema, payload);
 
       setIsModalOpen(false);
       loadData();
@@ -1309,9 +1439,9 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
       } else {
         toast.success("Changes saved!", { duration: 3000 });
       }
-    } catch (err: any) {
+    } catch (err) {
       console.error("Mutation failed:", err);
-      toast.error(`Save failed: ${err.message}`);
+      toast.error(`Save failed: ${errorMessage(err)}`);
     } finally {
       setMutating(false);
     }
@@ -1323,31 +1453,32 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
   // inserts the row — the modal stays open and editingRecord switches this
   // form over to update mode for everything after.
   const ensureSaved = async (): Promise<string> => {
-    if (editingRecord) return editingRecord[schema.primary_key];
+    if (!schema) throw new Error("The table schema has not loaded.");
+    if (editingRecord) return String(editingRecord[schema.primary_key]);
     if (formRef.current && !formRef.current.reportValidity()) {
       throw new Error("Fill in the required fields above first.");
     }
-    const payload = buildPayload();
+    const payload = buildPayload(schema);
     // This insert happens before the admin has clicked Create Record — e.g.
     // dropping a photo onto a new record needs somewhere to attach the
     // upload to. Default to draft regardless of the form's chosen status so
     // an abandoned Cancel afterward doesn't leave a published page live on
     // the public site (see docs/audits/events-achievements-add-flow-2026-10.md #7).
-    if (schema.columns.some((c: any) => c.name === "status")) {
+    if (schema.columns.some((c) => c.name === "status")) {
       payload.status = "draft";
     }
-    const saved = await persistRecord(payload);
+    const saved = await persistRecord(schema, payload);
     if (!saved) throw new Error("Could not save this record.");
     setEditingRecord(saved);
     loadData();
-    return saved[schema.primary_key];
+    return String(saved[schema.primary_key]);
   };
 
-  const handleDelete = async (record: any) => {
+  const handleDelete = async (record: CrudRow) => {
     if (!schema) return;
-    const pkVal = record[schema.primary_key];
-    const isSoftDelete = schema.columns.some((c: any) => c.name === "deleted_at");
-    const hasStatusCol = schema.columns.some((c: any) => c.name === "status");
+    const pkVal = String(record[schema.primary_key]);
+    const isSoftDelete = schema.columns.some((c) => c.name === "deleted_at");
+    const hasStatusCol = schema.columns.some((c) => c.name === "status");
 
     const confirmed = window.confirm(
       `Are you sure you want to delete this record?${isSoftDelete ? " (This will move it to the bin/soft delete)." : " (This action is permanent)."}`,
@@ -1357,20 +1488,16 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
     setDataLoading(true);
     try {
       if (isSoftDelete) {
-        const { error } = await supabaseClient
-          .from(tableId)
-          .update({
-            deleted_at: new Date().toISOString(),
-            deleted_by: admin.id,
-            ...(hasStatusCol ? { status: "archived" } : {}),
-          })
+        const { error } = await supabase
+          .from(table)
+          .update(softDeletePayload(admin.id, hasStatusCol))
           .eq(schema.primary_key, pkVal);
 
         if (error) throw error;
 
         await logAuditAction("DELETE", pkVal, record, { deleted_at: new Date().toISOString() });
       } else {
-        const { error } = await supabaseClient.from(tableId).delete().eq(schema.primary_key, pkVal);
+        const { error } = await supabase.from(table).delete().eq(schema.primary_key, pkVal);
         if (error) throw error;
 
         await logAuditAction("DELETE", pkVal, record, null);
@@ -1378,17 +1505,17 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
       loadData();
 
       toast.success("Record deleted!", { duration: 3000 });
-    } catch (err: any) {
+    } catch (err) {
       console.error("Delete failed:", err);
-      toast.error(`Delete failed: ${err.message}`);
+      toast.error(`Delete failed: ${errorMessage(err)}`);
     } finally {
       setDataLoading(false);
     }
   };
 
-  const handleResetPassword = async (record: any) => {
+  const handleResetPassword = async (record: CrudRow) => {
     if (!schema) return;
-    const pkVal = record[schema.primary_key];
+    const pkVal = String(record[schema.primary_key]);
 
     const confirmed = window.confirm("Send a password reset email to this user?");
     if (!confirmed) return;
@@ -1398,9 +1525,9 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
       const result = await sendPasswordResetForUser(pkVal);
       toast.success(`Password reset email sent to ${result.email}`);
       await logAuditAction("UPDATE", pkVal, null, { action: "password_reset_requested" });
-    } catch (err: any) {
+    } catch (err) {
       console.error("Password reset failed:", err);
-      toast.error(`Failed to send reset email: ${err.message}`);
+      toast.error(`Failed to send reset email: ${errorMessage(err)}`);
     } finally {
       setDataLoading(false);
     }
@@ -1429,7 +1556,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
     const override = TABLE_CONFIGS[tableId]?.writePermissions?.resolve(userScope.level);
     if (override) return { ...none, ...override };
 
-    const cols = schema?.columns?.map((c: any) => c.name) || [];
+    const cols = schema?.columns?.map((c) => c.name) || [];
 
     if (userScope.level === "trust" && cols.includes("trust_id")) {
       return { insert: true, update: true, delete: true };
@@ -1462,8 +1589,8 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
     const tableFieldsForOrder = TABLE_CONFIGS[tableId]?.fields;
     if (!tableFieldsForOrder || !schema?.columns) return schema?.columns ?? [];
 
-    const afterMap: Record<string, any[]> = {};
-    const rest: any[] = [];
+    const afterMap: Record<string, SchemaColumn[]> = {};
+    const rest: SchemaColumn[] = [];
     for (const col of schema.columns) {
       const after = tableFieldsForOrder[col.name]?.renderAfter;
       if (after) {
@@ -1474,7 +1601,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
     }
     if (Object.keys(afterMap).length === 0) return schema.columns;
 
-    const result: any[] = [];
+    const result: SchemaColumn[] = [];
     for (const col of rest) {
       result.push(col);
       if (afterMap[col.name]) result.push(...afterMap[col.name]);
@@ -1482,16 +1609,14 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
     return result;
   }, [schema?.columns, tableId]);
 
-  const tableColumns = useMemo(() => {
+  const tableColumns = useMemo((): ColumnDef<CrudRow>[] => {
     if (!schema?.columns) return [];
 
-    const colsToDisplay = schema.columns.filter(
-      (col: any) => !HIDDEN_GRID_COLUMNS.includes(col.name),
-    );
+    const colsToDisplay = schema.columns.filter((col) => !HIDDEN_GRID_COLUMNS.includes(col.name));
 
-    const selectionColumn = {
+    const selectionColumn: ColumnDef<CrudRow> = {
       id: "select",
-      header: ({ table }: any) => (
+      header: ({ table }: HeaderContext<CrudRow, unknown>) => (
         <input
           type="checkbox"
           checked={table.getIsAllPageRowsSelected()}
@@ -1499,7 +1624,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
           className="h-4 w-4 rounded border-slate-300 bg-white text-crimson focus:ring-crimson focus:ring-offset-white cursor-pointer"
         />
       ),
-      cell: ({ row }: any) => (
+      cell: ({ row }: CellContext<CrudRow, unknown>) => (
         <input
           type="checkbox"
           checked={row.getIsSelected()}
@@ -1509,12 +1634,12 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
       ),
     };
 
-    const mappedColumns = colsToDisplay.map((col: any) => {
-      const fk = schema.foreign_keys?.find((f: any) => f.column === col.name);
+    const mappedColumns = colsToDisplay.map((col): ColumnDef<CrudRow> => {
+      const fk = schema.foreign_keys?.find((f) => f.column === col.name);
 
       return {
         accessorKey: col.name,
-        header: ({ column }: any) => (
+        header: ({ column }: HeaderContext<CrudRow, unknown>) => (
           <button
             onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
             className="flex items-center gap-1 font-semibold text-slate-600 hover:text-navy text-[11px]"
@@ -1523,14 +1648,15 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
             <ArrowUpDown className="h-3 w-3 opacity-40" />
           </button>
         ),
-        cell: ({ getValue }: any) => {
+        cell: ({ getValue }: CellContext<CrudRow, unknown>) => {
           const val = getValue();
           if (val === null || val === undefined) return <span className="text-slate-400">-</span>;
 
-          if (fk && fkCache[fk.foreign_table]?.[val]) {
+          const fkLabel = fk ? fkCache[fk.foreign_table]?.[String(val)] : undefined;
+          if (fkLabel) {
             return (
               <span className="inline-flex items-center rounded bg-slate-50 px-2 py-1 text-xs font-semibold text-crimson border border-slate-200">
-                {fkCache[fk.foreign_table][val]}
+                {fkLabel}
               </span>
             );
           }
@@ -1550,9 +1676,9 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
           if (col.name === "status") {
             return (
               <span
-                className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold border ${STATUS_STYLES[val] || "bg-slate-100 text-slate-600 border-slate-200"}`}
+                className={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-semibold border ${STATUS_STYLES[String(val)] || "bg-slate-100 text-slate-600 border-slate-200"}`}
               >
-                {val}
+                {String(val)}
               </span>
             );
           }
@@ -1570,7 +1696,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
     return canShowRowActions ? [selectionColumn, ...mappedColumns] : mappedColumns;
   }, [schema, fkCache, canShowRowActions, tableId]);
 
-  const table = useReactTable({
+  const reactTable = useReactTable({
     data: records,
     columns: tableColumns,
     pageCount: Math.ceil(recordCount / pageSize),
@@ -1612,8 +1738,8 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
     );
   }
 
-  const scopeTypeColumn = schema.columns.find((c: any) => c.name === "scope_type");
-  const hasDepartmentColumn = schema.columns.some((c: any) => c.name === "department_id");
+  const scopeTypeColumn = schema.columns.find((c) => c.name === "scope_type");
+  const hasDepartmentColumn = schema.columns.some((c) => c.name === "department_id");
 
   return (
     <div className="space-y-6">
@@ -1649,7 +1775,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
               title="Filter by scope type"
             >
               <option value="">All scope types</option>
-              {scopeTypeColumn.enum_values.map((v: string) => (
+              {scopeTypeColumn.enum_values.map((v) => (
                 <option key={v} value={v}>
                   {formatLabel(v)}
                 </option>
@@ -1658,15 +1784,15 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
           )}
 
           {(TABLE_CONFIGS[tableId]?.filters ?? []).map((column) => {
-            const col = schema.columns.find((c: any) => c.name === column);
+            const col = schema.columns.find((c) => c.name === column);
             if (!col) return null;
-            const fk = schema.foreign_keys?.find((f: any) => f.column === column);
+            const fk = schema.foreign_keys?.find((f) => f.column === column);
             const options: { value: string; label: string }[] = fk
               ? (fkOptions[fk.foreign_table] ?? [])
               : TABLE_CONFIGS[tableId]?.fields?.[column]?.options
                 ? TABLE_CONFIGS[tableId]!.fields![column]!.options!
                 : col.enum_values
-                  ? col.enum_values.map((v: string) => ({
+                  ? col.enum_values.map((v) => ({
                       value: v,
                       label:
                         TABLE_CONFIGS[tableId]?.fields?.[column]?.optionLabels?.[v] ??
@@ -1749,7 +1875,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              {table.getHeaderGroups().map((headerGroup) => (
+              {reactTable.getHeaderGroups().map((headerGroup) => (
                 <tr key={headerGroup.id} className="border-b border-slate-200 bg-slate-50">
                   {headerGroup.headers.map((header) => (
                     <th
@@ -1769,7 +1895,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
             </thead>
             <tbody>
               {records.length > 0 ? (
-                table.getRowModel().rows.map((row) => (
+                reactTable.getRowModel().rows.map((row) => (
                   <tr
                     key={row.id}
                     onClick={() => writePermissions.update && handleOpenModal(row.original)}
@@ -1902,7 +2028,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
               onSubmit={handleSave}
               className="space-y-4 max-h-[70vh] overflow-y-auto pr-1"
             >
-              {formColumns.map((col: any) => {
+              {formColumns.map((col) => {
                 if (
                   col.name === "created_at" ||
                   col.name === "updated_at" ||
@@ -1925,7 +2051,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                       </label>
                       <input
                         type="text"
-                        value={formValues[col.name] || ""}
+                        value={textValue(formValues[col.name])}
                         readOnly
                         className="w-full rounded border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-600 focus:outline-none"
                       />
@@ -1971,9 +2097,10 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                 // jsonb columns (metadata and friends) get the typed key-by-key
                 // editor with a raw-JSON toggle, not a bare textarea.
                 if (col.name === "metadata" || col.type === "jsonb") {
-                  const raw = formValues[col.name];
+                  const raw = toJsonValue(formValues[col.name]);
                   // A string here is a half-typed JSON draft: leave it to that view.
-                  const metadata = raw && typeof raw === "object" ? raw : raw ? null : {};
+                  const metadata: JsonObject | null =
+                    raw && typeof raw === "object" && !Array.isArray(raw) ? raw : raw ? null : {};
                   const lists =
                     (col.name === "metadata" && metadata
                       ? TABLE_CONFIGS[tableId]?.metadataLists
@@ -1985,7 +2112,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                           key={list.key}
                           label={list.label}
                           helpText={list.helpText}
-                          value={metadata[list.key]}
+                          value={metadata?.[list.key] ?? null}
                           onChange={(items) =>
                             handleFieldChange(col.name, { ...metadata, [list.key]: items })
                           }
@@ -2004,20 +2131,18 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                     <EntryPhotosEditor
                       key={col.name}
                       tableId={tableId}
-                      recordId={editingRecord ? editingRecord[schema.primary_key] : null}
+                      recordId={editingRecord ? String(editingRecord[schema.primary_key]) : null}
                       primaryKey={schema.primary_key}
                       values={formValues}
                       onChange={handleFieldChange}
-                      hasDetailPageField={schema.columns.some(
-                        (c: any) => c.name === "has_detail_page",
-                      )}
-                      hasImageFitField={schema.columns.some((c: any) => c.name === "image_fit")}
+                      hasDetailPageField={schema.columns.some((c) => c.name === "has_detail_page")}
+                      hasImageFitField={schema.columns.some((c) => c.name === "image_fit")}
                       onRequireSave={ensureSaved}
                     />
                   );
                 }
 
-                const fk = schema.foreign_keys?.find((f: any) => f.column === col.name);
+                const fk = schema.foreign_keys?.find((f) => f.column === col.name);
 
                 return (
                   <div key={col.name} className="space-y-1.5">
@@ -2037,7 +2162,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
 
                     {col.name === "seo_id" ? (
                       <SeoEditor
-                        seoId={formValues.seo_id}
+                        seoId={stringOrNull(formValues.seo_id)}
                         onChange={(newSeoId) => handleFieldChange("seo_id", newSeoId)}
                       />
                     ) : col.type === "boolean" ? (
@@ -2067,7 +2192,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                       <input
                         type="url"
                         placeholder="https://example.com"
-                        value={formValues[col.name] || ""}
+                        value={textValue(formValues[col.name])}
                         onChange={(e) => handleFieldChange(col.name, e.target.value)}
                         required={!col.is_nullable}
                         className="w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-crimson focus:outline-none focus:ring-1 focus:ring-crimson/50"
@@ -2076,7 +2201,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                       <input
                         type="text"
                         placeholder="e.g. pdf"
-                        value={formValues[col.name] || ""}
+                        value={textValue(formValues[col.name])}
                         onChange={(e) => handleFieldChange(col.name, e.target.value)}
                         required={!col.is_nullable}
                         className="w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-crimson focus:outline-none focus:ring-1 focus:ring-crimson/50"
@@ -2086,7 +2211,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                         col.name.includes("file")) &&
                       col.type === "text" ? (
                       <MediaUploader
-                        value={formValues[col.name] || ""}
+                        value={textValue(formValues[col.name])}
                         onChange={(url) => handleFieldChange(col.name, url)}
                         type={
                           col.name.includes("file") || col.name.includes("document")
@@ -2118,7 +2243,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                         if (tableFields?.[col.name]?.searchable) {
                           return (
                             <SearchableCombobox
-                              value={formValues[col.name] || ""}
+                              value={textValue(formValues[col.name])}
                               onChange={(val) => handleFieldChange(col.name, val)}
                               options={fkOptions[fk.foreign_table] ?? []}
                               placeholder={`-- Choose ${formatLabel(fk.foreign_table)} --`}
@@ -2131,7 +2256,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                         }
                         return (
                           <select
-                            value={formValues[col.name] || ""}
+                            value={textValue(formValues[col.name])}
                             onChange={(e) => handleFieldChange(col.name, e.target.value)}
                             required={isFieldRequired}
                             disabled={isFieldDisabled}
@@ -2148,17 +2273,15 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                       })()
                     ) : col.name === "status" ? (
                       <select
-                        value={formValues[col.name] || ""}
+                        value={textValue(formValues[col.name])}
                         onChange={(e) => handleFieldChange(col.name, e.target.value)}
                         className="w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-crimson focus:outline-none"
                       >
-                        {(col.enum_values ?? ["published", "draft", "archived"]).map(
-                          (v: string) => (
-                            <option key={v} value={v}>
-                              {formatLabel(v)}
-                            </option>
-                          ),
-                        )}
+                        {(col.enum_values ?? ["published", "draft", "archived"]).map((v) => (
+                          <option key={v} value={v}>
+                            {formatLabel(v)}
+                          </option>
+                        ))}
                       </select>
                     ) : col.type === "USER-DEFINED" && col.enum_values ? (
                       (() => {
@@ -2184,19 +2307,18 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                             : lockedScope
                               ? [scopeDefaultLevel ?? userScope.level]
                               : col.enum_values.filter(
-                                  (v: string) =>
-                                    !excluded.includes(v) || v === formValues[col.name],
+                                  (v) => !excluded.includes(v) || v === formValues[col.name],
                                 );
                         return (
                           <select
-                            value={formValues[col.name] || ""}
+                            value={textValue(formValues[col.name])}
                             onChange={(e) => handleFieldChange(col.name, e.target.value)}
                             required={!col.is_nullable}
                             disabled={lockedScope}
                             className="w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-crimson focus:outline-none disabled:opacity-60"
                           >
                             <option value="">-- Select --</option>
-                            {options.map((v: string) => (
+                            {options.map((v) => (
                               <option key={v} value={v}>
                                 {enumFieldConfig?.optionLabels?.[v] ?? formatLabel(v)}
                               </option>
@@ -2221,7 +2343,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                               (o) => o.value === sportsRowFilter!.value,
                             )
                           : tableFields![col.name]!.options!;
-                        const current = formValues[col.name];
+                        const current = textValue(formValues[col.name]);
                         // Keep a value that predates this dropdown (or was
                         // since removed from the list) selectable instead of
                         // silently blanking it on save.
@@ -2253,7 +2375,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                       col.name === "content" ||
                       col.name === "principal_message" ? (
                       <textarea
-                        value={formValues[col.name] || ""}
+                        value={textValue(formValues[col.name])}
                         onChange={(e) => handleFieldChange(col.name, e.target.value)}
                         required={!col.is_nullable}
                         rows={col.name === "principal_message" ? 6 : 3}
@@ -2262,7 +2384,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                     ) : col.type.startsWith("timestamp") || col.type === "date" ? (
                       <input
                         type="date"
-                        value={formValues[col.name] ? formValues[col.name].split("T")[0] : ""}
+                        value={textValue(formValues[col.name]).split("T")[0]}
                         onChange={(e) => handleFieldChange(col.name, e.target.value)}
                         required={!col.is_nullable}
                         className="w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-crimson focus:outline-none"
@@ -2278,7 +2400,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                           placeholder={
                             col.type === "ARRAY" ? "e.g. news, engineering, academic" : ""
                           }
-                          value={formValues[col.name] ?? ""}
+                          value={inputValue(formValues[col.name])}
                           onChange={(e) => handleFieldChange(col.name, e.target.value)}
                           required={!col.is_nullable}
                           className="w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-crimson focus:outline-none focus:ring-1 focus:ring-crimson/50"
@@ -2335,24 +2457,24 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
           <div className="h-4 w-px border-slate-200" />
 
           <div className="flex gap-2">
-            {writePermissions.update && schema.columns.some((c: any) => c.name === "status") && (
+            {writePermissions.update && schema.columns.some((c) => c.name === "status") && (
               <>
                 <button
                   onClick={async () => {
                     if (!schema) return;
-                    const selectedRows = table
+                    const selectedRows = reactTable
                       .getSelectedRowModel()
-                      .flatRows.map((r: any) => r.original);
-                    const selectedIds = selectedRows.map((r: any) => r[schema.primary_key]);
+                      .flatRows.map((r) => r.original);
+                    const selectedIds = selectedRows.map((r) => String(r[schema.primary_key]));
                     if (selectedIds.length === 0) return;
                     setDataLoading(true);
                     try {
                       const alreadyPublished = selectedRows.filter(
-                        (r: any) => r.status === "published",
+                        (r) => r.status === "published",
                       ).length;
-                      const { error } = await supabaseClient
-                        .from(tableId)
-                        .update({ status: "published", updated_by: admin.id })
+                      const { error } = await supabase
+                        .from(table)
+                        .update(statusPayload("published", admin.id))
                         .in(schema.primary_key, selectedIds);
                       if (error) throw error;
                       if (alreadyPublished === selectedIds.length) {
@@ -2362,16 +2484,16 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                       } else {
                         toast.success(`Successfully published ${selectedIds.length} records!`);
                       }
-                      const auditRows = selectedRows.map((row: any) => ({
+                      const auditRows = selectedRows.map((row) => ({
                         user_id: admin.id,
                         action: "UPDATE" as const,
                         table_name: tableId,
-                        record_id: row[schema.primary_key],
-                        old_values: row,
+                        record_id: String(row[schema.primary_key]),
+                        old_values: toJson(row),
                         new_values: { status: "published", updated_by: admin.id },
-                      }));
+                      })) satisfies TablesInsert<"audit_logs">[];
                       try {
-                        await supabase.from("audit_logs").insert(auditRows as any);
+                        await supabase.from("audit_logs").insert(auditRows);
                       } catch (err) {
                         // Audit logging is best-effort so it never blocks the
                         // action, but a silent failure hides a broken audit trail.
@@ -2379,8 +2501,8 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                       }
                       setRowSelection({});
                       loadData();
-                    } catch (err: any) {
-                      toast.error(`Bulk status update failed: ${err.message}`);
+                    } catch (err) {
+                      toast.error(`Bulk status update failed: ${errorMessage(err)}`);
                     } finally {
                       setDataLoading(false);
                     }
@@ -2392,19 +2514,17 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                 <button
                   onClick={async () => {
                     if (!schema) return;
-                    const selectedRows = table
+                    const selectedRows = reactTable
                       .getSelectedRowModel()
-                      .flatRows.map((r: any) => r.original);
-                    const selectedIds = selectedRows.map((r: any) => r[schema.primary_key]);
+                      .flatRows.map((r) => r.original);
+                    const selectedIds = selectedRows.map((r) => String(r[schema.primary_key]));
                     if (selectedIds.length === 0) return;
                     setDataLoading(true);
                     try {
-                      const alreadyDraft = selectedRows.filter(
-                        (r: any) => r.status === "draft",
-                      ).length;
-                      const { error } = await supabaseClient
-                        .from(tableId)
-                        .update({ status: "draft", updated_by: admin.id })
+                      const alreadyDraft = selectedRows.filter((r) => r.status === "draft").length;
+                      const { error } = await supabase
+                        .from(table)
+                        .update(statusPayload("draft", admin.id))
                         .in(schema.primary_key, selectedIds);
                       if (error) throw error;
                       if (alreadyDraft === selectedIds.length) {
@@ -2414,16 +2534,16 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                       } else {
                         toast.success(`Successfully set ${selectedIds.length} records to Draft!`);
                       }
-                      const auditRows = selectedRows.map((row: any) => ({
+                      const auditRows = selectedRows.map((row) => ({
                         user_id: admin.id,
                         action: "UPDATE" as const,
                         table_name: tableId,
-                        record_id: row[schema.primary_key],
-                        old_values: row,
+                        record_id: String(row[schema.primary_key]),
+                        old_values: toJson(row),
                         new_values: { status: "draft", updated_by: admin.id },
-                      }));
+                      })) satisfies TablesInsert<"audit_logs">[];
                       try {
-                        await supabase.from("audit_logs").insert(auditRows as any);
+                        await supabase.from("audit_logs").insert(auditRows);
                       } catch (err) {
                         // Audit logging is best-effort so it never blocks the
                         // action, but a silent failure hides a broken audit trail.
@@ -2431,8 +2551,8 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                       }
                       setRowSelection({});
                       loadData();
-                    } catch (err: any) {
-                      toast.error(`Bulk status update failed: ${err.message}`);
+                    } catch (err) {
+                      toast.error(`Bulk status update failed: ${errorMessage(err)}`);
                     } finally {
                       setDataLoading(false);
                     }
@@ -2448,13 +2568,13 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
               <button
                 onClick={async () => {
                   if (!schema) return;
-                  const selectedRows = table
+                  const selectedRows = reactTable
                     .getSelectedRowModel()
-                    .flatRows.map((r: any) => r.original);
-                  const selectedIds = selectedRows.map((r: any) => r[schema.primary_key]);
+                    .flatRows.map((r) => r.original);
+                  const selectedIds = selectedRows.map((r) => String(r[schema.primary_key]));
                   if (selectedIds.length === 0) return;
-                  const isSoftDelete = schema.columns.some((c: any) => c.name === "deleted_at");
-                  const hasStatusCol = schema.columns.some((c: any) => c.name === "status");
+                  const isSoftDelete = schema.columns.some((c) => c.name === "deleted_at");
+                  const hasStatusCol = schema.columns.some((c) => c.name === "status");
                   const confirmed = window.confirm(
                     `Are you sure you want to delete these ${selectedIds.length} records?${isSoftDelete ? " (They will move to the trash bin)." : " (This action is permanent)."}`,
                   );
@@ -2462,51 +2582,47 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                   setDataLoading(true);
                   try {
                     if (isSoftDelete) {
-                      const { error } = await supabaseClient
-                        .from(tableId)
-                        .update({
-                          deleted_at: new Date().toISOString(),
-                          deleted_by: admin.id,
-                          ...(hasStatusCol ? { status: "archived" } : {}),
-                        })
+                      const { error } = await supabase
+                        .from(table)
+                        .update(softDeletePayload(admin.id, hasStatusCol))
                         .in(schema.primary_key, selectedIds);
                       if (error) throw error;
                       toast.success(`Successfully soft-deleted ${selectedIds.length} records!`);
                       const deletedAt = new Date().toISOString();
-                      const auditRows = selectedRows.map((row: any) => ({
+                      const auditRows = selectedRows.map((row) => ({
                         user_id: admin.id,
                         action: "DELETE" as const,
                         table_name: tableId,
-                        record_id: row[schema.primary_key],
-                        old_values: row,
+                        record_id: String(row[schema.primary_key]),
+                        old_values: toJson(row),
                         new_values: { deleted_at: deletedAt },
-                      }));
+                      })) satisfies TablesInsert<"audit_logs">[];
                       try {
-                        await supabase.from("audit_logs").insert(auditRows as any);
+                        await supabase.from("audit_logs").insert(auditRows);
                       } catch (err) {
                         // Audit logging is best-effort so it never blocks the
                         // action, but a silent failure hides a broken audit trail.
                         console.error("Failed to write audit log", err);
                       }
                     } else {
-                      const { error } = await supabaseClient
-                        .from(tableId)
+                      const { error } = await supabase
+                        .from(table)
                         .delete()
                         .in(schema.primary_key, selectedIds);
                       if (error) throw error;
                       toast.success(
                         `Successfully permanently deleted ${selectedIds.length} records!`,
                       );
-                      const auditRows = selectedRows.map((row: any) => ({
+                      const auditRows = selectedRows.map((row) => ({
                         user_id: admin.id,
                         action: "DELETE" as const,
                         table_name: tableId,
-                        record_id: row[schema.primary_key],
-                        old_values: row,
+                        record_id: String(row[schema.primary_key]),
+                        old_values: toJson(row),
                         new_values: null,
-                      }));
+                      })) satisfies TablesInsert<"audit_logs">[];
                       try {
-                        await supabase.from("audit_logs").insert(auditRows as any);
+                        await supabase.from("audit_logs").insert(auditRows);
                       } catch (err) {
                         // Audit logging is best-effort so it never blocks the
                         // action, but a silent failure hides a broken audit trail.
@@ -2515,8 +2631,8 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                     }
                     setRowSelection({});
                     loadData();
-                  } catch (err: any) {
-                    toast.error(`Bulk delete failed: ${err.message}`);
+                  } catch (err) {
+                    toast.error(`Bulk delete failed: ${errorMessage(err)}`);
                   } finally {
                     setDataLoading(false);
                   }
