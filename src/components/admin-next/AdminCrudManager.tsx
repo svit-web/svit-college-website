@@ -2402,7 +2402,9 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                           }
                           value={inputValue(formValues[col.name])}
                           onChange={(e) => handleFieldChange(col.name, e.target.value)}
-                          required={!col.is_nullable}
+                          // An empty list is a valid value for a NOT NULL array
+                          // column (they default to '{}'), so it is never required.
+                          required={!col.is_nullable && col.type !== "ARRAY"}
                           className="w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-crimson focus:outline-none focus:ring-1 focus:ring-crimson/50"
                         />
                         {col.type === "ARRAY" && (
