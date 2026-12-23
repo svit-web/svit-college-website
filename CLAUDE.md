@@ -107,7 +107,8 @@ gallery/[albumId], news, downloads, grievance, alumni, etc. Dependent pages have
   still reference TanStack routes/old counts). Treat the code and live DB as truth; `docs/migration/NEXTJS_MIGRATION_PHASE7_8_STATUS.md`
   is the latest migration status.
 - Remaining cutover items (Vercel preview parity, production steps) need the owner's access.
-- `typedRoutes` is disabled; no `.env.example` exists. Some `any` casts in the data layer/`admin.ts`.
+- `typedRoutes` is disabled; no `.env.example` exists. No explicit `any` is left (lint enforces it);
+  dynamic-table admin code (CRUD manager, Trash) narrows at one commented boundary cast instead.
 - Supabase project ref for the MCP server is in `.mcp.json`; migrations are applied to a live DB
   that has drifted from tracked history before. Inspect the live schema before writing migrations.
 - **A second, self-hosted Supabase instance** (college server) is **production**: the site runs

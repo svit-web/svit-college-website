@@ -19,16 +19,17 @@ Handoff for a fresh agent. Read `CLAUDE.md`, `AGENTS.md` and `PRODUCT.md` first.
   - Batch 6 (`4a3875c`, 2026-12-22): AdminMenusPage, AdminMediaPage, AdminHomepagePage.
     See "Batch 6 notes" below.
   - Batch 7a (`b315461`, 2026-12-22): AdminStaffWizardsPage. See "Batch 7a notes" below.
-- `npm run lint` (after batch 7a): 76 `@typescript-eslint/no-explicit-any` errors in 1 file, and
-  8 upstream `prettier/prettier` errors (batch 7a's `eslint --fix` fixed the 5 that were in the
-  staff wizards file). Before batch 6: 170 `@typescript-eslint/no-explicit-any` errors in 5 files, plus 15
+  - Batch 7b (`b8e8059`, 2026-12-23): AdminCrudManager, plus `fix(admin)` `074f41f`. See "Batch 7b notes".
+- **Cleanup complete.** `npm run lint` (after batch 7b): 0 `@typescript-eslint/no-explicit-any`
+  errors, 8 upstream `prettier/prettier` errors (batch 7a's `eslint --fix` fixed the 5 that were in
+  the staff wizards file) and 15 `<img>` warnings. Change log entry 23. Before batch 6: 170 `@typescript-eslint/no-explicit-any` errors in 5 files, plus 15
   `<img>` warnings (leave those) and 13 `prettier/prettier` errors that came in with upstream
   commits `307e159` and `b20c94f` (not part of this cleanup; CI does not lint).
 - `npx tsc --noEmit` is clean. Keep it clean after every batch.
 
 | Errors | File |
 | --- | --- |
-| 76 | src/components/admin-next/AdminCrudManager.tsx |
+| 0 | (none left) |
 
 To recount the errors per file:
 
@@ -252,7 +253,35 @@ Covers AdminMenusPage (14), AdminMediaPage (17) and AdminHomepagePage (21).
   - Check the staff list and one staff profile page against the live site.
 - Commit 7a on its own.
 
-## Batch 7b: AdminCrudManager (76 errors)
+## Batch 7b: AdminCrudManager (76 errors): done in `b8e8059`
+
+### Batch 7b notes
+
+- **Typing:** `get_table_schema_info` is parsed into `TableSchema`; rows are `CrudRow`
+  (`Record<string, unknown>`), narrowed at the controls by `textValue` (same as `value || ""`),
+  `inputValue` and `toJsonValue`. `tableId` is taken as the `TableName` union once (the schema RPC
+  confirms it exists). Select, filters, update and delete type-check on the union; literal column
+  names that not every table has are passed `as string` (checked against the live columns first).
+- **Insert boundary:** supabase-js rejects `.insert()` on the table-name union, and a generic
+  `<T extends TableName>` helper doesn't help either. The one insert uses a commented `as never`.
+  Updates use `TablesUpdate<TableName>` (`softDeletePayload`, `statusPayload`, `persistRecord`).
+- **Bug fixed (`074f41f`):** NOT NULL array columns (`menu_items.permissions_required`,
+  `media_files.tags`) were marked required, so an untouched edit could not be saved. Pre-existing.
+- **Scope-typed tables send `college_id: null`** for department-scoped rows; the DB trigger
+  re-derives it, so the row is unchanged (the app's audit row shows the diff, the trigger's doesn't).
+- **Another admin edited an achievement during the test**, which changed the table hash. The DB
+  trigger's full-row audit entries showed only `updated_at`/`updated_by` changing on every row I saved.
+- **Click-through done:** all 36 `/admin/tables/*` screens plus `/admin/colleges`, `/admin/events`,
+  `/admin/posts`, `/admin/recruiters` load with row counts matching SQL; department, scope-type and
+  per-table filters (events, achievements, menu_items, courses), search, page size and paging match
+  SQL; FK labels render. No-change saves on 14 tables (events, courses, departments, board_members,
+  menu_items, media_files, recruiters, placed_students, library_info_items, pages (About validation),
+  gallery_albums, achievements, colleges): hashes unchanged. `content_categories` insert of
+  `ZZ Test (delete me)` (slug auto-generated, kept on rename), edit, soft delete (status archived,
+  INSERT/UPDATE/DELETE audit rows), listed in Trash.
+- **Not tested:** bulk Publish / Draft / Bulk Delete (same payloads, now via the typed helpers),
+  password reset, viewing as a scoped editor (no scoped account provided).
+
 
 - Generic engine behind every `/admin/tables/*` screen.
 - Make it generic over the table name: `TableName extends keyof Database["public"]["Tables"]`, with `Row = Tables<T>`.
