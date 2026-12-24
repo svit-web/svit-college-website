@@ -7,7 +7,7 @@ export interface AboutPageData {
   coreValues: string[];
   history: {
     introText: string;
-    milestones: { year: string; milestone: string }[];
+    milestones: { year: string; title?: string; milestone: string }[];
     closingText?: string;
   };
   vision: { visionText: string };

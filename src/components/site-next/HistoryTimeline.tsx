@@ -14,7 +14,7 @@ import {
 import { Reveal } from "@/components/site-next/Reveal";
 import { cn } from "@/lib/utils";
 
-export type HistoryMilestone = { year: string; milestone: string };
+export type HistoryMilestone = { year: string; title?: string; milestone: string };
 
 // Each milestone gets an icon and a short label picked from its own text, so
 // new milestones added in the admin get a fitting one without an extra field.
@@ -60,7 +60,7 @@ export function HistoryTimeline({ milestones }: { milestones: HistoryMilestone[]
       />
       <ol className="relative space-y-6 md:space-y-2">
         {items.map((m, i) => {
-          const { icon: Icon, label } = kindOf(m.milestone);
+          const { icon: Icon, label } = kindOf(`${m.title ?? ""} ${m.milestone}`);
           // Cards alternate sides on desktop; the year sits across the spine.
           const cardLeft = i % 2 === 0;
           return (
@@ -114,7 +114,7 @@ export function HistoryTimeline({ milestones }: { milestones: HistoryMilestone[]
                     />
                     <div className="flex items-baseline justify-between gap-3">
                       <span className="text-[11px] font-medium uppercase tracking-[0.2em] text-crimson">
-                        {label}
+                        {m.title?.trim() || label}
                       </span>
                       <span className="font-display text-xl font-medium text-navy md:hidden">
                         {m.year}

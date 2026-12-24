@@ -61,6 +61,8 @@ export interface MetadataEditorGroup {
   title: string;
   description?: string;
   keys: string[];
+  /** Nested object keys left out of the form view for a single-key section, kept on save. */
+  hiddenFields?: string[];
 }
 
 export function shiftOpenIndexes(
@@ -244,7 +246,18 @@ function valueBadge(val: JsonValue): string | undefined {
 
 const PREVIEW_KEYS = ["title", "name", "label", "year", "platform", "body", "q", "n"];
 
+// Optional keys to always surface in order on array item objects even if missing in older DB rows.
+const ARRAY_ITEM_EXPECTED_KEYS: Record<string, string[]> = {
+  milestones: ["year", "title", "milestone"],
+};
+
 function itemPreviewTitle(item: JsonObject, index: number): string {
+  const year = typeof item.year === "string" ? item.year.trim() : "";
+  const title = typeof item.title === "string" ? item.title.trim() : "";
+  if (year && title) {
+    const clean = title.length > 36 ? `${title.slice(0, 36)}…` : title;
+    return `Item ${index + 1} — ${year} — ${clean}`;
+  }
   for (const key of PREVIEW_KEYS) {
     const v = item[key];
     if (typeof v === "string" && v.trim()) {
@@ -259,10 +272,12 @@ function ObjectEditor({
   value,
   onChange,
   depth,
+  expectedKeys,
 }: {
   value: JsonObject;
   onChange: (next: JsonObject) => void;
   depth: number;
+  expectedKeys?: string[];
 }) {
   const [newKey, setNewKey] = useState("");
   const [openSubs, setOpenSubs] = useState<Record<string, boolean>>({});
@@ -274,12 +289,16 @@ function ObjectEditor({
     setNewKey("");
   };
 
+  const keys = expectedKeys
+    ? [...expectedKeys, ...Object.keys(value).filter((k) => !expectedKeys.includes(k))]
+    : Object.keys(value);
+
   let subSectionCount = 0;
 
   return (
     <div className="space-y-3">
-      {Object.keys(value).map((key) => {
-        const fieldValue = value[key];
+      {keys.map((key) => {
+        const fieldValue = key in value ? value[key] : "";
         const removeBtn = (
           <button
             type="button"
@@ -312,6 +331,7 @@ function ObjectEditor({
                 value={fieldValue}
                 onChange={(next) => onChange({ ...value, [key]: next })}
                 depth={depth}
+                fieldKey={key}
               />
             </AdminAccordionSection>
           );
@@ -366,12 +386,15 @@ function ArrayEditor({
   value,
   onChange,
   depth,
+  fieldKey,
 }: {
   value: JsonValue[];
   onChange: (next: JsonValue[]) => void;
   depth: number;
+  fieldKey?: string;
 }) {
   const [openItems, setOpenItems] = useState<Record<number, boolean>>({});
+  const expectedKeys = fieldKey ? ARRAY_ITEM_EXPECTED_KEYS[fieldKey] : undefined;
   const objectSample = value.find((v) => isJsonObject(v));
   const sample: JsonValue = objectSample ?? value[0] ?? "";
 
@@ -411,6 +434,7 @@ function ArrayEditor({
                   onChange(copy);
                 }}
                 depth={depth + 1}
+                expectedKeys={expectedKeys}
               />
             </AdminAccordionSection>
           );
@@ -438,7 +462,13 @@ function ArrayEditor({
         type="button"
         onClick={() => {
           setOpenItems((prev) => ({ ...prev, [value.length]: true }));
-          onChange([...value, blankLike(sample)]);
+          const nextBlank = blankLike(sample);
+          if (expectedKeys && isJsonObject(nextBlank)) {
+            for (const k of expectedKeys) {
+              if (!(k in nextBlank)) nextBlank[k] = "";
+            }
+          }
+          onChange([...value, nextBlank]);
         }}
         className="flex items-center gap-1.5 rounded border border-dashed border-slate-300 px-2.5 py-1.5 text-xs font-semibold text-slate-500 hover:border-crimson hover:text-crimson transition"
       >
@@ -541,7 +571,7 @@ function ValueEditor({
   }
 
   if (Array.isArray(value)) {
-    return <ArrayEditor value={value} onChange={onChange} depth={depth} />;
+    return <ArrayEditor value={value} onChange={onChange} depth={depth} fieldKey={fieldKey} />;
   }
 
   return <ObjectEditor value={value} onChange={onChange} depth={depth + 1} />;
@@ -619,14 +649,18 @@ export function MetadataEditor({
   const keyCount = Object.keys(formValue).length;
 
   const groupedKeys = new Set((groups ?? []).flatMap((g) => g.keys));
-  const ungroupedKeys = Object.keys(objectValue).filter((k) => !groupedKeys.has(k));
+  const ungroupedKeys = Object.keys(objectValue).filter(
+    (k) => !groupedKeys.has(k) && !omitKeys.includes(k),
+  );
 
-  const sectionBadge = (keys: string[]): string | undefined => {
+  const sectionBadge = (keys: string[], hiddenFields?: string[]): string | undefined => {
     if (keys.length === 1 && keys[0] in objectValue) {
       const val = objectValue[keys[0]];
       if (Array.isArray(val)) return `${val.length} ${val.length === 1 ? "item" : "items"}`;
       if (isJsonObject(val)) {
-        const count = Object.keys(val).length;
+        const count = hiddenFields?.length
+          ? Object.keys(val).filter((k) => !hiddenFields.includes(k)).length
+          : Object.keys(val).length;
         return `${count} ${count === 1 ? "field" : "fields"}`;
       }
       return undefined;
@@ -643,6 +677,7 @@ export function MetadataEditor({
     description: string | undefined,
     keys: string[],
     index: number,
+    hiddenFields?: string[],
   ) => {
     const subset: JsonObject = {};
     for (const key of keys) if (key in objectValue) subset[key] = objectValue[key];
@@ -652,13 +687,25 @@ export function MetadataEditor({
       onChange({ ...merged, ...next });
     };
     const isSectionOpen = !!openSections[title];
+    const singleVal = keys.length === 1 && keys[0] in objectValue ? objectValue[keys[0]] : undefined;
+    const singleHidden: JsonObject = {};
+    const singleVisible: JsonValue | undefined =
+      hiddenFields?.length && singleVal !== undefined && isJsonObject(singleVal)
+        ? (() => {
+            const visible: JsonObject = {};
+            for (const [k, v] of Object.entries(singleVal)) {
+              (hiddenFields.includes(k) ? singleHidden : visible)[k] = v;
+            }
+            return visible;
+          })()
+        : singleVal;
     return (
       <AdminAccordionSection
         key={title}
         index={index}
         title={title}
         description={description}
-        badge={sectionBadge(keys)}
+        badge={sectionBadge(keys, hiddenFields)}
         open={isSectionOpen}
         onToggle={() => setOpenSections((prev) => ({ ...prev, [title]: !prev[title] }))}
       >
@@ -666,8 +713,16 @@ export function MetadataEditor({
           // One-key section: the heading already names the key, so edit its
           // value directly instead of repeating the key as a nested row.
           <ValueEditor
-            value={objectValue[keys[0]]}
-            onChange={(v) => onChange({ ...objectValue, [keys[0]]: v })}
+            value={singleVisible as JsonValue}
+            onChange={(v) =>
+              onChange({
+                ...objectValue,
+                [keys[0]]:
+                  Object.keys(singleHidden).length > 0 && isJsonObject(v)
+                    ? { ...v, ...singleHidden }
+                    : v,
+              })
+            }
             depth={0}
           />
         ) : (
@@ -780,7 +835,9 @@ export function MetadataEditor({
 
         {mode === "form" ? (
           <div className="space-y-2.5">
-            {groups.map((g, i) => renderSection(g.title, g.description, g.keys, i + startIndex))}
+            {groups.map((g, i) =>
+              renderSection(g.title, g.description, g.keys, i + startIndex, g.hiddenFields),
+            )}
             {ungroupedKeys.length > 0 &&
               renderSection("Other Fields", undefined, ungroupedKeys, groups.length + startIndex)}
           </div>

@@ -210,7 +210,7 @@ export async function importFacultyCsv(
           summary.errors.push({
             row: rowNum,
             email,
-            message: `muster_number ${musterNumber} is already assigned to ${clash} in the same department.`,
+            message: `muster_number ${musterNumber} is already assigned to ${clash}.`,
           });
           continue;
         }
@@ -278,6 +278,7 @@ export async function importFacultyCsv(
           .from("staff_department_assignments")
           .update({
             designation_id: designation.id,
+            ...(musterNumber !== null ? { muster_number: musterNumber } : {}),
             ...(postIds.length ? { post_ids: postIds } : {}),
             updated_by: ctx.adminId,
           })
@@ -297,6 +298,7 @@ export async function importFacultyCsv(
             staff_id: staffId,
             department_id: dept.id,
             designation_id: designation.id,
+            ...(musterNumber !== null ? { muster_number: musterNumber } : {}),
             post_ids: postIds,
             is_primary: (count || 0) === 0,
             status: "published",

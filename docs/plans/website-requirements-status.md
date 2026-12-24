@@ -1,11 +1,16 @@
 # Website Requirements - Task Titles & Completion Status
 
 > Detailed steps live in [`website-requirements-todo.md`](./website-requirements-todo.md).
-> Last updated 2026-12-21. Change log entries: [19](../../change_log/2026-12-17-19-review-fixes-event-urls.md),
-> [20](../../change_log/2026-12-17-20-build-reliability.md), [21](../../change_log/2026-12-17-21-website-requirements-batch.md).
+> Last updated 2026-12-24. Change log entries: [19](../../change_log/2026-12-17-19-review-fixes-event-urls.md),
+> [20](../../change_log/2026-12-17-20-build-reliability.md), [21](../../change_log/2026-12-17-21-website-requirements-batch.md),
+> [22](../../change_log/2026-12-21-22-homepage-bento-calendars-placement-admin.md),
+> [23](../../change_log/2026-12-24-23-accreditation-muster-history-support-flag.md).
 
 ## Completed
 
+- [x] **Unify `/about/accreditation` Recognitions & Move Disclosures Editor to `/admin/tables/accreditations`** (2026-12-24): merged both `public.accreditations` sections into one full-width list; added `AccreditationDisclosuresEditor.tsx` under `/admin/tables/accreditations`; removed unused sections/fields (`quickFacts`, `coreValues`, `facilities`, `media`, `contact`, `hero.portraitUrl`, `accreditation.{nbaText, nirfText, aicteText, recognitions}`) from `/admin/page-editors/about` UI while preserving DB data on save
+- [x] **Staff Wizards: Muster Number per Department, Optional Designation, Support Staff Flag & Duplicate Script** (2026-12-24): moved `muster_number` onto `staff_department_assignments` (`20261224132400`, applied), made `designation_id` nullable (`20261224125300`), wired existing `rank_group` as a **Support staff** toggle (fixes `"Senior Library Assistant"` appearing under Faculty), and added read-only `scripts/find-staff-duplicates.mjs`
+- [x] **History Milestone Titles, Chairman's Message Layout & `Minor/Hons.` Degree Level** (2026-12-24): backfilled & rendered DB milestone titles (`20261224134200`, applied), moved Chairman's portrait to top with newline rendering, and added `'Minor/Hons.'` to `degree_level` (`20261224123000`, applied)
 - [x] **Remove `/admissions` Landing Page & References** (`FR-04 / ISS-04`): deleted `admissions/page.tsx`, pointed `/admissions` & `/admissions/inquiry` redirects to `/courses` in `next.config.ts`, updated CTAs/breadcrumbs/footer/sitemap/search index (keeping `/admissions/intake-fees` and `/admissions/scholarships`), and added `20261221112000_remove_admissions_page_links.sql`
 - [x] **Sitemap & Search Alignment (`ISS-20 / Section 3`)**: verified `/sitemap.xml` (`sitemap.ts`) + `robots.ts` + search index alignment; removed stale `/about/media`, `/admissions`, and individual facility leaf entries; no footer HTML `/sitemap` link needed
 - [x] **2-Column Footer (`Quick Links` & `Academics & Careers`)**: updated `Footer.tsx` fallback and added `20261221111500_footer_navigation_two_columns.sql` removing `anti-ragging`, `grievance`, `parents`, `student-login`, and `sc-st` links
@@ -85,4 +90,4 @@
 - [x] Typecheck (`tsc --noEmit`) clean; edited files pass `eslint` (without Prettier CRLF rule); full repo lint still has pre-existing `no-explicit-any` errors
 - [ ] **Lint**: fails on pre-existing `no-explicit-any` errors (mostly admin components) plus warnings; not introduced by this work
 - [ ] **Verify Admin Flows Logged In**: public routes were checked on a dev server; admin screens (user management, photo removal, Central Library downloads, page editors) still need a logged-in check
-- [ ] **Deploy / SQL Run**: entries 19–21 are on `main`; pending SQL migrations (`20261218160500`, `20261218160800`, `20261219110500`, `20261219113000`, `20261221111500`, `20261221112000`, `20261221143000`, `20261221150000`) need to be applied in Supabase SQL Editor and latest changes pushed to `main`
+- [ ] **Deploy / SQL Run**: entries 19–23 are on `main`; confirm `20261224125300` (optional designation nullable) and any remaining earlier migrations (`20261218160500` through `20261221150000`) are applied in Supabase SQL Editor (`20261224123000`, `20261224132400`, and `20261224134200` already applied 2026-12-24)

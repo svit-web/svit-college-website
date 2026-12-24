@@ -21,16 +21,13 @@ export default async function ChairmanMessagePage() {
           <div className="mb-4 flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-crimson">
             <Quote className="h-4 w-4" /> Chairman&rsquo;s Message
           </div>
-          <blockquote className="text-justify text-navy leading-relaxed">
-            "{c?.leadership?.chairman?.quote}"
-          </blockquote>
-          <div className="mt-4 flex items-center gap-4">
+          <div className="flex items-center gap-4">
             {c?.leadership?.chairman?.photoUrl && (
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={c.leadership.chairman.photoUrl}
                 alt={c.leadership.chairman.name}
-                className="aspect-[3/4] w-20 shrink-0 border border-line object-cover object-top"
+                className="aspect-[3/4] w-24 shrink-0 border border-line object-cover object-top"
               />
             )}
             <div>
@@ -39,11 +36,17 @@ export default async function ChairmanMessagePage() {
             </div>
           </div>
 
+          {c?.leadership?.chairman?.quote && (
+            <blockquote className="mt-6 whitespace-pre-line border-t border-line pt-6 text-justify leading-relaxed text-navy">
+              {c.leadership.chairman.quote.replaceAll("\\n", "\n")}
+            </blockquote>
+          )}
+
           {c?.leadership?.chairman?.strategicPlanText && (
             <div className="mt-6 border-t border-line pt-6">
               <div className="text-xs font-medium text-navy">Strategic Plan</div>
-              <p className="mt-2 text-justify text-sm text-ink-soft leading-relaxed">
-                {c.leadership.chairman.strategicPlanText}
+              <p className="mt-2 whitespace-pre-line text-justify text-sm text-ink-soft leading-relaxed">
+                {c.leadership.chairman.strategicPlanText.replaceAll("\\n", "\n")}
               </p>
             </div>
           )}

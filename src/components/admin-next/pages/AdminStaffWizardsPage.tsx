@@ -132,15 +132,21 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
   const [newAssignment, setNewAssignment] = useState<{
     department_id: string;
     designation_id: string;
+    muster_number: string;
     post_ids: string[];
     is_primary: boolean;
+    is_support_staff: boolean;
   }>({
     department_id: "",
     designation_id: "",
+    muster_number: "",
     post_ids: [],
     is_primary: false,
+    is_support_staff: false,
   });
   const [editingPostsFor, setEditingPostsFor] = useState<string | null>(null);
+  const [editingMusterFor, setEditingMusterFor] = useState<string | null>(null);
+  const [musterDraft, setMusterDraft] = useState<string>("");
   const [newAchievement, setNewAchievement] = useState<{
     type: AchievementType;
     title: string;
@@ -221,6 +227,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
           id, title, first_name, last_name, email, status, expertise, metadata, muster_number, photo_url,
           staff_department_assignments(
             is_primary,
+            muster_number,
             post_ids,
             department_id,
             department:department_id(name),
@@ -297,8 +304,14 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       if (error) throw error;
       toast.success("Restored. Assign a department to bring them back into the main list.");
       await loadUnassignedStaff();
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : typeof err === "object" && err !== null && "message" in err
+            ? String((err as { message: unknown }).message)
+            : String(err),
+      );
     } finally {
       setRestoringId(null);
     }
@@ -322,8 +335,14 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       setClaimingId(null);
       setClaimForm({ department_id: "", designation_id: "" });
       await Promise.all([loadStaffList(), loadUnassignedStaff()]);
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : typeof err === "object" && err !== null && "message" in err
+            ? String((err as { message: unknown }).message)
+            : String(err),
+      );
     }
   }
 
@@ -341,8 +360,14 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       if (error) throw error;
       toast.success("Removed.");
       await loadUnassignedStaff();
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : typeof err === "object" && err !== null && "message" in err
+            ? String((err as { message: unknown }).message)
+            : String(err),
+      );
     }
   }
 
@@ -362,7 +387,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
         supabase
           .from("staff_department_assignments")
           .select(
-            "id, department_id, designation_id, post_ids, is_primary, department:department_id(name,code), designation:designation_id(title)",
+            "id, department_id, designation_id, muster_number, post_ids, is_primary, rank_group, department:department_id(name,code), designation:designation_id(title)",
           )
           .eq("staff_id", staffId)
           .is("deleted_at", null),
@@ -540,12 +565,18 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
         return;
       }
       if (musterNumber !== null) {
-        const departmentIds = [...new Set(assignments.map((a) => a.department_id).filter(Boolean))];
+        // Only check departments whose assignment falls back to the profile default.
+        const departmentIds = [
+          ...new Set(
+            assignments
+              .filter((a) => a.muster_number === null || a.muster_number === undefined)
+              .map((a) => a.department_id)
+              .filter(Boolean),
+          ),
+        ];
         const clash = await findMusterConflict(supabase, musterNumber, departmentIds, selectedId);
         if (clash) {
-          toast.error(
-            `Muster number ${musterNumber} is already assigned to ${clash} in the same department.`,
-          );
+          toast.error(`Muster number ${musterNumber} is already assigned to ${clash}.`);
           return;
         }
       }
@@ -581,11 +612,16 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       toast.success("Profile saved!");
       loadStaffList();
     } catch (err: any) {
-      toast.error(
-        err.code === "23505"
-          ? `Employee code ${generalForm.employee_code} is already used by another staff member.`
-          : err.message,
-      );
+      if (err.code === "23505") {
+        const msg = String(err.message ?? "");
+        toast.error(
+          msg.toLowerCase().includes("muster")
+            ? msg
+            : `Employee code ${generalForm.employee_code} is already used by another staff member.`,
+        );
+      } else {
+        toast.error(err.message);
+      }
     } finally {
       setGeneralSaving(false);
     }
@@ -601,8 +637,14 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       toast.success("Moved to trash.");
       if (selectedId === staffId) closePanel();
       loadStaffList();
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : typeof err === "object" && err !== null && "message" in err
+            ? String((err as { message: unknown }).message)
+            : String(err),
+      );
     }
   }
 
@@ -610,40 +652,122 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
     e.preventDefault();
     if (!selectedId) return;
     try {
-      const { data: current } = await supabase
-        .from("staff_profiles")
-        .select("muster_number")
-        .eq("id", selectedId)
-        .maybeSingle();
-      if (current?.muster_number != null && newAssignment.department_id) {
+      const parsedMuster = parseMusterNumber(newAssignment.muster_number);
+      if (parsedMuster === undefined) {
+        toast.error("Muster number must be a whole number (0 or higher).");
+        return;
+      }
+      if (parsedMuster !== null && newAssignment.department_id) {
         const clash = await findMusterConflict(
           supabase,
-          current.muster_number,
+          parsedMuster,
           [newAssignment.department_id],
           selectedId,
         );
         if (clash) {
-          toast.error(
-            `Muster number ${current.muster_number} is already assigned to ${clash} in that department. Change it in General first.`,
-          );
+          toast.error(`Muster number ${parsedMuster} is already assigned to ${clash}.`);
           return;
         }
       }
       const { error } = await supabase.from("staff_department_assignments").insert({
         staff_id: selectedId,
         department_id: newAssignment.department_id,
-        designation_id: newAssignment.designation_id,
+        designation_id: newAssignment.designation_id || null,
+        muster_number: parsedMuster,
         post_ids: newAssignment.post_ids,
         is_primary: newAssignment.is_primary,
+        rank_group: newAssignment.is_support_staff ? "Support" : null,
         status: "published",
       });
       if (error) throw error;
       toast.success("Assignment added!");
-      setNewAssignment({ department_id: "", designation_id: "", post_ids: [], is_primary: false });
+      setNewAssignment({
+        department_id: "",
+        designation_id: "",
+        muster_number: "",
+        post_ids: [],
+        is_primary: false,
+        is_support_staff: false,
+      });
       loadDetails(selectedId);
       loadStaffList();
     } catch (err: any) {
-      toast.error(err.message);
+      if (err.code === "23505") {
+        toast.error(
+          "This muster number is already assigned to another active staff member in that department.",
+        );
+      } else {
+        toast.error(err.message);
+      }
+    }
+  }
+
+  async function handleUpdateAssignmentMuster(
+    assignmentId: string,
+    departmentId: string,
+    rawValue: string,
+  ) {
+    if (!selectedId) return;
+    const parsedMuster = parseMusterNumber(rawValue);
+    if (parsedMuster === undefined) {
+      toast.error("Muster number must be a whole number (0 or higher).");
+      return;
+    }
+    try {
+      if (parsedMuster !== null && departmentId) {
+        const clash = await findMusterConflict(supabase, parsedMuster, [departmentId], selectedId);
+        if (clash) {
+          toast.error(`Muster number ${parsedMuster} is already assigned to ${clash}.`);
+          return;
+        }
+      }
+      const { error } = await supabase
+        .from("staff_department_assignments")
+        .update({ muster_number: parsedMuster, updated_by: admin.id })
+        .eq("id", assignmentId);
+      if (error) throw error;
+      setAssignments((prev) =>
+        prev.map((a) => (a.id === assignmentId ? { ...a, muster_number: parsedMuster } : a)),
+      );
+      setEditingMusterFor(null);
+      toast.success(
+        parsedMuster === null
+          ? "Using default profile muster number."
+          : `Department muster number set to #${parsedMuster}.`,
+      );
+      loadStaffList();
+    } catch (err: any) {
+      if (err.code === "23505") {
+        toast.error(
+          "This muster number is already assigned to another active staff member in that department.",
+        );
+      } else {
+        toast.error(err.message);
+      }
+    }
+  }
+
+  async function handleToggleAssignmentSupport(assignmentId: string, isSupport: boolean) {
+    const nextRankGroup = isSupport ? "Support" : null;
+    try {
+      const { error } = await supabase
+        .from("staff_department_assignments")
+        .update({ rank_group: nextRankGroup, updated_by: admin.id })
+        .eq("id", assignmentId);
+      if (error) throw error;
+      setAssignments((prev) =>
+        prev.map((a) => (a.id === assignmentId ? { ...a, rank_group: nextRankGroup } : a)),
+      );
+      toast.success(isSupport ? "Marked as Support staff." : "Support staff flag cleared.");
+      loadStaffList();
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : typeof err === "object" && err !== null && "message" in err
+            ? String((err as { message: unknown }).message)
+            : String(err),
+      );
     }
   }
 
@@ -678,8 +802,14 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
         .eq("id", id);
       toast.success("Removed.");
       loadDetails(selectedId!);
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : typeof err === "object" && err !== null && "message" in err
+            ? String((err as { message: unknown }).message)
+            : String(err),
+      );
     }
   }
 
@@ -698,8 +828,14 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       toast.success("Achievement added!");
       setNewAchievement({ type: "award", title: "", year: "", description: "" });
       loadDetails(selectedId);
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : typeof err === "object" && err !== null && "message" in err
+            ? String((err as { message: unknown }).message)
+            : String(err),
+      );
     }
   }
 
@@ -711,8 +847,14 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
         .eq("id", id);
       toast.success("Removed.");
       loadDetails(selectedId!);
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : typeof err === "object" && err !== null && "message" in err
+            ? String((err as { message: unknown }).message)
+            : String(err),
+      );
     }
   }
 
@@ -868,8 +1010,14 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       if (error) throw error;
       setExpertise(updated);
       setNewTag("");
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : typeof err === "object" && err !== null && "message" in err
+            ? String((err as { message: unknown }).message)
+            : String(err),
+      );
     }
   }
 
@@ -883,8 +1031,14 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
         .eq("id", selectedId);
       if (error) throw error;
       setExpertise(updated);
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(
+        err instanceof Error
+          ? err.message
+          : typeof err === "object" && err !== null && "message" in err
+            ? String((err as { message: unknown }).message)
+            : String(err),
+      );
     }
   }
 
@@ -949,15 +1103,23 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
     });
 
     if (sortBy !== "muster") return matched;
+    const effectiveMuster = (staff: any): number | null => {
+      const list = (staff.staff_department_assignments ?? []) as any[];
+      const match =
+        departmentFilter !== "all"
+          ? list.find((a) => a.department_id === departmentFilter)
+          : (list.find((a) => a.is_primary) ?? list[0]);
+      return match?.muster_number ?? staff.muster_number ?? null;
+    };
     return [...matched].sort((a, b) =>
       compareByMuster(
         {
           name: `${a.first_name || ""} ${a.last_name || ""}`.trim(),
-          musterNumber: a.muster_number,
+          musterNumber: effectiveMuster(a),
         },
         {
           name: `${b.first_name || ""} ${b.last_name || ""}`.trim(),
-          musterNumber: b.muster_number,
+          musterNumber: effectiveMuster(b),
         },
       ),
     );
@@ -1826,7 +1988,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                       </div>
 
                       <div className="space-y-1">
-                        <label className="field-label">Muster Number</label>
+                        <label className="field-label">Default Muster Number</label>
                         <input
                           type="number"
                           min="0"
@@ -1839,8 +2001,8 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                           className="field-input"
                         />
                         <p className="text-xs text-muted-foreground">
-                          Used only to order staff on public pages (lowest first). Not shown
-                          publicly. Unique within a college.
+                          Used as the default when a department assignment doesn&apos;t set its own
+                          muster number. Override per department in the Department tab.
                         </p>
                       </div>
 
@@ -1889,9 +2051,8 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                           </select>
                         </div>
                         <div className="space-y-1">
-                          <label className="field-label">Designation</label>
+                          <label className="field-label">Designation (optional)</label>
                           <select
-                            required
                             value={newAssignment.designation_id}
                             onChange={(e) =>
                               setNewAssignment((p) => ({ ...p, designation_id: e.target.value }))
@@ -1911,6 +2072,33 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                           </select>
                         </div>
                         <div className="space-y-1">
+                          <label className="field-label">Muster Number (optional)</label>
+                          <input
+                            type="number"
+                            min="0"
+                            step="1"
+                            value={newAssignment.muster_number}
+                            onChange={(e) =>
+                              setNewAssignment((p) => ({ ...p, muster_number: e.target.value }))
+                            }
+                            placeholder={
+                              generalForm.muster_number !== null &&
+                              generalForm.muster_number !== undefined &&
+                              generalForm.muster_number !== ""
+                                ? `Default: ${generalForm.muster_number}`
+                                : "e.g. 0"
+                            }
+                            className="field-input"
+                          />
+                          <p className="text-[11px] text-zinc-500">
+                            {generalForm.muster_number !== null &&
+                            generalForm.muster_number !== undefined &&
+                            generalForm.muster_number !== ""
+                              ? `Leave blank to use default muster #${generalForm.muster_number} from General.`
+                              : "Leave blank if unassigned. Unique per department."}
+                          </p>
+                        </div>
+                        <div className="space-y-1">
                           <label className="field-label">Post (optional)</label>
                           <PostPicker
                             posts={posts}
@@ -1918,18 +2106,34 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                             onChange={(post_ids) => setNewAssignment((p) => ({ ...p, post_ids }))}
                           />
                         </div>
-                        <div className="flex items-center justify-between">
-                          <label className="flex items-center gap-2 text-xs text-zinc-400 cursor-pointer">
-                            <input
-                              type="checkbox"
-                              checked={newAssignment.is_primary}
-                              onChange={(e) =>
-                                setNewAssignment((p) => ({ ...p, is_primary: e.target.checked }))
-                              }
-                              className="h-3.5 w-3.5 rounded border-zinc-600 text-crimson"
-                            />
-                            Primary assignment
-                          </label>
+                        <div className="flex flex-wrap items-center justify-between gap-3">
+                          <div className="flex flex-wrap items-center gap-4">
+                            <label className="flex items-center gap-2 text-xs text-zinc-400 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={newAssignment.is_primary}
+                                onChange={(e) =>
+                                  setNewAssignment((p) => ({ ...p, is_primary: e.target.checked }))
+                                }
+                                className="h-3.5 w-3.5 rounded border-zinc-600 text-crimson"
+                              />
+                              Primary assignment
+                            </label>
+                            <label className="flex items-center gap-2 text-xs text-zinc-400 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={newAssignment.is_support_staff}
+                                onChange={(e) =>
+                                  setNewAssignment((p) => ({
+                                    ...p,
+                                    is_support_staff: e.target.checked,
+                                  }))
+                                }
+                                className="h-3.5 w-3.5 rounded border-zinc-600 text-crimson"
+                              />
+                              Support staff
+                            </label>
+                          </div>
                           <button
                             type="submit"
                             className="rounded-lg bg-crimson px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-crimson/90 transition"
@@ -1965,6 +2169,38 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                                         postsForIds(a.post_ids, posts),
                                       ) || "—"}
                                     </p>
+                                    <p className="mt-1 text-[11px] text-zinc-400">
+                                      {a.muster_number !== null && a.muster_number !== undefined ? (
+                                        <span>
+                                          Muster{" "}
+                                          <span className="font-semibold text-white">
+                                            #{a.muster_number}
+                                          </span>
+                                        </span>
+                                      ) : generalForm.muster_number !== null &&
+                                        generalForm.muster_number !== undefined &&
+                                        generalForm.muster_number !== "" ? (
+                                        <span>
+                                          Default Muster{" "}
+                                          <span className="font-semibold text-zinc-200">
+                                            #{generalForm.muster_number}
+                                          </span>
+                                        </span>
+                                      ) : (
+                                        <span className="text-zinc-500">No muster #</span>
+                                      )}
+                                    </p>
+                                    <label className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] text-zinc-400 cursor-pointer">
+                                      <input
+                                        type="checkbox"
+                                        checked={a.rank_group === "Support"}
+                                        onChange={(e) =>
+                                          handleToggleAssignmentSupport(a.id, e.target.checked)
+                                        }
+                                        className="h-3 w-3 rounded border-zinc-600 text-crimson"
+                                      />
+                                      Support staff
+                                    </label>
                                   </div>
                                   <div className="flex items-center gap-2">
                                     {a.is_primary && (
@@ -1972,6 +2208,30 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                                         Primary
                                       </span>
                                     )}
+                                    {a.rank_group === "Support" && (
+                                      <span className="rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-semibold text-amber-300 border border-amber-500/20">
+                                        Support
+                                      </span>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        if (editingMusterFor === a.id) {
+                                          setEditingMusterFor(null);
+                                        } else {
+                                          setEditingMusterFor(a.id);
+                                          setMusterDraft(
+                                            a.muster_number !== null &&
+                                              a.muster_number !== undefined
+                                              ? String(a.muster_number)
+                                              : "",
+                                          );
+                                        }
+                                      }}
+                                      className="rounded px-1.5 py-0.5 text-[11px] font-medium text-zinc-400 hover:bg-zinc-800 hover:text-white transition"
+                                    >
+                                      {editingMusterFor === a.id ? "Close" : "Muster"}
+                                    </button>
                                     <button
                                       type="button"
                                       onClick={() =>
@@ -1989,6 +2249,45 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                                     </button>
                                   </div>
                                 </div>
+                                {editingMusterFor === a.id && (
+                                  <div className="flex flex-wrap items-center gap-2 border-t border-zinc-800 pt-2">
+                                    <input
+                                      type="number"
+                                      min="0"
+                                      step="1"
+                                      value={musterDraft}
+                                      onChange={(e) => setMusterDraft(e.target.value)}
+                                      placeholder={
+                                        generalForm.muster_number !== null &&
+                                        generalForm.muster_number !== undefined &&
+                                        generalForm.muster_number !== ""
+                                          ? `Default: ${generalForm.muster_number}`
+                                          : "Blank = default"
+                                      }
+                                      className="field-input w-40"
+                                    />
+                                    <button
+                                      type="button"
+                                      onClick={() =>
+                                        handleUpdateAssignmentMuster(
+                                          a.id,
+                                          a.department_id,
+                                          musterDraft,
+                                        )
+                                      }
+                                      className="rounded-lg bg-crimson px-3 py-1.5 text-xs font-semibold text-white hover:bg-crimson/90 transition"
+                                    >
+                                      Save Muster #
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setEditingMusterFor(null)}
+                                      className="rounded-lg border border-zinc-700 px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:bg-zinc-800 transition"
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                )}
                                 {editingPostsFor === a.id && (
                                   <PostPicker
                                     posts={posts}

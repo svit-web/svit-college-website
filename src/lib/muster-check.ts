@@ -2,11 +2,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 
 /**
- * Muster numbers are unique per department. This looks for another live staff member
- * holding `musterNumber` who is assigned to any of `departmentIds`. Returns that
- * person's name, or null. Not enforced in the DB (see the add_staff_muster_number
- * migration) — a person's departments come from staff_department_assignments and a
- * DB-level constraint would need a trigger rather than a plain unique index.
+ * Checks whether another active (non-deleted, non-archived) staff assignment in
+ * any of `departmentIds` already uses `musterNumber`. Returns a readable label
+ * ("<Name> in <Dept>"), or null when no conflict exists.
  */
 export async function findMusterConflict(
   supabase: SupabaseClient<Database>,
@@ -17,19 +15,30 @@ export async function findMusterConflict(
   if (departmentIds.length === 0) return null;
   let query = supabase
     .from("staff_department_assignments")
-    .select("staff_id, staff_profiles!inner(first_name, last_name)")
-    .eq("staff_profiles.muster_number", musterNumber)
-    .is("staff_profiles.deleted_at", null)
+    .select(
+      "staff_id, department_id, muster_number, departments(code, name), staff_profiles!inner(first_name, last_name, status, deleted_at)",
+    )
+    .eq("muster_number", musterNumber)
     .in("department_id", departmentIds)
     .is("deleted_at", null)
+    .neq("status", "archived")
+    .is("staff_profiles.deleted_at", null)
+    .neq("staff_profiles.status", "archived")
     .limit(1);
   if (excludeStaffId) query = query.neq("staff_id", excludeStaffId);
   const { data, error } = await query;
   if (error) throw error;
-  const sp = (
-    data?.[0] as { staff_profiles?: { first_name: string; last_name: string } } | undefined
-  )?.staff_profiles;
-  return sp ? `${sp.first_name} ${sp.last_name}`.trim() : null;
+  const row = data?.[0] as
+    | {
+        departments?: { code?: string | null; name?: string | null } | null;
+        staff_profiles?: { first_name: string; last_name: string } | null;
+      }
+    | undefined;
+  const sp = row?.staff_profiles;
+  if (!sp) return null;
+  const name = `${sp.first_name} ${sp.last_name}`.trim();
+  const dept = row?.departments?.code || row?.departments?.name;
+  return dept ? `${name} in ${dept}` : name;
 }
 
 const DIGITS_ONLY_REGEX = /^\d+$/;

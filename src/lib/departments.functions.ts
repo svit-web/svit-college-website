@@ -132,7 +132,7 @@ export interface DeptCourse {
   id: string;
   name: string;
   code: string;
-  degree_level: "undergraduate" | "graduate" | "certificate";
+  degree_level: "undergraduate" | "graduate" | "certificate" | "Minor/Hons.";
   short_name: string | null;
   year_started: number | null;
   duration_years: number | null;

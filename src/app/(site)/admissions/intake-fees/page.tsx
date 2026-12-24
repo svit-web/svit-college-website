@@ -23,6 +23,7 @@ const DEGREE_LABEL: Record<string, string> = {
   graduate: "Postgraduate",
   doctorate: "Doctorate",
   certificate: "Diploma",
+  "Minor/Hons.": "Minor/Hons.",
 };
 
 // Display order for the intake page only — independent of colleges.sort_order.

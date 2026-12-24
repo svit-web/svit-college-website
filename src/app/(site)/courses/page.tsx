@@ -21,6 +21,7 @@ const LEVELS: { level: Programme["degree_level"]; id: string; title: string }[] 
   { level: "graduate", id: "postgraduate", title: "Postgraduate" },
   { level: "certificate", id: "diploma", title: "Diploma" },
   { level: "doctorate", id: "doctorate", title: "Doctorate" },
+  { level: "Minor/Hons.", id: "minor-hons", title: "Minor/Hons." },
 ];
 
 function ProgrammeCard({ programme: c }: { programme: Programme }) {

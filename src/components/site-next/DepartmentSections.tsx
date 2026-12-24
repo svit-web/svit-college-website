@@ -75,6 +75,7 @@ const DEGREE_LABEL: Record<string, string> = {
   undergraduate: "UG",
   graduate: "PG",
   certificate: "Diploma",
+  "Minor/Hons.": "Minor/Hons.",
 };
 
 // -------- About + Programs --------
