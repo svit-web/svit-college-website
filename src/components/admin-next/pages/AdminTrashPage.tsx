@@ -253,12 +253,19 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
     const n = new Map<string, number>();
     for (const d of deletions) {
       const key = d.by ?? NOT_RECORDED;
-      n.set(key, (n.get(key) ?? 0) + 1);
+      n.set(key, (n.get(key) ?? 0) + d.items.length);
     }
     return [...n].sort((a, b) => b[1] - a[1]);
   }, [deletions]);
 
   const resetPage = () => setVisible(DELETIONS_PER_PAGE);
+
+  const clearFilters = () => {
+    setQuery("");
+    setPerson("");
+    setFilter(null);
+    resetPage();
+  };
 
   const writeAudit = async (rows: TablesInsert<"audit_logs">[]) => {
     const { error } = await supabase.from("audit_logs").insert(rows);
@@ -418,7 +425,8 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
   );
 
   const total = [...counts.values()].reduce((a, b) => a + b, 0);
-  const narrowed = Boolean(query.trim() || person || filter);
+  const searching = Boolean(query.trim() || person);
+  const narrowed = searching || Boolean(filter);
 
   return (
     <div className="space-y-6">
@@ -463,7 +471,7 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
           <option value="">Deleted by anyone</option>
           {peopleOptions.map(([id, n]) => (
             <option key={id} value={id}>
-              {personName(id)} ({n})
+              {personName(id)} ({n.toLocaleString("en-IN")})
             </option>
           ))}
         </select>
@@ -476,6 +484,27 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
         </p>
       )}
 
+      {items !== null && searching && (
+        <div
+          className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-slate-700"
+          role="status"
+        >
+          <p>
+            Showing {total.toLocaleString("en-IN")} of {items.length.toLocaleString("en-IN")} items
+            {person === NOT_RECORDED && " with no record of who deleted them"}
+            {person && person !== NOT_RECORDED && `, deleted by ${personName(person)}`}
+            {query.trim() && `, matching "${query.trim()}"`}
+          </p>
+          <button
+            type="button"
+            onClick={clearFilters}
+            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy hover:bg-slate-100"
+          >
+            Clear filters
+          </button>
+        </div>
+      )}
+
       {items === null ? (
         <div className="flex h-64 items-center justify-center" role="status">
           <Loader2 className="h-7 w-7 animate-spin text-crimson" />
@@ -484,7 +513,7 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[13.5rem_minmax(0,1fr)]">
           <nav aria-label="Filter by section" className="space-y-0.5 lg:sticky lg:top-4">
-            {railButton("Everything", total, filter === null, null)}
+            {railButton(searching ? "All matches" : "Everything", total, filter === null, null)}
             {TRASH_SECTIONS.map((section) => {
               const tables = TRASH_TABLES.filter(
                 (t) => trashKind(t).section === section && counts.get(t),
@@ -620,12 +649,7 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
                 {narrowed && (
                   <button
                     type="button"
-                    onClick={() => {
-                      setQuery("");
-                      setPerson("");
-                      setFilter(null);
-                      resetPage();
-                    }}
+                    onClick={clearFilters}
                     className="mt-4 rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-navy hover:bg-slate-100"
                   >
                     Clear filters
