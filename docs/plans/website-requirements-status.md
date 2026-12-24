@@ -4,7 +4,8 @@
 > Last updated 2026-12-24. Change log entries: [19](../../change_log/2026-12-17-19-review-fixes-event-urls.md),
 > [20](../../change_log/2026-12-17-20-build-reliability.md), [21](../../change_log/2026-12-17-21-website-requirements-batch.md),
 > [22](../../change_log/2026-12-21-22-homepage-bento-calendars-placement-admin.md),
-> [23](../../change_log/2026-12-24-23-accreditation-muster-history-support-flag.md).
+> [23](../../change_log/2026-12-23-23-no-explicit-any-cleanup.md),
+> [24](../../change_log/2026-12-24-24-accreditation-muster-history-support-flag.md).
 
 ## Completed
 
@@ -90,4 +91,4 @@
 - [x] Typecheck (`tsc --noEmit`) clean; edited files pass `eslint` (without Prettier CRLF rule); full repo lint still has pre-existing `no-explicit-any` errors
 - [ ] **Lint**: fails on pre-existing `no-explicit-any` errors (mostly admin components) plus warnings; not introduced by this work
 - [ ] **Verify Admin Flows Logged In**: public routes were checked on a dev server; admin screens (user management, photo removal, Central Library downloads, page editors) still need a logged-in check
-- [ ] **Deploy / SQL Run**: entries 19–23 are on `main`; confirm `20261224125300` (optional designation nullable) and any remaining earlier migrations (`20261218160500` through `20261221150000`) are applied in Supabase SQL Editor (`20261224123000`, `20261224132400`, and `20261224134200` already applied 2026-12-24)
+- [ ] **Deploy / SQL Run**: entries 19–24 are on `main`; confirm `20261224125300` (optional designation nullable) and any remaining earlier migrations (`20261218160500` through `20261221150000`) are applied in Supabase SQL Editor (`20261224123000`, `20261224132400`, and `20261224134200` already applied 2026-12-24)

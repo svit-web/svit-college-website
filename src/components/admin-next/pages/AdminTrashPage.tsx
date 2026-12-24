@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import type { AdminUser } from "@/app/lib/auth/admin";
+import type { TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
+import { errorMessage } from "@/lib/errors";
 
 const SOFT_DELETE_TABLES = [
   "trusts",
@@ -65,7 +67,38 @@ const SOFT_DELETE_TABLES = [
   "user_section_grants",
   "roles",
   "admin_sections",
-];
+] as const;
+
+type TrashTable = (typeof SOFT_DELETE_TABLES)[number];
+
+function isTrashTable(value: string): value is TrashTable {
+  return (SOFT_DELETE_TABLES as readonly string[]).includes(value);
+}
+
+/** The fields the bin reads from a soft-deleted row of any trash table. */
+interface TrashRecord {
+  id: string;
+  deleted_at: string | null;
+  label: string | null;
+  code: string | null;
+  hasStatus: boolean;
+}
+
+const LABEL_KEYS = ["name", "title", "interest_name", "degree", "organization"] as const;
+
+function toTrashRecord(row: Record<string, unknown>): TrashRecord {
+  const text = (key: string) => {
+    const value = row[key];
+    return typeof value === "string" && value ? value : null;
+  };
+  return {
+    id: String(row.id),
+    deleted_at: text("deleted_at"),
+    label: LABEL_KEYS.map(text).find((v) => v !== null) ?? null,
+    code: text("code"),
+    hasStatus: "status" in row,
+  };
+}
 
 const PAGE_SIZE = 25;
 
@@ -81,9 +114,9 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
   const isAdmin = admin.roles.some((r) => r.code === "admin");
   const userId = admin.id;
 
-  const [selectedTable, setSelectedTable] = useState<string>(SOFT_DELETE_TABLES[0]);
+  const [selectedTable, setSelectedTable] = useState<TrashTable>(SOFT_DELETE_TABLES[0]);
   const [loadingData, setLoadingData] = useState(false);
-  const [records, setRecords] = useState<any[]>([]);
+  const [records, setRecords] = useState<TrashRecord[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [page, setPage] = useState(0);
   const [searchQuery, setSearchQuery] = useState("");
@@ -97,7 +130,7 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
       const from = pg * PAGE_SIZE;
       const to = from + PAGE_SIZE - 1;
 
-      const { data, count, error } = await (supabase as any)
+      const { data, count, error } = await supabase
         .from(tbl)
         .select("*", { count: "exact" })
         .not("deleted_at", "is", null)
@@ -105,10 +138,10 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
         .range(from, to);
 
       if (error) throw error;
-      setRecords(data || []);
+      setRecords((data ?? []).map(toTrashRecord));
       setTotalCount(count || 0);
-    } catch (err: any) {
-      toast.error(`Failed to load trash: ${err.message}`);
+    } catch (err) {
+      toast.error(`Failed to load trash: ${errorMessage(err)}`);
     } finally {
       setLoadingData(false);
     }
@@ -126,10 +159,15 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page]);
 
-  const handleRestore = async (recordId: string, record?: Record<string, any>) => {
+  const handleRestore = async (recordId: string, record?: TrashRecord) => {
     setRestoringId(recordId);
     try {
-      const payload: Record<string, any> = {
+      const payload: {
+        deleted_at: null;
+        deleted_by: null;
+        updated_by: string;
+        status?: "published";
+      } = {
         deleted_at: null,
         deleted_by: null,
         updated_by: userId,
@@ -139,10 +177,12 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
       // back to 'published' too — otherwise the row reappears in admin lists but
       // stays invisible on the public site (which filters status = 'published'),
       // silently defeating the point of "Restore".
-      if (record && "status" in record) payload.status = "published";
-      const { error } = await (supabase as any)
+      if (record?.hasStatus) payload.status = "published";
+      // Boundary cast: the table is chosen at runtime, so the client cannot prove every
+      // key exists on every trash table (status is only sent when the row has it).
+      const { error } = await supabase
         .from(selectedTable)
-        .update(payload)
+        .update(payload as TablesUpdate<TrashTable>)
         .eq("id", recordId);
 
       if (error) throw error;
@@ -156,7 +196,7 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
           record_id: recordId,
           old_values: { deleted_at: "IS NOT NULL" },
           new_values: { deleted_at: null, status: "restored" },
-        } as any);
+        } satisfies TablesInsert<"audit_logs">);
       } catch (err) {
         // Best-effort audit write: never block the restore/delete, but a silent
         // failure would hide a broken audit trail.
@@ -164,8 +204,8 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
       }
 
       loadDeletedRecords();
-    } catch (err: any) {
-      toast.error(`Restore failed: ${err.message}`);
+    } catch (err) {
+      toast.error(`Restore failed: ${errorMessage(err)}`);
     } finally {
       setRestoringId(null);
     }
@@ -185,7 +225,7 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
     setPurgingId(recordId);
     setPurgeConfirmId(null);
     try {
-      const { error } = await (supabase as any).from(selectedTable).delete().eq("id", recordId);
+      const { error } = await supabase.from(selectedTable).delete().eq("id", recordId);
 
       if (error) throw error;
       toast.success("Record permanently deleted from database!");
@@ -198,7 +238,7 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
           record_id: recordId,
           old_values: { deleted_at: "IS NOT NULL" },
           new_values: null,
-        } as any);
+        } satisfies TablesInsert<"audit_logs">);
       } catch (err) {
         // Best-effort audit write: never block the restore/delete, but a silent
         // failure would hide a broken audit trail.
@@ -206,8 +246,8 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
       }
 
       loadDeletedRecords();
-    } catch (err: any) {
-      toast.error(`Purge failed: ${err.message}`);
+    } catch (err) {
+      toast.error(`Purge failed: ${errorMessage(err)}`);
     } finally {
       setPurgingId(null);
     }
@@ -217,15 +257,7 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
     if (!searchQuery) return records;
     const term = searchQuery.toLowerCase();
     return records.filter((r) => {
-      const label = (
-        r.name ||
-        r.title ||
-        r.interest_name ||
-        r.degree ||
-        r.organization ||
-        r.id ||
-        ""
-      ).toLowerCase();
+      const label = (r.label || r.id || "").toLowerCase();
       return label.includes(term);
     });
   }, [records, searchQuery]);
@@ -257,7 +289,9 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
             </span>
             <select
               value={selectedTable}
-              onChange={(e) => setSelectedTable(e.target.value)}
+              onChange={(e) => {
+                if (isTrashTable(e.target.value)) setSelectedTable(e.target.value);
+              }}
               className="rounded font-mono px-3 py-2 text-sm text-slate-800 focus:border-crimson focus:outline-none"
             >
               {SOFT_DELETE_TABLES.map((tbl) => (
@@ -342,13 +376,7 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
               </thead>
               <tbody className="divide-y divide-slate-200">
                 {filteredRecords.map((r) => {
-                  const label =
-                    r.name ||
-                    r.title ||
-                    r.interest_name ||
-                    r.degree ||
-                    r.organization ||
-                    "Unnamed Record";
+                  const label = r.label || "Unnamed Record";
                   return (
                     <tr key={r.id} className="hover:bg-slate-100 transition">
                       <td className="px-6 py-4">

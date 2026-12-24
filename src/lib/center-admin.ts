@@ -5,6 +5,8 @@
 // browser client revalidates the public site after every write
 // (src/app/lib/supabase/client.ts).
 import { createClient } from "@/app/lib/supabase/client";
+import { toJson } from "@/lib/json";
+import type { TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
 
 export type CenterListTable = "center_equipment" | "center_programs" | "center_members";
 /** Existing tables a centre page pulls rows from by center_id. */
@@ -19,7 +21,14 @@ export interface CenterRow {
   description: string | null;
   status: Status;
   album_id: string | null;
-  metadata: Record<string, any>;
+  metadata: CenterMetadata;
+}
+
+/** Keys the centre tabs own in centers.metadata; other keys (gallery…) pass through. */
+export interface CenterMetadata {
+  highlights?: { title?: string; description?: string }[];
+  lab?: Record<string, string>;
+  [key: string]: unknown;
 }
 
 export interface LinkableRow {
@@ -65,7 +74,7 @@ export async function updateCenter(
   metadataPatch?: Record<string, unknown>,
 ): Promise<void> {
   const supabase = createClient();
-  const payload: Record<string, unknown> = { ...fields, updated_at: new Date().toISOString() };
+  const payload: TablesUpdate<"centers"> = { ...fields, updated_at: new Date().toISOString() };
   if (metadataPatch) {
     const { data: current, error: readError } = await supabase
       .from("centers")
@@ -73,16 +82,12 @@ export async function updateCenter(
       .eq("id", id)
       .single();
     if (readError) throw readError;
-    payload.metadata = {
+    payload.metadata = toJson({
       ...((current?.metadata as Record<string, unknown>) ?? {}),
       ...metadataPatch,
-    };
+    });
   }
-  const { data, error } = await supabase
-    .from("centers")
-    .update(payload as any)
-    .eq("id", id)
-    .select("id");
+  const { data, error } = await supabase.from("centers").update(payload).eq("id", id).select("id");
   if (error) throw error;
   assertWritten(data);
 }
@@ -105,17 +110,28 @@ export async function upsertCenterRow(
 ): Promise<void> {
   const supabase = createClient();
   const { id, ...fields } = row;
+  // The list editor builds rows from its per-table field config, so their
+  // columns are only known at runtime. This is the one place they are taken
+  // as the table's row type; Postgres and RLS still check every write.
   if (id) {
     const { data, error } = await supabase
       .from(table)
-      .update({ ...fields, updated_at: new Date().toISOString() } as any)
+      .update({
+        ...(fields as TablesUpdate<CenterListTable>),
+        updated_at: new Date().toISOString(),
+      })
       .eq("id", id)
       .select("id");
     if (error) throw error;
     assertWritten(data);
     return;
   }
-  const { error } = await supabase.from(table).insert(fields as any);
+  const { error } =
+    table === "center_equipment"
+      ? await supabase.from(table).insert(fields as TablesInsert<"center_equipment">)
+      : table === "center_programs"
+        ? await supabase.from(table).insert(fields as TablesInsert<"center_programs">)
+        : await supabase.from(table).insert(fields as TablesInsert<"center_members">);
   if (error) throw error;
 }
 
@@ -127,7 +143,7 @@ export async function deleteCenterRow(table: CenterListTable, id: string): Promi
   } = await supabase.auth.getUser();
   const { data, error } = await supabase
     .from(table)
-    .update({ deleted_at: new Date().toISOString(), deleted_by: user?.id ?? null } as any)
+    .update({ deleted_at: new Date().toISOString(), deleted_by: user?.id ?? null })
     .eq("id", id)
     .select("id");
   if (error) throw error;
@@ -146,33 +162,59 @@ export async function reorderCenterRows(
   for (const r of changed) {
     const { error } = await supabase
       .from(table)
-      .update({ sort_order: r.sort_order } as any)
+      .update({ sort_order: r.sort_order })
       .eq("id", r.id);
     if (error) throw error;
   }
 }
 
-const LINK_COLUMNS: Record<CenterLinkTable, { title: string; date: string }> = {
-  mous: { title: "partner_organization", date: "signed_date" },
-  events: { title: "title", date: "start_date" },
-  achievements: { title: "title", date: "date" },
-};
-
 /** Every non-deleted row of a linkable table, newest first, with its current centre tag. */
 export async function listLinkableRows(table: CenterLinkTable): Promise<LinkableRow[]> {
   const supabase = createClient();
-  const cols = LINK_COLUMNS[table];
+  // One literal select per table so each result is typed against its own columns.
+  if (table === "mous") {
+    const { data, error } = await supabase
+      .from("mous")
+      .select("id, partner_organization, signed_date, status, center_id")
+      .is("deleted_at", null)
+      .order("signed_date", { ascending: false })
+      .limit(500);
+    if (error) throw error;
+    return (data ?? []).map((r) => ({
+      id: r.id,
+      title: r.partner_organization,
+      date: r.signed_date ?? null,
+      status: r.status,
+      center_id: r.center_id ?? null,
+    }));
+  }
+  if (table === "events") {
+    const { data, error } = await supabase
+      .from("events")
+      .select("id, title, start_date, status, center_id")
+      .is("deleted_at", null)
+      .order("start_date", { ascending: false })
+      .limit(500);
+    if (error) throw error;
+    return (data ?? []).map((r) => ({
+      id: r.id,
+      title: r.title,
+      date: r.start_date ?? null,
+      status: r.status,
+      center_id: r.center_id ?? null,
+    }));
+  }
   const { data, error } = await supabase
-    .from(table)
-    .select(`id, ${cols.title}, ${cols.date}, status, center_id`)
+    .from("achievements")
+    .select("id, title, date, status, center_id")
     .is("deleted_at", null)
-    .order(cols.date, { ascending: false })
+    .order("date", { ascending: false })
     .limit(500);
   if (error) throw error;
-  return ((data ?? []) as any[]).map((r) => ({
+  return (data ?? []).map((r) => ({
     id: r.id,
-    title: r[cols.title],
-    date: r[cols.date] ?? null,
+    title: r.title,
+    date: r.date ?? null,
     status: r.status,
     center_id: r.center_id ?? null,
   }));
@@ -187,7 +229,7 @@ export async function setRowCenter(
   const supabase = createClient();
   const { data, error } = await supabase
     .from(table)
-    .update({ center_id: centerId } as any)
+    .update({ center_id: centerId })
     .eq("id", rowId)
     .select("id");
   if (error) throw error;
@@ -203,7 +245,7 @@ export async function listStaffOptions(): Promise<Option[]> {
     .is("deleted_at", null)
     .order("first_name", { ascending: true });
   if (error) throw error;
-  return ((data ?? []) as any[]).map((s) => ({
+  return (data ?? []).map((s) => ({
     id: s.id,
     name: `${s.title ? s.title + " " : ""}${s.first_name} ${s.last_name}`.trim(),
   }));

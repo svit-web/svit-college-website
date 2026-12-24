@@ -2,7 +2,7 @@
 
 > **Source analysis:** [`website-requirements-changes-analysis.md`](./website-requirements-changes-analysis.md)  
 > **Summary status list:** [`website-requirements-status.md`](./website-requirements-status.md)  
-> **Status (2026-12-24):** Code updates for Courses (`Minor/Hons.`), About (Chairman's Message, History Milestone Titles, Unified Recognitions & Editor Cleanup), Accreditations Disclosures Move, Staff Wizards (per-dept Muster Number, Optional Designation, Support Staff flag, Duplicate Finder), Campus Life, Central Library, Photo Clipping, 2-Column Footer, `/admissions` Removal, and Sitemap alignment are complete. Pending items wait on Phase 0 decisions, content entry from the college, or confirming SQL migrations (`20261224125300` plus any unapplied entries in `2.5`). See change log [23](../../change_log/2026-12-24-23-accreditation-muster-history-support-flag.md).
+> **Status (2026-12-24):** Code updates for Courses (`Minor/Hons.`), About (Chairman's Message, History Milestone Titles, Unified Recognitions & Editor Cleanup), Accreditations Disclosures Move, Staff Wizards (per-dept Muster Number, Optional Designation, Support Staff flag, Duplicate Finder), Campus Life, Central Library, Photo Clipping, 2-Column Footer, `/admissions` Removal, and Sitemap alignment are complete. Pending items wait on Phase 0 decisions, content entry from the college, or confirming SQL migrations (`20261224125300` plus any unapplied entries in `2.5`). See change log [24](../../change_log/2026-12-24-24-accreditation-muster-history-support-flag.md).
 
 ---
 

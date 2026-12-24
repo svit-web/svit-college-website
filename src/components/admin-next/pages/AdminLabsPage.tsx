@@ -7,6 +7,15 @@ import { FlaskConical, Plus, Trash2, Save, Loader2, X, Search } from "lucide-rea
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import type { AdminUser } from "@/app/lib/auth/admin";
+import { Constants, type Enums } from "@/integrations/supabase/types";
+import { errorMessage } from "@/lib/errors";
+import { toJson } from "@/lib/json";
+
+type ContentStatus = Enums<"content_status">;
+
+function isContentStatus(value: string): value is ContentStatus {
+  return (Constants.public.Enums.content_status as readonly string[]).includes(value);
+}
 
 interface Highlight {
   title: string;
@@ -17,7 +26,7 @@ interface Lab {
   name: string;
   slug: string;
   department_id: string | null;
-  status: string;
+  status: ContentStatus;
   subtitle: string | null;
   accent_color: string | null;
   description: string | null;
@@ -26,7 +35,7 @@ interface Lab {
   album_id: string | null;
   metadata: {
     highlights?: Highlight[];
-    [key: string]: any;
+    [key: string]: unknown;
   };
 }
 
@@ -68,7 +77,7 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
     card_photo_url: string;
     album_id: string | null;
     has_detail_page: boolean;
-    status: string;
+    status: ContentStatus;
   }>({
     name: "",
     slug: "",
@@ -203,10 +212,10 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
       card_photo_url: form.card_photo_url || null,
       album_id: form.album_id,
       has_detail_page: form.has_detail_page,
-      metadata: {
+      metadata: toJson({
         ...restMetadata,
         highlights: form.highlights.filter((h) => h.title.trim()),
-      },
+      }),
       updated_by: admin.id,
     };
   }
@@ -222,23 +231,20 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
       const payload = buildPayload();
 
       if (editingId) {
-        const { error } = await supabase
-          .from("facilities")
-          .update(payload as any)
-          .eq("id", editingId);
+        const { error } = await supabase.from("facilities").update(payload).eq("id", editingId);
         if (error) throw error;
         toast.success("Lab updated!");
       } else {
         const { error } = await supabase
           .from("facilities")
-          .insert({ ...payload, created_by: admin.id } as any);
+          .insert({ ...payload, created_by: admin.id });
         if (error) throw error;
         toast.success("Lab created!");
       }
       closePanel();
       if (form.department_id) fetchLabs(form.department_id);
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(errorMessage(err));
     } finally {
       setSaving(false);
     }
@@ -255,7 +261,7 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
     const payload = buildPayload();
     const { data, error } = await supabase
       .from("facilities")
-      .insert({ ...payload, created_by: admin.id } as any)
+      .insert({ ...payload, created_by: admin.id })
       .select("id")
       .single();
     if (error) throw error;
@@ -459,7 +465,9 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
                   <label className="field-label">Status</label>
                   <select
                     value={form.status}
-                    onChange={(e) => setField("status", e.target.value)}
+                    onChange={(e) => {
+                      if (isContentStatus(e.target.value)) setField("status", e.target.value);
+                    }}
                     className="field-input"
                   >
                     <option value="published">Published</option>

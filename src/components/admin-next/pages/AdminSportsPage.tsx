@@ -6,19 +6,68 @@ import { Plus, Trash2, Edit2, Loader2, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { MediaUploader } from "@/components/admin-next/MediaUploader";
 import { EntryPhotosEditor } from "@/components/admin-next/EntryPhotosEditor";
-import { MetadataEditor } from "@/components/admin-next/MetadataEditor";
+import { MetadataEditor, fromDbJson, type JsonValue } from "@/components/admin-next/MetadataEditor";
 import type { AdminUser } from "@/app/lib/auth/admin";
 import { SPORT_CATEGORY_OPTIONS } from "@/lib/admin-option-sets";
+import { Constants, type Enums, type Tables } from "@/integrations/supabase/types";
+import { toJson } from "@/lib/json";
+import { errorMessage } from "@/lib/errors";
 
-const EMPTY_SPORT = {
+type ContentStatus = Enums<"content_status">;
+
+function isContentStatus(value: string): value is ContentStatus {
+  return (Constants.public.Enums.content_status as readonly string[]).includes(value);
+}
+
+const SPORT_COLUMNS =
+  "id, name, slug, category, description, card_photo_url, album_id, has_detail_page, players_count, coach_name, coach_image_url, is_active, sort_order, status, metadata" as const;
+
+type SportRow = Pick<
+  Tables<"sports">,
+  | "id"
+  | "name"
+  | "slug"
+  | "category"
+  | "description"
+  | "card_photo_url"
+  | "album_id"
+  | "has_detail_page"
+  | "players_count"
+  | "coach_name"
+  | "coach_image_url"
+  | "is_active"
+  | "sort_order"
+  | "status"
+  | "metadata"
+>;
+
+// A type alias (not an interface) so it fits EntryPhotosEditor's Record<string, unknown> values.
+type SportForm = {
+  name: string;
+  slug: string;
+  category: string;
+  description: string;
+  card_photo_url: string;
+  album_id: string | null;
+  has_detail_page: boolean;
+  players_count: number | "";
+  coach_name: string;
+  coach_image_url: string;
+  is_active: boolean;
+  sort_order: number;
+  status: ContentStatus;
+  metadata: JsonValue;
+};
+
+const EMPTY_SPORT: SportForm = {
   name: "",
   slug: "",
-  category: "outdoor" as const,
+  category: "outdoor",
   description: "",
   card_photo_url: "",
-  album_id: null as string | null,
+  album_id: null,
   has_detail_page: false,
-  players_count: "" as number | "",
+  players_count: "",
   coach_name: "",
   coach_image_url: "",
   is_active: true,
@@ -26,7 +75,7 @@ const EMPTY_SPORT = {
   status: "published",
   // The public site reads subtitle, venue_name and highlights from here
   // (SportsSection) — edited via the typed MetadataEditor, not raw JSON.
-  metadata: {} as Record<string, any>,
+  metadata: {},
 };
 
 const WHITESPACE_REGEX = /\s+/g;
@@ -62,11 +111,11 @@ export function AdminSportsPage({ admin }: { admin: AdminUser }) {
 
 function SportsManager({ userId }: { userId: string | undefined }) {
   const supabase = useMemo(() => createClient(), []);
-  const [sports, setSports] = useState<any[]>([]);
+  const [sports, setSports] = useState<SportRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
-  const [editing, setEditing] = useState<any | null>(null);
-  const [form, setForm] = useState<typeof EMPTY_SPORT>({ ...EMPTY_SPORT });
+  const [editing, setEditing] = useState<Pick<SportRow, "id"> | null>(null);
+  const [form, setForm] = useState<SportForm>({ ...EMPTY_SPORT });
   const formRef = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -76,11 +125,9 @@ function SportsManager({ userId }: { userId: string | undefined }) {
 
   async function loadSports() {
     setLoading(true);
-    const { data, error } = await (supabase as any)
+    const { data, error } = await supabase
       .from("sports")
-      .select(
-        "id, name, slug, category, description, card_photo_url, album_id, has_detail_page, players_count, coach_name, coach_image_url, is_active, sort_order, status, metadata",
-      )
+      .select(SPORT_COLUMNS)
       .is("deleted_at", null)
       .order("sort_order", { ascending: true });
     if (error) toast.error(error.message);
@@ -94,7 +141,7 @@ function SportsManager({ userId }: { userId: string | undefined }) {
     setModalOpen(true);
   }
 
-  function openEdit(s: any) {
+  function openEdit(s: SportRow) {
     setEditing(s);
     setForm({
       name: s.name ?? "",
@@ -110,7 +157,7 @@ function SportsManager({ userId }: { userId: string | undefined }) {
       is_active: s.is_active ?? true,
       sort_order: s.sort_order ?? 10,
       status: s.status ?? "published",
-      metadata: s.metadata ?? {},
+      metadata: s.metadata == null ? {} : fromDbJson(s.metadata),
     });
     setModalOpen(true);
   }
@@ -119,6 +166,7 @@ function SportsManager({ userId }: { userId: string | undefined }) {
     return {
       ...form,
       players_count: form.players_count === "" ? null : Number(form.players_count),
+      metadata: toJson(form.metadata),
     };
   }
 
@@ -127,23 +175,21 @@ function SportsManager({ userId }: { userId: string | undefined }) {
     try {
       const payload = buildPayload();
       if (editing) {
-        const { error } = await (supabase as any)
+        const { error } = await supabase
           .from("sports")
           .update({ ...payload, updated_by: userId })
           .eq("id", editing.id);
         if (error) throw error;
         toast.success("Sport updated!");
       } else {
-        const { error } = await (supabase as any)
-          .from("sports")
-          .insert({ ...payload, created_by: userId });
+        const { error } = await supabase.from("sports").insert({ ...payload, created_by: userId });
         if (error) throw error;
         toast.success("Sport added!");
       }
       setModalOpen(false);
       loadSports();
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   }
 
@@ -157,7 +203,7 @@ function SportsManager({ userId }: { userId: string | undefined }) {
       throw new Error("Fill in the required fields above first.");
     }
     const payload = buildPayload();
-    const { data, error } = await (supabase as any)
+    const { data, error } = await supabase
       .from("sports")
       .insert({ ...payload, created_by: userId })
       .select("id")
@@ -168,9 +214,9 @@ function SportsManager({ userId }: { userId: string | undefined }) {
     return data.id;
   }
 
-  async function handleDelete(s: any) {
+  async function handleDelete(s: SportRow) {
     if (!confirm(`Delete "${s.name}"?`)) return;
-    const { error } = await (supabase as any)
+    const { error } = await supabase
       .from("sports")
       .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
       .eq("id", s.id);
@@ -181,7 +227,8 @@ function SportsManager({ userId }: { userId: string | undefined }) {
     }
   }
 
-  const f = (key: keyof typeof EMPTY_SPORT, val: any) => setForm((p) => ({ ...p, [key]: val }));
+  const f = <K extends keyof SportForm>(key: K, val: SportForm[K]) =>
+    setForm((p) => ({ ...p, [key]: val }));
 
   return (
     <>
@@ -324,7 +371,13 @@ function SportsManager({ userId }: { userId: string | undefined }) {
                 recordId={editing?.id ?? null}
                 primaryKey="id"
                 values={form}
-                onChange={(name, value) => setForm((p) => ({ ...p, [name]: value }))}
+                onChange={(name, value) => {
+                  if (name === "album_id" && (typeof value === "string" || value === null)) {
+                    f("album_id", value);
+                  } else if (name === "has_detail_page" && typeof value === "boolean") {
+                    f("has_detail_page", value);
+                  }
+                }}
                 hasDetailPageField
                 onRequireSave={ensureSaved}
               />
@@ -382,7 +435,9 @@ function SportsManager({ userId }: { userId: string | undefined }) {
                   <label className="text-xs font-semibold uppercase text-slate-600">Status</label>
                   <select
                     value={form.status}
-                    onChange={(e) => f("status", e.target.value)}
+                    onChange={(e) => {
+                      if (isContentStatus(e.target.value)) f("status", e.target.value);
+                    }}
                     className="w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm focus:outline-none"
                   >
                     <option value="published">Published</option>

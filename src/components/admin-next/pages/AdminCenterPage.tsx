@@ -300,7 +300,7 @@ function OverviewTab({ center, onSaved }: { center: CenterRow; onSaved: () => vo
           primaryKey="id"
           values={{ name: center.name, album_id: albumId }}
           onChange={(name, value) => {
-            if (name === "album_id") setAlbumId(value);
+            if (name === "album_id" && typeof value === "string") setAlbumId(value);
           }}
           hasDetailPageField={false}
           onRequireSave={async () => center.id}

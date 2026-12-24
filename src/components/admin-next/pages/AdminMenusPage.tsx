@@ -19,29 +19,37 @@ import {
 import { toast } from "sonner";
 import type { AdminUser } from "@/app/lib/auth/admin";
 import { MENU_TYPE_OPTIONS } from "@/lib/admin-option-sets";
+import { errorMessage } from "@/lib/errors";
+import {
+  Constants,
+  type Database,
+  type Json,
+  type Tables,
+  type TablesInsert,
+} from "@/integrations/supabase/types";
 
 const WHITESPACE_REGEX = /\s+/g;
 
-interface MenuItemNode {
-  id: string;
-  menu_id: string;
-  parent_id: string | null;
-  title: string;
-  link_type: string;
-  menu_type: string | null;
-  url: string | null;
-  page_id: string | null;
-  icon: string | null;
-  sort_order: number;
-  status: string;
-  children?: MenuItemNode[];
+type MenuItemRow = Tables<"menu_items">;
+type MenuItemNode = MenuItemRow & { children: MenuItemNode[] };
+type MenuListItem = Pick<Tables<"menus">, "id" | "name" | "code">;
+type LinkType = Database["public"]["Enums"]["link_type"];
+type MetadataObject = { [key: string]: Json | undefined };
+
+function toLinkType(value: string): LinkType {
+  return Constants.public.Enums.link_type.find((t) => t === value) ?? "external";
+}
+
+/** menu_items.metadata as an object; anything else reads as empty. */
+function metadataObject(value: Json): MetadataObject {
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? value : {};
 }
 
 export function AdminMenusPage({ admin }: { admin: AdminUser }) {
   const supabase = useMemo(() => createClient(), []);
   const userId = admin.id;
 
-  const [menusList, setMenusList] = useState<any[]>([]);
+  const [menusList, setMenusList] = useState<MenuListItem[]>([]);
   const [selectedMenuId, setSelectedMenuId] = useState<string>("");
   const [loadingMenus, setLoadingMenus] = useState(true);
 
@@ -57,7 +65,7 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
   const [itemFormValues, setItemFormValues] = useState({
     title: "",
     url: "",
-    link_type: "external",
+    link_type: "external" as LinkType,
     // How the Header renders this item (plain link vs one of the mega
     // panels) — the DB-constrained set, offered as a dropdown.
     menu_type: "simple",
@@ -68,7 +76,7 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
     // `quote` is the italic text shown in the About mega panel.
     group: "",
     quote: "",
-    metadata: {} as Record<string, any>,
+    metadata: {} as MetadataObject,
   });
 
   useEffect(() => {
@@ -99,8 +107,8 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
       if (data && data.length > 0) {
         setSelectedMenuId((prev) => prev || data[0].id);
       }
-    } catch (err: any) {
-      toast.error(`Failed to load menus list: ${err.message}`);
+    } catch (err) {
+      toast.error(`Failed to load menus list: ${errorMessage(err)}`);
     } finally {
       setLoadingMenus(false);
     }
@@ -118,14 +126,14 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
 
       if (error) throw error;
       setMenuItems(buildMenuTree(data || []));
-    } catch (err: any) {
-      toast.error(`Failed to load menu tree: ${err.message}`);
+    } catch (err) {
+      toast.error(`Failed to load menu tree: ${errorMessage(err)}`);
     } finally {
       setLoadingItems(false);
     }
   }
 
-  function buildMenuTree(flatItems: any[]): MenuItemNode[] {
+  function buildMenuTree(flatItems: MenuItemRow[]): MenuItemNode[] {
     const itemMap: Record<string, MenuItemNode> = {};
     const roots: MenuItemNode[] = [];
 
@@ -168,8 +176,8 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
       setNewMenuValues({ name: "", code: "main" });
       loadMenus();
       if (data) setSelectedMenuId(data.id);
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   };
 
@@ -180,13 +188,13 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
     try {
       // Keep any other metadata keys untouched; only group/quote are managed
       // by this form. Empty string removes the key.
-      const nextMetadata: Record<string, any> = { ...(itemFormValues.metadata ?? {}) };
+      const nextMetadata: MetadataObject = { ...(itemFormValues.metadata ?? {}) };
       if (itemFormValues.group.trim()) nextMetadata.group = itemFormValues.group.trim();
       else delete nextMetadata.group;
       if (itemFormValues.quote.trim()) nextMetadata.quote = itemFormValues.quote.trim();
       else delete nextMetadata.quote;
 
-      const payload: Record<string, any> = {
+      const payload: TablesInsert<"menu_items"> = {
         menu_id: selectedMenuId,
         title: itemFormValues.title,
         link_type: itemFormValues.link_type,
@@ -201,12 +209,12 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
       if (editingItem) {
         const { error } = await supabase
           .from("menu_items")
-          .update(payload as any)
+          .update(payload)
           .eq("id", editingItem.id);
         if (error) throw error;
         toast.success("Menu item updated!");
       } else {
-        const { error } = await supabase.from("menu_items").insert(payload as any);
+        const { error } = await supabase.from("menu_items").insert(payload);
         if (error) throw error;
         toast.success("Menu item added to tree!");
       }
@@ -214,8 +222,8 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
       setIsItemModalOpen(false);
       setEditingItem(null);
       loadMenuItems(selectedMenuId);
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   };
 
@@ -237,7 +245,7 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
 
   const handleOpenEditItem = (item: MenuItemNode) => {
     setEditingItem(item);
-    const meta = (item as any).metadata ?? {};
+    const meta = metadataObject(item.metadata);
     setItemFormValues({
       title: item.title,
       url: item.url || "",
@@ -286,8 +294,8 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
 
       toast.success("Menu item removed successfully.");
       loadMenuItems(selectedMenuId);
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   };
 
@@ -327,8 +335,8 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
 
       toast.success("Order rearranged.");
       loadMenuItems(selectedMenuId);
-    } catch (err: any) {
-      toast.error(err.message);
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   };
 
@@ -610,7 +618,7 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
                   <select
                     value={itemFormValues.link_type}
                     onChange={(e) =>
-                      setItemFormValues((p) => ({ ...p, link_type: e.target.value }))
+                      setItemFormValues((p) => ({ ...p, link_type: toLinkType(e.target.value) }))
                     }
                     className="w-full rounded border border-slate-200 bg-white font-mono px-3 py-2 text-xs text-slate-800 focus:outline-none"
                   >

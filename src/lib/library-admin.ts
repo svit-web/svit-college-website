@@ -5,6 +5,8 @@
 // every write (src/app/lib/supabase/client.ts).
 import { createClient } from "@/app/lib/supabase/client";
 import { LIBRARY_FACILITY_SLUG } from "@/lib/library-paths";
+import { toJson } from "@/lib/json";
+import type { TablesUpdate } from "@/integrations/supabase/types";
 
 export type LibraryListTable = "library_resources" | "library_info_items";
 type Status = "draft" | "published" | "archived";
@@ -17,7 +19,15 @@ export interface LibraryFacilityRow {
   status: Status;
   department_id: string | null;
   album_id: string | null;
-  metadata: Record<string, any>;
+  metadata: LibraryFacilityMetadata;
+}
+
+/** Keys the library tabs own in facilities.metadata; other keys (gallery…) pass through. */
+export interface LibraryFacilityMetadata {
+  highlights?: { title?: string; description?: string }[];
+  institute_libraries?: { college_id: string; book_count?: number }[];
+  staff_department_id?: string;
+  [key: string]: unknown;
 }
 
 export interface LibraryResourceRow {
@@ -78,7 +88,10 @@ export async function updateLibraryFacility(
   metadataPatch?: Record<string, unknown>,
 ): Promise<void> {
   const supabase = createClient();
-  const payload: Record<string, unknown> = { ...fields, updated_at: new Date().toISOString() };
+  const payload: TablesUpdate<"facilities"> = {
+    ...fields,
+    updated_at: new Date().toISOString(),
+  };
   if (metadataPatch) {
     const { data: current, error: readError } = await supabase
       .from("facilities")
@@ -86,14 +99,14 @@ export async function updateLibraryFacility(
       .eq("id", id)
       .single();
     if (readError) throw readError;
-    payload.metadata = {
+    payload.metadata = toJson({
       ...((current?.metadata as Record<string, unknown>) ?? {}),
       ...metadataPatch,
-    };
+    });
   }
   const { data, error } = await supabase
     .from("facilities")
-    .update(payload as any)
+    .update(payload)
     .eq("id", id)
     .select("id");
   if (error) throw error;
@@ -120,14 +133,20 @@ export async function upsertLibraryRow(
   if (id) {
     const { data, error } = await supabase
       .from(table)
-      .update({ ...fields, updated_at: new Date().toISOString() } as any)
+      .update({ ...fields, updated_at: new Date().toISOString() })
       .eq("id", id)
       .select("id");
     if (error) throw error;
     assertWritten(data);
     return;
   }
-  const { error } = await supabase.from(table).insert(fields as any);
+  // Narrow the row by its own columns so each insert is checked against its table.
+  const { error } =
+    table === "library_info_items" && "kind" in fields
+      ? await supabase.from(table).insert(fields)
+      : table === "library_resources" && "category" in fields
+        ? await supabase.from(table).insert(fields)
+        : { error: new Error(`Row does not match ${table}`) };
   if (error) throw error;
 }
 
@@ -139,7 +158,7 @@ export async function deleteLibraryRow(table: LibraryListTable, id: string): Pro
   } = await supabase.auth.getUser();
   const { data, error } = await supabase
     .from(table)
-    .update({ deleted_at: new Date().toISOString(), deleted_by: user?.id ?? null } as any)
+    .update({ deleted_at: new Date().toISOString(), deleted_by: user?.id ?? null })
     .eq("id", id)
     .select("id");
   if (error) throw error;
@@ -158,7 +177,7 @@ export async function reorderLibraryRows(
   for (const r of changed) {
     const { error } = await supabase
       .from(table)
-      .update({ sort_order: r.sort_order } as any)
+      .update({ sort_order: r.sort_order })
       .eq("id", r.id);
     if (error) throw error;
   }

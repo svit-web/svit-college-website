@@ -4,19 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronRight, Folder, Loader2, Search, X } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { createClient } from "@/app/lib/supabase/client";
-
-interface MediaFolderRow {
-  id: string;
-  name: string;
-  parent_id: string | null;
-}
-
-interface MediaFileRow {
-  id: string;
-  filename: string;
-  file_path: string;
-  folder_id: string | null;
-}
+import type { MediaFileRow, MediaFolderRow } from "./media-types";
 
 interface MediaLibraryPickerProps {
   open: boolean;

@@ -1,4 +1,4 @@
-# 23 - Accreditation unification, About editor cleanup, Staff muster/support flag, History titles & Minor/Hons.
+# 24 - Accreditation unification, About editor cleanup, Staff muster/support flag, History titles & Minor/Hons.
 
 Code, migrations, and documentation changes ready on `main`. SQL migrations
 applied by the site owner in Supabase SQL Editor on 2026-12-24:
