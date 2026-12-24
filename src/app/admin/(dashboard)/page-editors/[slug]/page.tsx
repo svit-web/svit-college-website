@@ -9,6 +9,8 @@ interface PageEditorConfig {
   heading: string;
   description: string;
   groups: MetadataEditorGroup[];
+  /** Top-level metadata keys hidden from the form view (kept on save). */
+  omitKeys?: string[];
   // A key, not the function: functions can't cross the server → client
   // component boundary.
   validator?: PageMetadataValidator;
@@ -20,20 +22,18 @@ const EDITORS: Record<string, PageEditorConfig> = {
   about: {
     heading: "About Page",
     description:
-      "Everything on the public About SVIT page — hero text, history, leadership messages, accreditation wording and contact details.",
+      "Content for the public About SVIT pages — hero banner, history, vision, mission and leadership messages. Accreditation & Disclosures moved to Accreditations.",
     validator: "about",
+    // Top-level sections that are unrendered or edited on dedicated screens
+    // ("accreditation" moved to /admin/tables/accreditations).
+    omitKeys: ["quickFacts", "coreValues", "facilities", "media", "contact", "accreditation"],
     groups: [
       {
         title: "Hero",
         description: "Opening banner: accent word, title and intro paragraph.",
         keys: ["hero"],
+        hiddenFields: ["portraitUrl"],
       },
-      {
-        title: "Quick Facts",
-        description: "The small label + value chips under the hero.",
-        keys: ["quickFacts"],
-      },
-      { title: "Core Values", description: "The listed institute values.", keys: ["coreValues"] },
       {
         title: "History",
         description: "Story intro, milestone timeline and closing text.",
@@ -44,26 +44,6 @@ const EDITORS: Record<string, PageEditorConfig> = {
       // "leadership" is deliberately absent here — AdminPageEditor renders it
       // with the dedicated LeadershipMessagesEditor instead of the generic
       // JSON form, so it's excluded from this group list.
-      {
-        title: "Accreditation & Disclosures",
-        description: "Recognition list, NBA/NIRF/AICTE text and disclosure documents.",
-        keys: ["accreditation"],
-      },
-      {
-        title: "Facilities Section",
-        description: "Library, scholarships, sports, NSS/NCC, IT & medical.",
-        keys: ["facilities"],
-      },
-      {
-        title: "Media & Publications",
-        description: "Publications list and social media links.",
-        keys: ["media"],
-      },
-      {
-        title: "Contact Details",
-        description: "Address, phone, email and website shown on the page.",
-        keys: ["contact"],
-      },
     ],
   },
   admissions: {
@@ -105,6 +85,7 @@ export default async function PageEditorRoute({ params }: { params: Promise<{ sl
       heading={config.heading}
       description={config.description}
       groups={config.groups}
+      omitKeys={config.omitKeys}
       validator={config.validator}
       admin={admin}
     />

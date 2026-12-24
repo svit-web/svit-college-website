@@ -412,6 +412,7 @@ const TABLE_CONFIGS: Record<string, TableConfig> = {
           graduate: "Postgraduate",
           certificate: "Diploma",
           doctorate: "Doctorate",
+          "Minor/Hons.": "Minor/Hons.",
         },
         helpText: "Decides which section this course appears under on the Programmes page.",
       },

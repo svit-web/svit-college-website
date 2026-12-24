@@ -43,6 +43,7 @@ export function AdminPageEditor({
   heading,
   description,
   groups,
+  omitKeys,
   validator,
   admin,
 }: {
@@ -50,6 +51,7 @@ export function AdminPageEditor({
   heading: string;
   description: string;
   groups?: MetadataEditorGroup[];
+  omitKeys?: string[];
   validator?: PageMetadataValidator;
   admin: AdminUser;
 }) {
@@ -214,6 +216,7 @@ export function AdminPageEditor({
         }
         defaultOpen
         groups={groups}
+        omitKeys={omitKeys}
         startIndex={typeof metadata !== "string" && metadata.leadership ? 1 : 0}
       />
     </div>

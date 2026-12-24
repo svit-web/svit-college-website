@@ -31,42 +31,27 @@ export default async function AccreditationPage() {
             variant="eyebrow"
           />
 
-          <div className="mt-10 grid gap-6 lg:grid-cols-2">
-            <div className="border border-line bg-surface overflow-hidden">
-              <div className="flex items-center gap-2 border-b border-line bg-paper-deep px-5 py-3 text-xs font-medium text-navy">
-                <ShieldCheck className="h-4 w-4" /> Recognitions
-              </div>
-              <table className="w-full text-sm">
-                <tbody>
-                  {accreditations.map((acc) => (
-                    <tr key={acc.id} className="border-t border-line first:border-t-0">
-                      <td className="px-4 py-3 text-navy">
-                        {acc.accreditation_body || `${acc.organization} (${acc.value})`}
-                      </td>
-                      <td className="px-4 py-3 text-right text-xs font-medium text-crimson">
-                        {acc.value}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+          <div className="mt-10 overflow-hidden border border-line bg-surface">
+            <div className="flex items-center gap-2 border-b border-line bg-paper-deep px-5 py-3 text-xs font-medium text-navy">
+              <ShieldCheck className="h-4 w-4" /> Recognitions
             </div>
-
-            <div className="space-y-4">
-              {accreditations
-                .filter((acc) => acc.description)
-                .slice(0, 3)
-                .map((acc) => (
-                  <div key={acc.id} className="border border-line bg-surface p-5">
-                    <div className="text-xs font-medium uppercase tracking-wider text-crimson">
-                      {acc.organization}
-                    </div>
-                    <p className="mt-2 text-justify text-sm text-ink-soft leading-relaxed">
+            <ul className="divide-y divide-line">
+              {accreditations.map((acc) => (
+                <li key={acc.id} className="px-5 py-4 md:px-6 md:py-5">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2">
+                    <h3 className="text-sm font-medium text-navy md:text-base">
+                      {acc.accreditation_body || `${acc.organization} (${acc.value})`}
+                    </h3>
+                    <span className="text-xs font-medium text-crimson">{acc.value}</span>
+                  </div>
+                  {acc.description && (
+                    <p className="mt-2 text-justify text-sm leading-relaxed text-ink-soft">
                       {acc.description}
                     </p>
-                  </div>
-                ))}
-            </div>
+                  )}
+                </li>
+              ))}
+            </ul>
           </div>
 
           <div className="mt-6 grid gap-6 lg:grid-cols-2">

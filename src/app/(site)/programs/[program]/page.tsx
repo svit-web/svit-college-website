@@ -21,6 +21,7 @@ const DEGREE_LABEL: Record<string, string> = {
   undergraduate: "Undergraduate (UG)",
   graduate: "Postgraduate (PG)",
   certificate: "Diploma",
+  "Minor/Hons.": "Minor/Hons.",
 };
 
 export async function generateMetadata({

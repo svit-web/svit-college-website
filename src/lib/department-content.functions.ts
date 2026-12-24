@@ -53,7 +53,9 @@ export async function getStaffByDepartmentId(departmentId: string) {
       .select(
         `
         is_primary,
+        muster_number,
         post_ids,
+        rank_group,
         designations ( title, category ),
         staff_profiles ( id, title, first_name, last_name, email, status, deleted_at, employee_code, muster_number, photo_url )
       `,
@@ -103,11 +105,21 @@ export async function getStaffByDepartmentId(departmentId: string) {
       const isHead =
         heldPosts.some((p) => p.is_department_head) ||
         (a.is_primary && HEAD_TITLE_REGEX.test(designationTitle));
+      // Respect explicit per-assignment rank_group flag first ("Support" / "Faculty").
+      // When unset, trust designations.category; fall back to the title regex only
+      // for legacy uncategorized titles (category = null).
+      const isTeaching = a.designations?.category
+        ? a.designations.category === "teaching"
+        : TEACHING_TITLE_REGEX.test(designationTitle);
       const rankGroup: DeptStaffMember["rankGroup"] = isHead
         ? "HOD"
-        : a.designations?.category === "teaching" || TEACHING_TITLE_REGEX.test(designationTitle)
-          ? "Faculty"
-          : "Support";
+        : a.rank_group === "Support"
+          ? "Support"
+          : a.rank_group === "Faculty"
+            ? "Faculty"
+            : isTeaching
+              ? "Faculty"
+              : "Support";
       const years = yearsByStaff.get(s.id);
       return {
         id: s.id,
@@ -119,7 +131,7 @@ export async function getStaffByDepartmentId(departmentId: string) {
         employeeCode: s.employee_code ?? null,
         industryYears: years?.industry != null ? Math.round(years.industry) : null,
         teachingYears: years?.teaching != null ? Math.round(years.teaching) : null,
-        musterNumber: s.muster_number ?? null,
+        musterNumber: a.muster_number ?? s.muster_number ?? null,
       };
     });
 

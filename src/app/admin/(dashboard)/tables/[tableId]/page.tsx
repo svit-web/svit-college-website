@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { requireAdmin, getScopeLevel } from "@/app/lib/auth/admin";
 import { isRouteAllowedForUser } from "@/lib/admin-sections";
 import { AdminCrudManager } from "@/components/admin-next/AdminCrudManager";
+import { AccreditationDisclosuresEditor } from "@/components/admin-next/pages/AccreditationDisclosuresEditor";
 
 export default async function GenericTablePage({
   params,
@@ -20,6 +21,15 @@ export default async function GenericTablePage({
     )
   ) {
     redirect("/admin");
+  }
+
+  if (tableId === "accreditations") {
+    return (
+      <div className="space-y-8">
+        <AdminCrudManager tableId={tableId} admin={admin} />
+        <AccreditationDisclosuresEditor admin={admin} />
+      </div>
+    );
   }
 
   return <AdminCrudManager tableId={tableId} admin={admin} />;

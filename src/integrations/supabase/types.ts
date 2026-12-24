@@ -3870,11 +3870,12 @@ export type Database = {
           deleted_at: string | null
           deleted_by: string | null
           department_id: string
-          designation_id: string
+          designation_id: string | null
           designation_override: string | null
           id: string
           is_primary: boolean
           metadata: Json
+          muster_number: number | null
           post_ids: string[]
           rank_group: string | null
           staff_id: string
@@ -3888,11 +3889,12 @@ export type Database = {
           deleted_at?: string | null
           deleted_by?: string | null
           department_id: string
-          designation_id: string
+          designation_id?: string | null
           designation_override?: string | null
           id?: string
           is_primary?: boolean
           metadata?: Json
+          muster_number?: number | null
           post_ids?: string[]
           rank_group?: string | null
           staff_id: string
@@ -3906,11 +3908,12 @@ export type Database = {
           deleted_at?: string | null
           deleted_by?: string | null
           department_id?: string
-          designation_id?: string
+          designation_id?: string | null
           designation_override?: string | null
           id?: string
           is_primary?: boolean
           metadata?: Json
+          muster_number?: number | null
           post_ids?: string[]
           rank_group?: string | null
           staff_id?: string
@@ -4700,7 +4703,7 @@ export type Database = {
     }
     Enums: {
       content_status: "draft" | "published" | "archived"
-      degree_level: "undergraduate" | "graduate" | "doctorate" | "certificate"
+      degree_level: "undergraduate" | "graduate" | "doctorate" | "certificate" | "Minor/Hons."
       designation_category:
         | "teaching"
         | "technical"
@@ -4856,7 +4859,7 @@ export const Constants = {
   public: {
     Enums: {
       content_status: ["draft", "published", "archived"],
-      degree_level: ["undergraduate", "graduate", "doctorate", "certificate"],
+      degree_level: ["undergraduate", "graduate", "doctorate", "certificate", "Minor/Hons."],
       designation_category: [
         "teaching",
         "technical",
