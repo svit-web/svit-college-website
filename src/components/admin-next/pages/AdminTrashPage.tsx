@@ -1,470 +1,705 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { createClient } from "@/app/lib/supabase/client";
-import {
-  Trash2,
-  RefreshCw,
-  Search,
-  Loader2,
-  Archive,
-  ChevronLeft,
-  ChevronRight,
-} from "lucide-react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import Image from "next/image";
+import { ChevronDown, Loader2, RotateCcw, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { createClient } from "@/app/lib/supabase/client";
 import type { AdminUser } from "@/app/lib/auth/admin";
 import type { TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { errorMessage } from "@/lib/errors";
+import { cn } from "@/lib/utils";
+import {
+  TRASH_SECTIONS,
+  TRASH_TABLES,
+  countOf,
+  describeDeletion,
+  groupDeletions,
+  midSentence,
+  text,
+  trashKind,
+  type Deletion,
+  type TrashItem,
+  type TrashNames,
+  type TrashRow,
+  type TrashSection,
+  type TrashTable,
+} from "../trash-kinds";
 
-const SOFT_DELETE_TABLES = [
-  "trusts",
-  "institutes",
-  "colleges",
-  "departments",
-  "courses",
-  "facilities",
-  "staff_profiles",
-  "staff_achievements",
-  "staff_work_experience",
-  "pages",
-  "menus",
-  "menu_items",
-  "homepage_items",
-  "designations",
-  "staff_posts",
-  "staff_department_assignments",
-  "content_categories",
-  "posts",
-  "events",
-  "achievements",
-  "sports",
-  "centers",
-  "gallery_albums",
-  "gallery_media",
-  "downloads",
-  "library_resources",
-  "contact_numbers",
-  "library_info_items",
-  "center_equipment",
-  "center_programs",
-  "center_members",
-  "recruiters",
-  "placed_students",
-  "student_clubs",
-  "board_members",
-  "principal_messages",
-  "committees",
-  "committee_members",
-  "accreditations",
-  "mous",
-  "scholarships",
-  "media_folders",
-  "media_files",
-  "inquiry_forms",
-  "inquiry_submissions",
-  "user_profiles",
-  "user_roles",
-  "user_section_grants",
-  "roles",
-  "admin_sections",
-] as const;
+type Client = ReturnType<typeof createClient>;
+type Filter = { section: TrashSection; table?: TrashTable } | null;
 
-type TrashTable = (typeof SOFT_DELETE_TABLES)[number];
+const FETCH_SIZE = 1000; // PostgREST returns at most 1000 rows per request
+const ID_CHUNK = 100; // keeps the id list inside URL length limits
+const DELETIONS_PER_PAGE = 40;
+const CONFIRM_RESTORE_ABOVE = 10;
+const NOT_RECORDED = "not-recorded";
 
-function isTrashTable(value: string): value is TrashTable {
-  return (SOFT_DELETE_TABLES as readonly string[]).includes(value);
+async function fetchTrashedRows(supabase: Client, table: TrashTable): Promise<TrashRow[]> {
+  const rows: TrashRow[] = [];
+  for (let from = 0; ; from += FETCH_SIZE) {
+    const { data, error } = await supabase
+      .from(table)
+      // Boundary cast: the column list is chosen at runtime, so the client can't derive
+      // the row type. Rows are only ever read through text(), which checks each value.
+      .select(`id,deleted_at,deleted_by,${trashKind(table).columns}` as "*")
+      .not("deleted_at", "is", null)
+      .order("deleted_at", { ascending: false })
+      .order("id")
+      .range(from, from + FETCH_SIZE - 1);
+    if (error) throw error;
+    rows.push(...((data ?? []) as TrashRow[]));
+    if ((data ?? []).length < FETCH_SIZE) return rows;
+  }
 }
 
-/** The fields the bin reads from a soft-deleted row of any trash table. */
-interface TrashRecord {
-  id: string;
-  deleted_at: string | null;
-  label: string | null;
-  code: string | null;
-  hasStatus: boolean;
-}
-
-const LABEL_KEYS = ["name", "title", "interest_name", "degree", "organization"] as const;
-
-function toTrashRecord(row: Record<string, unknown>): TrashRecord {
-  const text = (key: string) => {
-    const value = row[key];
-    return typeof value === "string" && value ? value : null;
-  };
+async function fetchNames(supabase: Client): Promise<TrashNames> {
+  const [staff, departments, albums, users, roles, sections] = await Promise.all([
+    supabase.from("staff_profiles").select("id,title,first_name,last_name"),
+    supabase.from("departments").select("id,name"),
+    supabase.from("gallery_albums").select("id,title"),
+    supabase.from("user_profiles").select("id,first_name,last_name"),
+    supabase.from("roles").select("id,name"),
+    supabase.from("admin_sections").select("id,name"),
+  ]);
+  const map = <T extends { id: string }>(
+    rows: T[] | null,
+    name: (row: T) => (string | null | undefined)[],
+  ) => new Map((rows ?? []).map((r) => [r.id, name(r).filter(Boolean).join(" ").trim()]));
   return {
-    id: String(row.id),
-    deleted_at: text("deleted_at"),
-    label: LABEL_KEYS.map(text).find((v) => v !== null) ?? null,
-    code: text("code"),
-    hasStatus: "status" in row,
+    staff: map(staff.data, (r) => [r.title, r.first_name, r.last_name]),
+    departments: map(departments.data, (r) => [r.name]),
+    albums: map(albums.data, (r) => [r.title]),
+    users: map(users.data, (r) => [r.first_name, r.last_name]),
+    roles: map(roles.data, (r) => [r.name]),
+    sections: map(sections.data, (r) => [r.name]),
   };
 }
 
-const PAGE_SIZE = 25;
+function toItem(table: TrashTable, row: TrashRow, names: TrashNames): TrashItem {
+  const kind = trashKind(table);
+  const id = String(row.id);
+  return {
+    key: `${table}:${id}`,
+    id,
+    table,
+    label: kind.label(row, names) || `Untitled ${midSentence(kind.one)}`,
+    detail: kind.detail?.(row, names) || null,
+    image: kind.image && text(row, "media_type") !== "video" ? text(row, kind.image) : null,
+    deletedAt: Date.parse(text(row, "deleted_at") ?? ""),
+    deletedBy: text(row, "deleted_by"),
+  };
+}
 
-const SEPARATOR_REGEX = /[_-]/g;
-const WORD_START_REGEX = /\b\w/g;
+const dayFormat = new Intl.DateTimeFormat("en-IN", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
+const dayYearFormat = new Intl.DateTimeFormat("en-IN", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+const timeFormat = new Intl.DateTimeFormat("en-IN", { hour: "numeric", minute: "2-digit" });
 
-function formatTableName(str: string): string {
-  return str.replace(SEPARATOR_REGEX, " ").replace(WORD_START_REGEX, (char) => char.toUpperCase());
+function dayLabel(at: number): string {
+  const date = new Date(at);
+  const today = new Date();
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  if (date.toDateString() === today.toDateString()) return "Today";
+  if (date.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return (date.getFullYear() === today.getFullYear() ? dayFormat : dayYearFormat).format(date);
+}
+
+function Thumb({ item, size }: { item: TrashItem; size: "sm" | "md" }) {
+  const [failed, setFailed] = useState(false);
+  const Icon = trashKind(item.table).icon;
+  const px = size === "md" ? 44 : 32;
+  return (
+    <span
+      className={cn(
+        "flex shrink-0 items-center justify-center overflow-hidden rounded-md border border-slate-200 bg-slate-50 text-slate-500",
+        size === "md" ? "h-11 w-11" : "h-8 w-8",
+      )}
+    >
+      {item.image && !failed ? (
+        <Image
+          src={item.image}
+          alt=""
+          width={px}
+          height={px}
+          unoptimized
+          onError={() => setFailed(true)}
+          className={cn(
+            "h-full w-full",
+            /logo/.test(trashKind(item.table).image ?? "")
+              ? "bg-white object-contain p-0.5"
+              : "object-cover",
+          )}
+        />
+      ) : (
+        <Icon className={size === "md" ? "h-5 w-5" : "h-4 w-4"} aria-hidden />
+      )}
+    </span>
+  );
 }
 
 export function AdminTrashPage({ admin }: { admin: AdminUser }) {
   const supabase = useMemo(() => createClient(), []);
-  const isAdmin = admin.roles.some((r) => r.code === "admin");
-  const userId = admin.id;
+  const canPurge = admin.roles.some((r) => r.code === "admin");
 
-  const [selectedTable, setSelectedTable] = useState<TrashTable>(SOFT_DELETE_TABLES[0]);
-  const [loadingData, setLoadingData] = useState(false);
-  const [records, setRecords] = useState<TrashRecord[]>([]);
-  const [totalCount, setTotalCount] = useState(0);
-  const [page, setPage] = useState(0);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [restoringId, setRestoringId] = useState<string | null>(null);
-  const [purgingId, setPurgingId] = useState<string | null>(null);
-  const [purgeConfirmId, setPurgeConfirmId] = useState<string | null>(null);
+  const [items, setItems] = useState<TrashItem[] | null>(null);
+  const [people, setPeople] = useState<Map<string, string>>(new Map());
+  const [failedTables, setFailedTables] = useState<TrashTable[]>([]);
+  const [filter, setFilter] = useState<Filter>(null);
+  const [person, setPerson] = useState("");
+  const [query, setQuery] = useState("");
+  const [visible, setVisible] = useState(DELETIONS_PER_PAGE);
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const [busy, setBusy] = useState<Set<string>>(new Set());
+  const [purging, setPurging] = useState<TrashItem | null>(null);
+  const [confirmRestore, setConfirmRestore] = useState<TrashItem[] | null>(null);
 
-  const loadDeletedRecords = async (tbl = selectedTable, pg = page) => {
-    setLoadingData(true);
-    try {
-      const from = pg * PAGE_SIZE;
-      const to = from + PAGE_SIZE - 1;
-
-      const { data, count, error } = await supabase
-        .from(tbl)
-        .select("*", { count: "exact" })
-        .not("deleted_at", "is", null)
-        .order("deleted_at", { ascending: false })
-        .range(from, to);
-
-      if (error) throw error;
-      setRecords((data ?? []).map(toTrashRecord));
-      setTotalCount(count || 0);
-    } catch (err) {
-      toast.error(`Failed to load trash: ${errorMessage(err)}`);
-    } finally {
-      setLoadingData(false);
-    }
-  };
-
-  useEffect(() => {
-    setPage(0);
-    setRecords([]);
-    loadDeletedRecords(selectedTable, 0);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedTable]);
-
-  useEffect(() => {
-    loadDeletedRecords(selectedTable, page);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page]);
-
-  const handleRestore = async (recordId: string, record?: TrashRecord) => {
-    setRestoringId(recordId);
-    try {
-      const payload: {
-        deleted_at: null;
-        deleted_by: null;
-        updated_by: string;
-        status?: "published";
-      } = {
-        deleted_at: null,
-        deleted_by: null,
-        updated_by: userId,
-      };
-      // Soft-delete always force-sets status to 'archived' (see AdminCrudManager's
-      // handleDelete) regardless of what it was before, so restoring must bring it
-      // back to 'published' too — otherwise the row reappears in admin lists but
-      // stays invisible on the public site (which filters status = 'published'),
-      // silently defeating the point of "Restore".
-      if (record?.hasStatus) payload.status = "published";
-      // Boundary cast: the table is chosen at runtime, so the client cannot prove every
-      // key exists on every trash table (status is only sent when the row has it).
-      const { error } = await supabase
-        .from(selectedTable)
-        .update(payload as TablesUpdate<TrashTable>)
-        .eq("id", recordId);
-
-      if (error) throw error;
-      toast.success("Record restored successfully!");
-
-      try {
-        await supabase.from("audit_logs").insert({
-          user_id: userId || null,
-          action: "UPDATE",
-          table_name: selectedTable,
-          record_id: recordId,
-          old_values: { deleted_at: "IS NOT NULL" },
-          new_values: { deleted_at: null, status: "restored" },
-        } satisfies TablesInsert<"audit_logs">);
-      } catch (err) {
-        // Best-effort audit write: never block the restore/delete, but a silent
-        // failure would hide a broken audit trail.
-        console.error("Failed to write audit log", err);
+  const load = useCallback(async () => {
+    const [names, results] = await Promise.all([
+      fetchNames(supabase),
+      Promise.allSettled(TRASH_TABLES.map((t) => fetchTrashedRows(supabase, t))),
+    ]);
+    const next: TrashItem[] = [];
+    const failed: TrashTable[] = [];
+    results.forEach((result, i) => {
+      const table = TRASH_TABLES[i];
+      if (result.status === "fulfilled") {
+        next.push(...result.value.map((row) => toItem(table, row, names)));
+      } else {
+        console.error(`Failed to load trashed ${table}`, result.reason);
+        failed.push(table);
       }
+    });
+    setPeople(names.users);
+    setFailedTables(failed);
+    setItems(next);
+  }, [supabase]);
 
-      loadDeletedRecords();
-    } catch (err) {
-      toast.error(`Restore failed: ${errorMessage(err)}`);
-    } finally {
-      setRestoringId(null);
+  useEffect(() => {
+    load().catch((err) => {
+      toast.error(`Could not load the trash: ${errorMessage(err)}`);
+      setItems([]);
+    });
+  }, [load]);
+
+  const personName = (id: string | null) =>
+    id && id !== NOT_RECORDED ? people.get(id) || "Unnamed user" : "Not recorded";
+
+  const deletions = useMemo(() => groupDeletions(items ?? []), [items]);
+
+  // Search and person narrow the counts beside each section, so the rail always
+  // says how many matches are waiting there.
+  const matches = useMemo(() => {
+    const term = query.trim().toLowerCase();
+    return deletions.filter((d) => {
+      if (person && (d.by ?? NOT_RECORDED) !== person) return false;
+      return (
+        !term ||
+        d.items.some((i) =>
+          `${i.label} ${i.detail ?? ""} ${trashKind(i.table).one}`.toLowerCase().includes(term),
+        )
+      );
+    });
+  }, [deletions, person, query]);
+
+  const counts = useMemo(() => {
+    const byTable = new Map<TrashTable, number>();
+    for (const d of matches)
+      for (const i of d.items) byTable.set(i.table, (byTable.get(i.table) ?? 0) + 1);
+    return byTable;
+  }, [matches]);
+
+  const shown = useMemo(
+    () =>
+      filter
+        ? matches.filter((d) =>
+            d.items.some((i) =>
+              filter.table
+                ? i.table === filter.table
+                : trashKind(i.table).section === filter.section,
+            ),
+          )
+        : matches,
+    [matches, filter],
+  );
+
+  const days = useMemo(() => {
+    const out: { label: string; deletions: Deletion[] }[] = [];
+    for (const d of shown.slice(0, visible)) {
+      const label = dayLabel(d.at);
+      if (out.at(-1)?.label === label) out.at(-1)?.deletions.push(d);
+      else out.push({ label, deletions: [d] });
     }
+    return out;
+  }, [shown, visible]);
+
+  const peopleOptions = useMemo(() => {
+    const n = new Map<string, number>();
+    for (const d of deletions) {
+      const key = d.by ?? NOT_RECORDED;
+      n.set(key, (n.get(key) ?? 0) + 1);
+    }
+    return [...n].sort((a, b) => b[1] - a[1]);
+  }, [deletions]);
+
+  const resetPage = () => setVisible(DELETIONS_PER_PAGE);
+
+  const writeAudit = async (rows: TablesInsert<"audit_logs">[]) => {
+    const { error } = await supabase.from("audit_logs").insert(rows);
+    // Best effort: never undo the restore or delete, but don't hide a broken trail.
+    if (error) console.error("Failed to write audit log", error);
   };
 
-  const handlePurgeRequest = (recordId: string) => {
-    setPurgeConfirmId(recordId);
-  };
+  const restore = async (targets: TrashItem[]) => {
+    setConfirmRestore(null);
+    const keys = targets.map((t) => t.key);
+    setBusy((b) => new Set([...b, ...keys]));
+    const done = new Set<string>();
+    const errors: string[] = [];
 
-  const handlePurgeConfirm = async (recordId: string) => {
-    if (!isAdmin) {
-      toast.error("Only Global Administrators can permanently purge records.");
-      setPurgeConfirmId(null);
-      return;
+    for (const table of new Set(targets.map((t) => t.table))) {
+      const ids = targets.filter((t) => t.table === table).map((t) => t.id);
+      for (let i = 0; i < ids.length; i += ID_CHUNK) {
+        const chunk = ids.slice(i, i + ID_CHUNK);
+        const payload = {
+          deleted_at: null,
+          deleted_by: null,
+          updated_by: admin.id,
+          // Deleting always sets status to "archived", so a restore has to publish
+          // again or the item stays hidden on the public site.
+          ...(trashKind(table).publishOnRestore === false ? {} : { status: "published" }),
+        };
+        const { data, error } = await supabase
+          .from(table)
+          // Boundary cast: the table is chosen at runtime, so the client can't prove
+          // every key exists on every trash table.
+          .update(payload as TablesUpdate<TrashTable>)
+          .in("id", chunk)
+          .select("id" as "*");
+        if (error) {
+          errors.push(`${trashKind(table).many}: ${errorMessage(error)}`);
+          continue;
+        }
+        const restored = (data ?? []).map((r) => r.id);
+        if (restored.length < chunk.length) {
+          errors.push(`${countOf(table, chunk.length - restored.length)} could not be restored`);
+        }
+        restored.forEach((id) => done.add(`${table}:${id}`));
+        if (restored.length > 0) {
+          await writeAudit(
+            restored.map((id) => ({
+              user_id: admin.id,
+              action: "UPDATE",
+              table_name: table,
+              record_id: id,
+              old_values: { deleted_at: "IS NOT NULL" },
+              new_values: { deleted_at: null, status: "restored" },
+            })),
+          );
+        }
+      }
     }
 
-    setPurgingId(recordId);
-    setPurgeConfirmId(null);
+    setItems((prev) => prev?.filter((i) => !done.has(i.key)) ?? null);
+    setBusy((b) => new Set([...b].filter((k) => !keys.includes(k))));
+    if (done.size > 0) {
+      toast.success(
+        done.size === 1 && targets.length === 1
+          ? `Restored ${targets[0].label}`
+          : `Restored ${done.size} items`,
+      );
+    }
+    if (errors.length > 0) toast.error(`Not everything was restored. ${errors.join(". ")}`);
+  };
+
+  const requestRestore = (targets: TrashItem[]) =>
+    targets.length > CONFIRM_RESTORE_ABOVE ? setConfirmRestore(targets) : restore(targets);
+
+  const purge = async (item: TrashItem) => {
+    setPurging(null);
+    setBusy((b) => new Set([...b, item.key]));
     try {
-      const { error } = await supabase.from(selectedTable).delete().eq("id", recordId);
-
+      const { data, error } = await supabase
+        .from(item.table)
+        .delete()
+        .eq("id", item.id)
+        .select("id" as "*");
       if (error) throw error;
-      toast.success("Record permanently deleted from database!");
-
-      try {
-        await supabase.from("audit_logs").insert({
-          user_id: userId || null,
+      if (!data?.length) throw new Error("you don't have permission to delete it");
+      setItems((prev) => prev?.filter((i) => i.key !== item.key) ?? null);
+      toast.success(`Permanently deleted ${item.label}`);
+      await writeAudit([
+        {
+          user_id: admin.id,
           action: "DELETE",
-          table_name: selectedTable,
-          record_id: recordId,
+          table_name: item.table,
+          record_id: item.id,
           old_values: { deleted_at: "IS NOT NULL" },
           new_values: null,
-        } satisfies TablesInsert<"audit_logs">);
-      } catch (err) {
-        // Best-effort audit write: never block the restore/delete, but a silent
-        // failure would hide a broken audit trail.
-        console.error("Failed to write audit log", err);
-      }
-
-      loadDeletedRecords();
+        },
+      ]);
     } catch (err) {
-      toast.error(`Purge failed: ${errorMessage(err)}`);
+      toast.error(`Could not delete ${item.label}: ${errorMessage(err)}`);
     } finally {
-      setPurgingId(null);
+      setBusy((b) => new Set([...b].filter((k) => k !== item.key)));
     }
   };
 
-  const filteredRecords = useMemo(() => {
-    if (!searchQuery) return records;
-    const term = searchQuery.toLowerCase();
-    return records.filter((r) => {
-      const label = (r.label || r.id || "").toLowerCase();
-      return label.includes(term);
-    });
-  }, [records, searchQuery]);
+  const purgeButton = (item: TrashItem) =>
+    canPurge && (
+      <button
+        type="button"
+        onClick={() => setPurging(item)}
+        disabled={busy.has(item.key)}
+        title="Delete permanently"
+        aria-label={`Delete ${item.label} permanently`}
+        className="rounded-md p-2 text-slate-500 transition hover:bg-rose-50 hover:text-rose-700 disabled:opacity-40"
+      >
+        <Trash2 className="h-4 w-4" />
+      </button>
+    );
 
-  const totalPages = Math.ceil(totalCount / PAGE_SIZE);
+  const restoreButton = (targets: TrashItem[], label: string, name: string) => {
+    const working = targets.some((t) => busy.has(t.key));
+    return (
+      <button
+        type="button"
+        onClick={() => requestRestore(targets)}
+        disabled={working}
+        aria-label={`${label}: ${name}`}
+        className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy transition hover:border-navy hover:bg-navy hover:text-white disabled:opacity-50"
+      >
+        {working ? (
+          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+        ) : (
+          <RotateCcw className="h-3.5 w-3.5" />
+        )}
+        {label}
+      </button>
+    );
+  };
+
+  const railButton = (label: string, n: number, active: boolean, next: Filter, nested = false) => (
+    <button
+      key={label}
+      type="button"
+      aria-pressed={active}
+      onClick={() => {
+        setFilter(next);
+        resetPage();
+      }}
+      className={cn(
+        "flex w-full items-center justify-between gap-3 rounded-md py-1.5 pr-2.5 text-left transition",
+        nested ? "pl-6 text-xs" : "pl-2.5 text-sm font-medium",
+        active ? "bg-navy text-white" : "text-slate-700 hover:bg-slate-200/60",
+      )}
+    >
+      <span className="truncate">{label}</span>
+      <span className={cn("text-xs tabular-nums", active ? "text-white/80" : "text-slate-500")}>
+        {n.toLocaleString("en-IN")}
+      </span>
+    </button>
+  );
+
+  const total = [...counts.values()].reduce((a, b) => a + b, 0);
+  const narrowed = Boolean(query.trim() || person || filter);
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-navy md:text-3xl flex items-center gap-3">
-          <Archive className="h-8 w-8 text-rose-500" />
-          Trash Panel &amp; Recovery
+        <h1 className="flex items-center gap-2.5 font-display text-2xl font-bold tracking-tight text-navy">
+          <Trash2 className="h-6 w-6 text-crimson" aria-hidden />
+          Trash
         </h1>
-        <p className="text-sm text-slate-500">
-          Restore soft-deleted rows or permanently purge them from the database.
-          {!isAdmin && (
-            <span className="ml-2 rounded bg-amber-500/10 px-2 py-0.5 text-xs text-amber-400 border border-amber-500/20">
-              Purge requires Global Admin role
-            </span>
-          )}
+        <p className="mt-1 text-sm text-slate-600">
+          Items deleted together are listed together. Restoring publishes them on the site again.
+          {!canPurge && " Only a global admin can delete items permanently."}
         </p>
       </div>
 
-      <div className="flex flex-col gap-4 rounded-xl bg-white p-5 border border-slate-200 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4 flex-1">
-          <div className="space-y-1">
-            <span className="text-xs font-semibold text-slate-700 uppercase tracking-wider block">
-              Target Table Bin
-            </span>
-            <select
-              value={selectedTable}
-              onChange={(e) => {
-                if (isTrashTable(e.target.value)) setSelectedTable(e.target.value);
-              }}
-              className="rounded font-mono px-3 py-2 text-sm text-slate-800 focus:border-crimson focus:outline-none"
-            >
-              {SOFT_DELETE_TABLES.map((tbl) => (
-                <option key={tbl} value={tbl}>
-                  {formatTableName(tbl)} ({tbl})
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="space-y-1 flex-1 max-w-sm sm:mt-0">
-            <span className="text-xs font-semibold text-slate-700 uppercase tracking-wider block">
-              Search Deleted Items
-            </span>
-            <div className="relative">
-              <Search className="absolute top-2.5 left-3 h-4 w-4 text-slate-500" />
-              <input
-                type="text"
-                placeholder="Filter by name / code / title..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full rounded font-mono py-1.5 pl-9 pr-4 text-sm text-slate-800 focus:border-crimson focus:outline-none"
-              />
-            </div>
-          </div>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="relative flex-1">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-500"
+            aria-hidden
+          />
+          <input
+            type="search"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              resetPage();
+            }}
+            placeholder="Search everything in the trash"
+            aria-label="Search everything in the trash"
+            className="w-full rounded-lg border border-slate-200 bg-white py-2.5 pl-9 pr-3 text-sm text-slate-900 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/20"
+          />
         </div>
-
-        <div className="text-right text-xs text-slate-500 font-medium">
-          Deleted records: <span className="text-rose-400 font-bold">{totalCount}</span>
-        </div>
+        <select
+          value={person}
+          onChange={(e) => {
+            setPerson(e.target.value);
+            resetPage();
+          }}
+          aria-label="Deleted by"
+          className="rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 focus:border-navy focus:outline-none focus:ring-2 focus:ring-navy/20 sm:w-60"
+        >
+          <option value="">Deleted by anyone</option>
+          {peopleOptions.map(([id, n]) => (
+            <option key={id} value={id}>
+              {personName(id)} ({n})
+            </option>
+          ))}
+        </select>
       </div>
 
-      {purgeConfirmId && (
-        <div className="flex items-center justify-between rounded-xl border border-rose-500/40 bg-rose-500/5 p-4">
-          <div>
-            <p className="text-sm font-bold text-rose-400">⚠️ Permanent Deletion Confirmation</p>
-            <p className="text-xs text-slate-500 mt-0.5">
-              This action <strong>cannot be undone</strong>. The record will be permanently removed
-              from the database.
-            </p>
-          </div>
-          <div className="flex gap-2 ml-4 shrink-0">
-            <button
-              onClick={() => setPurgeConfirmId(null)}
-              className="rounded border border-slate-200 px-3 py-1.5 text-xs text-slate-500 hover:text-navy transition"
-            >
-              Cancel
-            </button>
-            <button
-              onClick={() => handlePurgeConfirm(purgeConfirmId)}
-              className="rounded bg-rose-600 px-3 py-1.5 text-xs font-bold text-navy hover:bg-rose-500 transition"
-            >
-              Yes, Permanently Delete
-            </button>
-          </div>
-        </div>
+      {failedTables.length > 0 && (
+        <p className="rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+          Could not load {failedTables.map((t) => midSentence(trashKind(t).many)).join(", ")}.
+          Reload the page to try again.
+        </p>
       )}
 
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white font-mono shadow-xl">
-        {loadingData ? (
-          <div className="flex h-64 items-center justify-center">
-            <Loader2 className="h-8 w-8 animate-spin text-crimson" />
-          </div>
-        ) : filteredRecords.length > 0 ? (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
-              <thead>
-                <tr className="border-b border-slate-200 bg-slate-100">
-                  <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-700">
-                    Record Info
-                  </th>
-                  <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-700">
-                    Deleted At
-                  </th>
-                  <th className="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-700">
-                    UUID Ref
-                  </th>
-                  <th className="px-6 py-4 text-right text-xs font-bold uppercase tracking-wider text-slate-700">
-                    Actions
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-200">
-                {filteredRecords.map((r) => {
-                  const label = r.label || "Unnamed Record";
-                  return (
-                    <tr key={r.id} className="hover:bg-slate-100 transition">
-                      <td className="px-6 py-4">
-                        <div className="font-semibold text-slate-900 text-sm">{label}</div>
-                        {r.code && (
-                          <div className="text-xs text-slate-600 mt-0.5">Code: {r.code}</div>
-                        )}
-                      </td>
-                      <td className="px-6 py-4 text-xs text-slate-700 font-semibold font-mono">
-                        {r.deleted_at ? new Date(r.deleted_at).toLocaleString() : "Unknown"}
-                      </td>
-                      <td className="px-6 py-4 text-xs text-slate-600 font-mono">{r.id}</td>
-                      <td className="px-6 py-4 text-right">
-                        <div className="flex justify-end gap-3">
-                          <button
-                            onClick={() => handleRestore(r.id, r)}
-                            disabled={restoringId === r.id || purgingId === r.id}
-                            className="inline-flex items-center gap-1.5 rounded bg-emerald-600/10 px-3 py-1.5 text-xs font-semibold text-emerald-400 border border-emerald-500/20 hover:bg-emerald-600/25 transition disabled:opacity-50"
-                          >
-                            {restoringId === r.id ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            ) : (
-                              <RefreshCw className="h-3.5 w-3.5" />
+      {items === null ? (
+        <div className="flex h-64 items-center justify-center" role="status">
+          <Loader2 className="h-7 w-7 animate-spin text-crimson" />
+          <span className="sr-only">Loading the trash</span>
+        </div>
+      ) : (
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-6 lg:grid-cols-[13.5rem_minmax(0,1fr)]">
+          <nav aria-label="Filter by section" className="space-y-0.5 lg:sticky lg:top-4">
+            {railButton("Everything", total, filter === null, null)}
+            {TRASH_SECTIONS.map((section) => {
+              const tables = TRASH_TABLES.filter(
+                (t) => trashKind(t).section === section && counts.get(t),
+              );
+              const n = tables.reduce((sum, t) => sum + (counts.get(t) ?? 0), 0);
+              if (n === 0 && filter?.section !== section) return null;
+              return (
+                <div key={section} className="space-y-0.5">
+                  {railButton(section, n, filter?.section === section && !filter.table, {
+                    section,
+                  })}
+                  {filter?.section === section &&
+                    tables.map((table) =>
+                      railButton(
+                        trashKind(table).many,
+                        counts.get(table) ?? 0,
+                        filter.table === table,
+                        { section, table },
+                        true,
+                      ),
+                    )}
+                </div>
+              );
+            })}
+          </nav>
+
+          <div className="space-y-6">
+            {days.map((day) => (
+              <section key={day.label}>
+                <h2 className="mb-2 text-sm font-semibold text-slate-700">{day.label}</h2>
+                <ul className="divide-y divide-slate-200 overflow-hidden rounded-xl border border-slate-200 bg-white">
+                  {day.deletions.map((d) => {
+                    const { title, summary } = describeDeletion(d);
+                    const single = d.items.length === 1;
+                    const isOpen = open.has(d.key);
+                    const photos = d.items.filter((i) => i.image);
+                    const cover = photos[0] ?? d.items[0];
+                    const strip = photos.slice(1, 8);
+                    return (
+                      <li key={d.key}>
+                        <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 py-3">
+                          <Thumb item={single ? d.items[0] : cover} size="md" />
+                          <div className="min-w-0 flex-1 basis-56">
+                            <p className="truncate text-sm font-semibold text-slate-900">{title}</p>
+                            <p className="truncate text-xs text-slate-600">{summary}</p>
+                            {strip.length > 0 && (
+                              <div className="mt-2 flex items-center gap-1.5">
+                                {strip.map((i) => (
+                                  <Thumb key={i.key} item={i} size="sm" />
+                                ))}
+                                {photos.length > strip.length + 1 && (
+                                  <span className="pl-1 text-xs text-slate-600">
+                                    +{photos.length - strip.length - 1}
+                                  </span>
+                                )}
+                              </div>
                             )}
-                            <span>Restore</span>
-                          </button>
-
-                          {isAdmin && (
-                            <button
-                              onClick={() => handlePurgeRequest(r.id)}
-                              disabled={
-                                restoringId === r.id ||
-                                purgingId === r.id ||
-                                purgeConfirmId === r.id
-                              }
-                              className="inline-flex items-center gap-1.5 rounded bg-rose-600/10 px-3 py-1.5 text-xs font-semibold text-rose-400 border border-rose-500/20 hover:bg-rose-600/25 transition disabled:opacity-50"
-                            >
-                              {purgingId === r.id ? (
-                                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                              ) : (
-                                <Trash2 className="h-3.5 w-3.5" />
-                              )}
-                              <span>Purge</span>
-                            </button>
-                          )}
+                          </div>
+                          <div className="w-32 shrink-0 text-xs text-slate-600">
+                            <p className="truncate font-medium text-slate-800">
+                              {personName(d.by)}
+                            </p>
+                            <p>{timeFormat.format(d.at)}</p>
+                          </div>
+                          <div className="flex w-40 shrink-0 items-center justify-end gap-1">
+                            {restoreButton(
+                              d.items,
+                              single ? "Restore" : `Restore all ${d.items.length}`,
+                              title,
+                            )}
+                            {single ? (
+                              purgeButton(d.items[0])
+                            ) : (
+                              <button
+                                type="button"
+                                aria-expanded={isOpen}
+                                aria-label={`${isOpen ? "Hide" : "Show"} the items in ${title}`}
+                                onClick={() =>
+                                  setOpen((prev) => {
+                                    const next = new Set(prev);
+                                    if (!next.delete(d.key)) next.add(d.key);
+                                    return next;
+                                  })
+                                }
+                                className="rounded-md p-2 text-slate-600 transition hover:bg-slate-100 hover:text-navy"
+                              >
+                                <ChevronDown
+                                  className={cn(
+                                    "h-4 w-4 transition-transform motion-reduce:transition-none",
+                                    isOpen && "rotate-180",
+                                  )}
+                                />
+                              </button>
+                            )}
+                          </div>
                         </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="flex flex-col items-center justify-center p-12 text-center">
-            <Archive className="h-12 w-12 text-slate-800" />
-            <h3 className="mt-4 text-sm font-bold text-navy">Bin is Empty</h3>
-            <p className="mt-2 max-w-xs text-xs text-slate-500">
-              There are no deleted records found in the{" "}
-              <code className="text-crimson font-mono">{selectedTable}</code> table.
-            </p>
-          </div>
-        )}
-      </div>
+                        {!single && isOpen && (
+                          <ul className="max-h-96 divide-y divide-slate-200 overflow-y-auto border-t border-slate-200 bg-slate-50">
+                            {d.items.map((item) => (
+                              <li key={item.key} className="flex items-center gap-3 py-2 pl-8 pr-4">
+                                <Thumb item={item} size="sm" />
+                                <div className="min-w-0 flex-1">
+                                  <p className="truncate text-sm text-slate-900">{item.label}</p>
+                                  <p className="truncate text-xs text-slate-600">
+                                    {[trashKind(item.table).one, item.detail]
+                                      .filter(Boolean)
+                                      .join(" · ")}
+                                  </p>
+                                </div>
+                                {restoreButton([item], "Restore", item.label)}
+                                {purgeButton(item)}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
 
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between text-xs text-slate-700">
-          <span>
-            Page {page + 1} of {totalPages} ({totalCount} total)
-          </span>
-          <div className="flex gap-2">
-            <button
-              onClick={() => setPage((p) => Math.max(0, p - 1))}
-              disabled={page === 0 || loadingData}
-              className="flex items-center gap-1 rounded border border-slate-200 px-3 py-1.5 hover:bg-slate-100 disabled:opacity-40 transition"
-            >
-              <ChevronLeft className="h-3.5 w-3.5" /> Prev
-            </button>
-            <button
-              onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
-              disabled={page >= totalPages - 1 || loadingData}
-              className="flex items-center gap-1 rounded border border-slate-200 px-3 py-1.5 hover:bg-slate-100 disabled:opacity-40 transition"
-            >
-              Next <ChevronRight className="h-3.5 w-3.5" />
-            </button>
+            {shown.length === 0 && (
+              <div className="rounded-xl border border-slate-200 bg-white px-6 py-14 text-center">
+                <p className="text-sm font-semibold text-slate-900">
+                  {narrowed ? "Nothing in the trash matches" : "The trash is empty"}
+                </p>
+                <p className="mt-1 text-sm text-slate-600">
+                  {narrowed
+                    ? "Try another word, or clear the filters."
+                    : "Items you delete anywhere in the admin panel will be listed here."}
+                </p>
+                {narrowed && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setQuery("");
+                      setPerson("");
+                      setFilter(null);
+                      resetPage();
+                    }}
+                    className="mt-4 rounded-md border border-slate-300 px-3 py-1.5 text-xs font-semibold text-navy hover:bg-slate-100"
+                  >
+                    Clear filters
+                  </button>
+                )}
+              </div>
+            )}
+
+            {shown.length > visible && (
+              <button
+                type="button"
+                onClick={() => setVisible((v) => v + DELETIONS_PER_PAGE)}
+                className="w-full rounded-lg border border-slate-300 bg-white py-2.5 text-sm font-semibold text-navy transition hover:bg-slate-100"
+              >
+                Show older deletions ({(shown.length - visible).toLocaleString("en-IN")} more)
+              </button>
+            )}
           </div>
         </div>
       )}
+
+      <AlertDialog open={purging !== null} onOpenChange={(o) => !o && setPurging(null)}>
+        <AlertDialogContent className="bg-white">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-navy">Delete permanently?</AlertDialogTitle>
+            <AlertDialogDescription className="text-slate-600">
+              {purging && (
+                <>
+                  <strong className="font-semibold text-slate-900">{purging.label}</strong> (
+                  {midSentence(trashKind(purging.table).one)}) will be removed from the database.
+                  You can&apos;t undo this.
+                </>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep in trash</AlertDialogCancel>
+            <button
+              type="button"
+              onClick={() => purging && purge(purging)}
+              className="rounded-md bg-rose-700 px-4 py-2 text-sm font-semibold text-white transition hover:bg-rose-800"
+            >
+              Delete permanently
+            </button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog
+        open={confirmRestore !== null}
+        onOpenChange={(o) => !o && setConfirmRestore(null)}
+      >
+        <AlertDialogContent className="bg-white">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-navy">
+              Restore {confirmRestore?.length} items?
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-slate-600">
+              They will all be published on the site again. To bring back only some of them, open
+              the list and restore them one at a time.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <button
+              type="button"
+              onClick={() => confirmRestore && restore(confirmRestore)}
+              className="rounded-md bg-navy px-4 py-2 text-sm font-semibold text-white transition hover:bg-navy-deep"
+            >
+              Restore all {confirmRestore?.length}
+            </button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
