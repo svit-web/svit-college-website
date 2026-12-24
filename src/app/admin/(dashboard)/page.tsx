@@ -73,17 +73,17 @@ export default async function AdminDashboardHome() {
     placedStudents,
     sports,
   ] = await Promise.all([
-    sb.from("colleges").select("*", { count: "exact", head: true }),
-    sb.from("departments").select("*", { count: "exact", head: true }),
-    sb.from("courses").select("*", { count: "exact", head: true }),
-    sb.from("events").select("*", { count: "exact", head: true }),
-    sb.from("recruiters").select("*", { count: "exact", head: true }),
-    sb.from("staff_profiles").select("*", { count: "exact", head: true }),
-    sb.from("trusts").select("*", { count: "exact", head: true }),
-    sb.from("homepage_items").select("*", { count: "exact", head: true }),
-    sb.from("posts").select("*", { count: "exact", head: true }),
-    sb.from("placed_students").select("*", { count: "exact", head: true }),
-    sb.from("sports").select("*", { count: "exact", head: true }),
+    sb.from("colleges").select("*", { count: "exact", head: true }).is("deleted_at", null),
+    sb.from("departments").select("*", { count: "exact", head: true }).is("deleted_at", null),
+    sb.from("courses").select("*", { count: "exact", head: true }).is("deleted_at", null),
+    sb.from("events").select("*", { count: "exact", head: true }).is("deleted_at", null),
+    sb.from("recruiters").select("*", { count: "exact", head: true }).is("deleted_at", null),
+    sb.from("staff_profiles").select("*", { count: "exact", head: true }).is("deleted_at", null),
+    sb.from("trusts").select("*", { count: "exact", head: true }).is("deleted_at", null),
+    sb.from("homepage_items").select("*", { count: "exact", head: true }).is("deleted_at", null),
+    sb.from("posts").select("*", { count: "exact", head: true }).is("deleted_at", null),
+    sb.from("placed_students").select("*", { count: "exact", head: true }).is("deleted_at", null),
+    sb.from("sports").select("*", { count: "exact", head: true }).is("deleted_at", null),
   ]);
 
   const metrics: Record<string, number> = {
