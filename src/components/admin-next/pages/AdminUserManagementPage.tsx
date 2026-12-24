@@ -937,7 +937,8 @@ function ResetPasswordModal({
     e.preventDefault();
     setSaving(true);
     try {
-      await adminSetUserPassword({ userId: user.id, newPassword });
+      const result = await adminSetUserPassword({ userId: user.id, newPassword });
+      if (result.error !== undefined) throw new Error(result.error);
       toast.success(`Password reset for ${user.email}. Share the new password with them securely.`);
       onClose();
     } catch (err) {

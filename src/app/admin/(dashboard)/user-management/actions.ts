@@ -601,18 +601,20 @@ interface ResetPasswordInput {
   newPassword: string;
 }
 
-export async function adminSetUserPassword(input: ResetPasswordInput) {
+export async function adminSetUserPassword(
+  input: ResetPasswordInput,
+): Promise<ActionResult<{ ok: true }>> {
   await assertGlobalAdmin();
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
   if (!input.newPassword || input.newPassword.length < 8) {
-    throw new Error("Password must be at least 8 characters.");
+    return { error: "Password must be at least 8 characters." };
   }
 
   const { error } = await supabaseAdmin.auth.admin.updateUserById(input.userId, {
     password: input.newPassword,
   });
-  if (error) throw new Error(error.message);
+  if (error) return { error: error.message };
 
   return { ok: true };
 }

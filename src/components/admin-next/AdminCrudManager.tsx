@@ -1523,6 +1523,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
     setDataLoading(true);
     try {
       const result = await sendPasswordResetForUser(pkVal);
+      if (result.error !== undefined) throw new Error(result.error);
       toast.success(`Password reset email sent to ${result.email}`);
       await logAuditAction("UPDATE", pkVal, null, { action: "password_reset_requested" });
     } catch (err) {
