@@ -31,6 +31,7 @@ changed, the files touched, any migration to apply, and how to verify.
 | 22 | [Homepage Bento redesign, Academic Calendars, Placement ordering & Admin UX](2026-12-21-22-homepage-bento-calendars-placement-admin.md) (2026-12-21) | `20261221111500`, `20261221112000`, `20261221114500`, `20261221131500`, `20261221143000`, `20261221150000` |
 | 23 | [No-explicit-any cleanup](2026-12-23-23-no-explicit-any-cleanup.md) (2026-12-23) | — |
 | 24 | [Accreditation unification, About editor cleanup, Staff muster/support flag, History titles & Minor/Hons.](2026-12-24-24-accreditation-muster-history-support-flag.md) (2026-12-24) | `20261224123000` (applied), `20261224125300`, `20261224130800` (superseded), `20261224132400` (applied), `20261224134200` (applied) |
+| 25 | [Trash redesign, dashboard counts, readable password reset errors](2026-12-24-25-trash-redesign-dashboard-counts.md) (2026-12-24) | — |
 
 **Apply migrations in the order above** on the self-hosted (production) Supabase,
 then run `NOTIFY pgrst, 'reload schema';` (see `docs/infra/SELF_HOSTED_SUPABASE.md`).

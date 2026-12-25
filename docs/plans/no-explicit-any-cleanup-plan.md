@@ -279,8 +279,14 @@ Covers AdminMenusPage (14), AdminMediaPage (17) and AdminHomepagePage (21).
   gallery_albums, achievements, colleges): hashes unchanged. `content_categories` insert of
   `ZZ Test (delete me)` (slug auto-generated, kept on rename), edit, soft delete (status archived,
   INSERT/UPDATE/DELETE audit rows), listed in Trash.
-- **Not tested:** bulk Publish / Draft / Bulk Delete (same payloads, now via the typed helpers),
-  password reset, viewing as a scoped editor (no scoped account provided).
+- **Tested later, on 2026-12-24:**
+  - Bulk Publish, Draft and Delete on 2 ZZ rows in `content_categories`: passed, with audit rows. Rows purged.
+  - Scoped editor (Editor, Department: Civil Engineering, temporary account now deactivated): row counts
+    match SQL, the 18 global-only pages tried redirect to `/admin`, RLS allows updates to Civil rows only, and
+    5 no-change saves left the baseline hashes unchanged.
+  - Password reset: setting a new password works. The reset email fails with a 500 from the self-hosted
+    Auth server (SMTP settings suspected, not confirmed). The unreadable error it showed was fixed in `d72a0fa`.
+- **Follow-up work:** Trash redesign and dashboard counts, see change log entry 25.
 
 
 - Generic engine behind every `/admin/tables/*` screen.
