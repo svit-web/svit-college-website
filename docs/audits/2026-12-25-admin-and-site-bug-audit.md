@@ -1,7 +1,10 @@
 # Admin panel and public site bug audit (2026-12-25)
 
-Read-only audit: four agents by area, plus a pass over the production database rules. No fixes are
-included here. Line numbers are as of commit `89b68d5`.
+Read-only audit: four agents by area, plus a pass over the production database rules. Line numbers are
+as of commit `89b68d5`.
+
+**Status:** batch 1 (#1 to #14) fixed 2026-12-25, see `change_log/2026-12-25-27-audit-batch1.md`. The placement
+half of #39 is fixed too. Batches 2 and 3 are open.
 
 - **C** = confirmed in a second check, against the code, production data, or both.
 - **R** = reported by one reviewer with exact steps, not yet checked a second time. Check before fixing.
@@ -58,6 +61,8 @@ Paths: `pages/` is `src/components/admin-next/pages/`, `CRUD` is `src/components
 | 39 | Placement saves, and staff restore/delete, do not refresh the public site | `src/app/lib/supabase/client.ts:32` | Refresh after those calls | C |
 | 40 | A failed query is shown as "no vacancies" or a 404, and cached | several `.catch(() => [])` | Let the main query fail so the last good page stays | R |
 | 41 | The same slug in two departments breaks both pages for posts, achievements and albums (none today) | `posts`, `achievements`, `gallery` functions | Unique live slugs for these three | C |
+| 42 | Anything with a photo album (events, posts, achievements, sports, clubs, facilities, centres) cannot be deleted permanently: "tuple to be deleted was already modified". Nothing is lost | `cascade_entry_hard_delete_to_album` runs before the delete | Run it after the delete | C |
+| 43 | `inquiry_forms.recipient_emails` is readable with the public key (3 forms) | anon grant on `inquiry_forms` | Grant the public columns only | C |
 
 ## Batch 3: confusing
 

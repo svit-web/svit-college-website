@@ -319,6 +319,7 @@ async function getStaffEntries(
     .from("staff_profiles")
     .select("id, employee_code, title, first_name, last_name, designation")
     .eq("status", "published")
+    .is("deleted_at", null)
     .not("employee_code", "is", null);
   if (staffResult.error || !staffResult.data) {
     throw new Error(`[search-index] staff query failed: ${staffResult.error?.message}`);
@@ -328,8 +329,11 @@ async function getStaffEntries(
   const assignmentResult = await supabase
     .from("staff_department_assignments")
     .select("staff_id, department_id")
-    .eq("is_primary", true)
-    .eq("status", "published");
+    .eq("status", "published")
+    .is("deleted_at", null)
+    // Last one wins in the map below, so the main department comes last.
+    .order("is_primary", { ascending: true })
+    .order("created_at", { ascending: false });
   if (assignmentResult.error) {
     throw new Error(
       `[search-index] staff department assignment query failed: ${assignmentResult.error.message}`,

@@ -43,6 +43,18 @@ const ID_CHUNK = 100; // keeps the id list inside URL length limits
 const DELETIONS_PER_PAGE = 40;
 const CONFIRM_RESTORE_ABOVE = 10;
 const NOT_RECORDED = "not-recorded";
+// Other records belong to these. The database refuses to delete one permanently while any of
+// them are still live (guard_permanent_delete).
+const PARENT_TABLES: ReadonlySet<string> = new Set([
+  "trusts",
+  "institutes",
+  "colleges",
+  "departments",
+  "facilities",
+  "inquiry_forms",
+  "menus",
+  "roles",
+]);
 
 async function fetchTrashedRows(supabase: Client, table: TrashTable): Promise<TrashRow[]> {
   const rows: TrashRow[] = [];
@@ -686,7 +698,9 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
               {purging && (
                 <>
                   <strong className="font-semibold text-slate-900">{purging.label}</strong> (
-                  {midSentence(trashKind(purging.table).one)}) will be removed from the database.
+                  {midSentence(trashKind(purging.table).one)}) will be removed from the database.{" "}
+                  {PARENT_TABLES.has(purging.table) &&
+                    "Anything in the trash that belongs to it is deleted too. "}
                   You can&apos;t undo this.
                 </>
               )}

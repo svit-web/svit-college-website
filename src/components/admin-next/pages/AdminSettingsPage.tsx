@@ -19,7 +19,6 @@ import { toast } from "sonner";
 import { MediaUploader } from "@/components/admin-next/MediaUploader";
 import { saveContactInfo, saveMiscSettings, saveCtaButtonLabel } from "@/lib/site-settings-next";
 import {
-  DEFAULT_CONTACT,
   DEFAULT_MISC,
   type ContactInfoSettings,
   type MiscSettings,
@@ -30,16 +29,14 @@ export function AdminSettingsPage({
   initialContact,
   initialMisc,
 }: {
-  initialContact: ContactInfoSettings | null;
-  initialMisc: MiscSettings | null;
+  initialContact: ContactInfoSettings;
+  initialMisc: MiscSettings;
 }) {
-  const [c, setC] = useState<ContactInfoSettings>(initialContact ?? DEFAULT_CONTACT);
-  const [m, setM] = useState<MiscSettings>(initialMisc ?? DEFAULT_MISC);
+  const [c, setC] = useState<ContactInfoSettings>(initialContact);
+  const [m, setM] = useState<MiscSettings>(initialMisc);
   const [contactSaving, setContactSaving] = useState(false);
   const [miscSaving, setMiscSaving] = useState(false);
-  const [ctaLabel, setCtaLabel] = useState(
-    initialMisc?.cta_button_label ?? DEFAULT_MISC.cta_button_label,
-  );
+  const [ctaLabel, setCtaLabel] = useState(initialMisc.cta_button_label);
   const [ctaSaving, setCtaSaving] = useState(false);
 
   const handleSaveContact = async () => {

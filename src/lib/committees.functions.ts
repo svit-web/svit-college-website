@@ -14,7 +14,6 @@ interface LinkedStaff {
   last_name: string;
   designation: string | null;
   email: string | null;
-  phone: string | null;
   photo_url: string | null;
   employee_code: string | null;
   status: string;
@@ -60,12 +59,12 @@ const COMMITTEE_SELECT = `*,
       committee_members (
         id, name, position, designation, email, phone, staff_profile_id, sort_order,
         staff:staff_profile_id (
-          title, first_name, last_name, designation, email, phone, photo_url,
+          title, first_name, last_name, designation, email, photo_url,
           employee_code, status, deleted_at
         )
       )`;
 
-function resolveMember(m: CommitteeMember): CommitteeMember {
+function resolveMember(m: CommitteeMember, phones: Map<string, string>): CommitteeMember {
   const s = m.staff;
   if (!s || s.status !== "published" || s.deleted_at) return { ...m, staff: undefined };
   return {
@@ -73,19 +72,33 @@ function resolveMember(m: CommitteeMember): CommitteeMember {
     name: [s.title, s.first_name, s.last_name].filter(Boolean).join(" "),
     designation: s.designation ?? m.designation,
     email: s.email ?? m.email,
-    phone: s.phone ?? m.phone,
+    phone: phones.get(m.id) ?? m.phone,
     photo_url: s.photo_url,
     profile_href: s.employee_code ? `/staff/${encodeURIComponent(s.employee_code)}` : null,
     staff: undefined,
   };
 }
 
+/**
+ * Phones of members linked to a staff profile, by member id. Staff phones are private, so
+ * they come from a function that only returns the ones shown on this page. The page still
+ * works without them.
+ */
+async function getMemberPhones(): Promise<Map<string, string>> {
+  const { data, error } = await publicSupabase().rpc("committee_member_phones");
+  if (error) console.error("Error fetching committee member phones:", error);
+  return new Map((data ?? []).map((r) => [r.member_id, r.phone]));
+}
+
 // This project's PostgREST build rejects `order=committee_members(col.asc)`
 // (embedded ordering), so members are sorted here instead.
-function withSortedMembers<T extends { committee_members?: CommitteeMember[] }>(c: T): T {
+function withSortedMembers<T extends { committee_members?: CommitteeMember[] }>(
+  c: T,
+  phones: Map<string, string>,
+): T {
   c.committee_members = [...(c.committee_members ?? [])]
     .sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0))
-    .map(resolveMember);
+    .map((m) => resolveMember(m, phones));
   return c;
 }
 
@@ -102,7 +115,8 @@ export async function getCommitteesByCollege(collegeId: string) {
     .order("name", { ascending: true });
 
   const committees = unwrapAs<Committee[]>(result, "committees");
-  return committees.map(withSortedMembers);
+  const phones = await getMemberPhones();
+  return committees.map((c) => withSortedMembers(c, phones));
 }
 
 /**
@@ -120,7 +134,8 @@ export async function getAllCommittees() {
     .order("name", { ascending: true });
 
   const committees = unwrapAs<Committee[]>(result, "committees");
-  return committees.map(withSortedMembers);
+  const phones = await getMemberPhones();
+  return committees.map((c) => withSortedMembers(c, phones));
 }
 
 /**
@@ -138,5 +153,5 @@ export async function getCommitteeBySlug(slug: string) {
     .is("committee_members.deleted_at", null)
     .single();
 
-  return withSortedMembers(unwrapAs<Committee>(result, "committee"));
+  return withSortedMembers(unwrapAs<Committee>(result, "committee"), await getMemberPhones());
 }

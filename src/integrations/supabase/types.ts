@@ -4709,6 +4709,20 @@ export type Database = {
         Args: { p_staff_id: string }
         Returns: undefined
       }
+      committee_member_phones: {
+        Args: never
+        Returns: { member_id: string; phone: string }[]
+      }
+      save_placement_changes: {
+        Args: {
+          p_cell: Json | null
+          p_recruiters: Json
+          p_removed_recruiter_ids: string[]
+          p_removed_student_ids: string[]
+          p_students: Json
+        }
+        Returns: string[]
+      }
       save_placement_content: {
         Args: { p_cell: Json; p_recruiters: Json; p_students: Json }
         Returns: undefined

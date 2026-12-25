@@ -304,6 +304,7 @@ function OverviewTab({ center, onSaved }: { center: CenterRow; onSaved: () => vo
           }}
           hasDetailPageField={false}
           onRequireSave={async () => center.id}
+          onAlbumLinked={onSaved}
         />
       </div>
     </div>

@@ -210,7 +210,7 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
       accent_color: form.accent.trim() || null,
       description: form.description.trim() || null,
       card_photo_url: form.card_photo_url || null,
-      album_id: form.album_id,
+      // album_id is left out: the Photos section links the album itself.
       has_detail_page: form.has_detail_page,
       metadata: toJson({
         ...restMetadata,
@@ -539,6 +539,7 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
                 onChange={(name, value) => setForm((p) => ({ ...p, [name]: value }))}
                 hasDetailPageField
                 onRequireSave={ensureSaved}
+                onAlbumLinked={() => form.department_id && fetchLabs(form.department_id)}
               />
 
               <div className="space-y-2">

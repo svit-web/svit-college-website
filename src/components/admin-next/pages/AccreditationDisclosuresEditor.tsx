@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { MetadataEditor, type MetadataEditorGroup } from "@/components/admin-next/MetadataEditor";
 import type { AdminUser } from "@/app/lib/auth/admin";
 import { validateAboutPageMetadata } from "@/lib/page-metadata-validation";
+import { savePageMetadata } from "@/lib/save-page-metadata";
+import { errorMessage } from "@/lib/errors";
 
 const DISCLOSURES_GROUPS: MetadataEditorGroup[] = [
   {
@@ -56,8 +58,7 @@ export function AccreditationDisclosuresEditor({ admin }: { admin: AdminUser }) 
           : {},
       );
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      toast.error(`Failed to load disclosures: ${msg}`);
+      toast.error(`Failed to load disclosures: ${errorMessage(err)}`);
     } finally {
       setLoading(false);
     }
@@ -74,43 +75,22 @@ export function AccreditationDisclosuresEditor({ admin }: { admin: AdminUser }) 
       row.metadata && typeof row.metadata === "object" && !Array.isArray(row.metadata)
         ? row.metadata
         : {};
-    const nextMetadata = { ...baseMetadata, accreditation };
-    const validationError = validateAboutPageMetadata(nextMetadata);
-    if (validationError) {
-      toast.error(`Invalid content — ${validationError}`);
-      return;
-    }
 
     setSaving(true);
     try {
-      const { error } = await supabase
-        .from("pages")
-        .update({
-          metadata: nextMetadata as never,
-          updated_by: admin.id,
-        })
-        .eq("id", row.id);
-      if (error) throw error;
-
-      // Best-effort audit trail, same as AdminPageEditor.
-      try {
-        await supabase.from("audit_logs").insert({
-          user_id: admin.id,
-          action: "UPDATE",
-          table_name: "pages",
-          record_id: row.id,
-          old_values: baseMetadata as never,
-          new_values: nextMetadata as never,
-        });
-      } catch (err) {
-        console.error("Failed to write to audit_logs:", err);
-      }
+      await savePageMetadata(supabase, {
+        pageId: row.id,
+        userId: admin.id,
+        loaded: baseMetadata,
+        // This screen only owns the accreditation section.
+        edited: { ...baseMetadata, accreditation },
+        validate: validateAboutPageMetadata,
+      });
 
       toast.success("Disclosures saved!");
       await load();
     } catch (err) {
-      const msg = err instanceof Error ? err.message : String(err);
-      toast.error(`Save failed: ${msg}`);
+      toast.error(`Save failed: ${errorMessage(err)}`);
     } finally {
       setSaving(false);
     }
@@ -172,9 +152,9 @@ export function AccreditationDisclosuresEditor({ admin }: { admin: AdminUser }) 
       ) : (
         <MetadataEditor
           value={
-            (typeof accreditation === "string"
-              ? accreditation
-              : { accreditation }) as Parameters<typeof MetadataEditor>[0]["value"]
+            (typeof accreditation === "string" ? accreditation : { accreditation }) as Parameters<
+              typeof MetadataEditor
+            >[0]["value"]
           }
           onChange={(next) => {
             if (typeof next === "string") {

@@ -707,7 +707,7 @@ function ManageRolesModal({
     }
     setSaving(true);
     try {
-      await assignPortalUserSection({
+      const result = await assignPortalUserSection({
         userId: user.id,
         sectionId,
         scopeType: sectionScopeType,
@@ -715,6 +715,7 @@ function ManageRolesModal({
         collegeId: sectionScopeType === "college" ? sectionScopeId : null,
         departmentId: sectionScopeType === "department" ? sectionScopeId : null,
       });
+      if (result.error) throw new Error(result.error);
       toast.success("Section access granted.");
       await onChanged();
       onClose();

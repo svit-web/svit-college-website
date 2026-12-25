@@ -38,11 +38,11 @@ function parseHeroAppearance(value: unknown): HeroAppearance {
 }
 
 /**
- * Fetch the hero appearance settings (image opacity / overlay strength / blur)
- * editable from Admin → Website CMS → Hero Appearance. Falls back to the
- * shipped defaults if no row exists yet or the read fails.
+ * Hero appearance settings (image opacity / overlay strength / blur) for the admin form.
+ * Shipped defaults if no row exists yet; throws when the read fails, so defaults can never
+ * be saved over the real values.
  */
-export async function getHeroAppearance(): Promise<HeroAppearance> {
+export async function readHeroAppearance(): Promise<HeroAppearance> {
   const supabase = publicSupabase();
   const { data, error } = await supabase
     .from("app_settings")
@@ -50,11 +50,16 @@ export async function getHeroAppearance(): Promise<HeroAppearance> {
     .eq("key", HERO_APPEARANCE_KEY)
     .maybeSingle();
 
-  if (error) {
-    console.error("Error fetching hero appearance:", error);
-    return DEFAULT_HERO_APPEARANCE;
-  }
+  if (error) throw error;
   if (!data) return DEFAULT_HERO_APPEARANCE;
 
   return parseHeroAppearance(data.value);
+}
+
+/** For public pages: falls back to the shipped defaults when the read fails. */
+export async function getHeroAppearance(): Promise<HeroAppearance> {
+  return readHeroAppearance().catch((error) => {
+    console.error("Error fetching hero appearance:", error);
+    return DEFAULT_HERO_APPEARANCE;
+  });
 }

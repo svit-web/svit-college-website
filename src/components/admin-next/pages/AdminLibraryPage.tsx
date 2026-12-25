@@ -339,6 +339,7 @@ function OverviewTab({ facility, onSaved }: { facility: LibraryFacilityRow; onSa
           }}
           hasDetailPageField={false}
           onRequireSave={async () => facility.id}
+          onAlbumLinked={onSaved}
         />
       </div>
     </div>

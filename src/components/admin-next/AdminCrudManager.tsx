@@ -750,7 +750,8 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
   // Column names (on a new record only) still being live-derived from their
   // `autoGenerateFrom.source` field; typing directly into one removes it here.
   const [autoFields, setAutoFields] = useState<Set<string>>(new Set());
-  const [rowSelection, setRowSelection] = useState({});
+  // Keyed by primary key, see getRowId below.
+  const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
 
   const [fkCache, setFkCache] = useState<Record<string, Record<string, string>>>({});
   const [fkOptions, setFkOptions] = useState<Record<string, { value: string; label: string }[]>>(
@@ -848,7 +849,8 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
       if (scopeDefaultLevel === "college" && userScope.collegeIds.length > 0)
         return userScope.collegeIds;
       if (scopeDefaultLevel !== "department" || userScope.departmentIds.length === 0) return null;
-      const { data, error } = await publicSupabase()
+      // Signed-in read: the public key can't see a department that is still a draft.
+      const { data, error } = await supabase
         .from("departments")
         .select("college_id")
         .in("id", userScope.departmentIds);
@@ -1096,6 +1098,12 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
     nssNccCenterId,
   ]);
 
+  // Bulk actions must only touch rows that are ticked and on screen, so the
+  // ticks go whenever the list shows something else.
+  useEffect(() => {
+    setRowSelection({});
+  }, [page, pageSize, sorting, debouncedSearch, departmentFilter, scopeTypeFilter, columnFilters]);
+
   // Changing a filter mid-list should land back on page 1, same as a new
   // search term does above.
   useEffect(() => {
@@ -1278,6 +1286,14 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
         payload[col.name] = val === "" ? null : val;
       }
     });
+
+    // album_id belongs to the Photos section, which links the album itself. Sending the
+    // form's copy could unlink an album that was just created.
+    if (
+      Object.values(TABLE_CONFIGS[tableId]?.fields ?? {}).some((f) => f.render === "entry-photos")
+    ) {
+      delete payload.album_id;
+    }
 
     // Drop values of fields hidden by visibleWhen so a stale pick from a
     // previously chosen type can't reach the CHECK constraint.
@@ -1701,6 +1717,8 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
   const reactTable = useReactTable({
     data: records,
     columns: tableColumns,
+    // Ticks follow the record, not its position in the list.
+    getRowId: (row, index) => String(row[schema?.primary_key ?? "id"] ?? index),
     pageCount: Math.ceil(recordCount / pageSize),
     state: {
       sorting,
@@ -1715,6 +1733,8 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
     manualPagination: true,
     manualSorting: true,
   });
+
+  const selectedRows = reactTable.getSelectedRowModel().flatRows.map((r) => r.original);
 
   if (schemaLoading) {
     return (
@@ -2140,6 +2160,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                       hasDetailPageField={schema.columns.some((c) => c.name === "has_detail_page")}
                       hasImageFitField={schema.columns.some((c) => c.name === "image_fit")}
                       onRequireSave={ensureSaved}
+                      onAlbumLinked={loadData}
                     />
                   );
                 }
@@ -2451,11 +2472,11 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
       )}
 
       {/* Floating Bulk Action Bar */}
-      {canShowRowActions && Object.keys(rowSelection).length > 0 && (
+      {canShowRowActions && selectedRows.length > 0 && (
         <div className="fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-4 rounded-xl border border-crimson/35 bg-white p-4 shadow-2xl shadow-black/30 animate-in slide-in-from-bottom duration-300">
           <div className="text-xs font-semibold text-slate-600">
-            Selected{" "}
-            <span className="text-crimson font-bold">{Object.keys(rowSelection).length}</span> rows
+            Selected <span className="text-crimson font-bold">{selectedRows.length}</span>{" "}
+            {selectedRows.length === 1 ? "row" : "rows"}
           </div>
 
           <div className="h-4 w-px border-slate-200" />
@@ -2466,9 +2487,6 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                 <button
                   onClick={async () => {
                     if (!schema) return;
-                    const selectedRows = reactTable
-                      .getSelectedRowModel()
-                      .flatRows.map((r) => r.original);
                     const selectedIds = selectedRows.map((r) => String(r[schema.primary_key]));
                     if (selectedIds.length === 0) return;
                     setDataLoading(true);
@@ -2518,9 +2536,6 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                 <button
                   onClick={async () => {
                     if (!schema) return;
-                    const selectedRows = reactTable
-                      .getSelectedRowModel()
-                      .flatRows.map((r) => r.original);
                     const selectedIds = selectedRows.map((r) => String(r[schema.primary_key]));
                     if (selectedIds.length === 0) return;
                     setDataLoading(true);
@@ -2572,9 +2587,6 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
               <button
                 onClick={async () => {
                   if (!schema) return;
-                  const selectedRows = reactTable
-                    .getSelectedRowModel()
-                    .flatRows.map((r) => r.original);
                   const selectedIds = selectedRows.map((r) => String(r[schema.primary_key]));
                   if (selectedIds.length === 0) return;
                   const isSoftDelete = schema.columns.some((c) => c.name === "deleted_at");
