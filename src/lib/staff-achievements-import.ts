@@ -1,4 +1,5 @@
 import Papa from "papaparse";
+import { exactMatchPattern } from "@/lib/like-pattern";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
 import type { UserScope } from "@/hooks/useUserScope";
@@ -114,7 +115,7 @@ export async function importAchievementsCsv(
       const { data: staff, error: staffErr } = await supabase
         .from("staff_profiles")
         .select("id, staff_department_assignments(department_id, deleted_at)")
-        .eq("email", email)
+        .ilike("email", exactMatchPattern(email))
         .is("deleted_at", null)
         .maybeSingle();
       if (staffErr) throw staffErr;

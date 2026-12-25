@@ -6,6 +6,10 @@ import { useUserScope } from "@/hooks/useUserScope";
 import type { UserScope } from "@/hooks/useUserScope";
 import { MediaUploader } from "@/components/admin-next/MediaUploader";
 import {
+  StaffMatchDialog,
+  type StaffIdentityMatch,
+} from "@/components/admin-next/StaffMatchDialog";
+import {
   Users,
   Plus,
   Pencil,
@@ -287,6 +291,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
     designation_id: "",
   });
   const [createLoading, setCreateLoading] = useState(false);
+  const [staffMatch, setStaffMatch] = useState<StaffIdentityMatch | null>(null);
 
   const [importFacultyOpen, setImportFacultyOpen] = useState(false);
   const [importAchievementsOpen, setImportAchievementsOpen] = useState(false);
@@ -562,6 +567,28 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       return;
     }
     setCreateLoading(true);
+    try {
+      const { data, error } = await supabase.rpc("find_staff_identity_matches", {
+        p_employee_code: employeeCode,
+        p_email: newStaffForm.email,
+      });
+      if (error) throw error;
+      if (data.length > 0) {
+        setStaffMatch(data[0]);
+        return;
+      }
+      await createStaff();
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setCreateLoading(false);
+    }
+  }
+
+  /** Inserts the profile and its first department from the (already checked) new staff form. */
+  async function createStaff() {
+    const employeeCode = newStaffForm.employee_code.trim();
+    const phone = normalizePhone(newStaffForm.phone);
     let createdId: string | null = null;
     try {
       const { department_id, designation_id, ...profileFields } = newStaffForm;
@@ -595,33 +622,70 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       setActiveTab("general");
     } catch (err) {
       if (createdId) await supabase.from("staff_profiles").delete().eq("id", createdId);
-      if (errorCode(err) === "23505") {
-        const submittedEmail = newStaffForm.email.trim().toLowerCase();
-        const match = unassignedStaff.find(
-          (s) =>
-            (s.employee_code && s.employee_code === employeeCode) ||
-            (s.email && submittedEmail && s.email.toLowerCase() === submittedEmail),
-        );
-        if (match) {
-          toast.error(
-            `${match.first_name} ${match.last_name} already has this employee code/email but isn't assigned to a department yet. Assign them one in the "Unassigned Faculty" panel below instead of creating a new profile.`,
-            { duration: 8000 },
-          );
-          closePanel();
-          setUnassignedOpen(true);
-          setClaimingId(match.id);
-          setClaimForm({ department_id: "", designation_id: "" });
-          requestAnimationFrame(() => {
-            document
-              .getElementById(`unassigned-${match.id}`)
-              ?.scrollIntoView({ behavior: "smooth", block: "center" });
-          });
-        } else {
-          toast.error(`Employee code ${employeeCode} is already used by another staff member.`);
-        }
+      throw err;
+    }
+  }
+
+  async function handleCreateAnyway() {
+    setCreateLoading(true);
+    try {
+      await createStaff();
+      setStaffMatch(null);
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setCreateLoading(false);
+    }
+  }
+
+  /** Opens the "Unassigned Faculty" panel on this person, keeping what was typed in the form. */
+  function startAssigning(staffId: string) {
+    setStaffMatch(null);
+    closePanel();
+    setUnassignedOpen(true);
+    setClaimingId(staffId);
+    setClaimForm({
+      department_id: newStaffForm.department_id,
+      designation_id: newStaffForm.designation_id,
+    });
+    requestAnimationFrame(() => {
+      document
+        .getElementById(`unassigned-${staffId}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  }
+
+  async function handleRestoreMatch(match: StaffIdentityMatch) {
+    setCreateLoading(true);
+    try {
+      if (match.has_department) {
+        const { data, error } = await supabase
+          .from("staff_profiles")
+          .update({
+            deleted_at: null,
+            deleted_by: null,
+            status: "published",
+            updated_by: admin.id,
+          })
+          .eq("id", match.id)
+          .select("id");
+        if (error) throw error;
+        if (!data.length) throw new Error("You don't have permission to restore this profile.");
+        await loadStaffList();
+        toast.success(`Restored ${match.full_name}. Check the details are up to date.`);
+        setStaffMatch(null);
+        openCard(match.id);
       } else {
-        toast.error(errorMessage(err));
+        const { error } = await supabase.rpc("restore_unassigned_staff", {
+          p_staff_id: match.id,
+        });
+        if (error) throw error;
+        await loadUnassignedStaff();
+        toast.success(`Restored ${match.full_name}. Save a department to finish.`);
+        startAssigning(match.id);
       }
+    } catch (err) {
+      toast.error(errorMessage(err));
     } finally {
       setCreateLoading(false);
     }
@@ -698,16 +762,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       toast.success("Profile saved!");
       loadStaffList();
     } catch (err) {
-      if (errorCode(err) === "23505") {
-        const msg = errorMessage(err);
-        toast.error(
-          msg.toLowerCase().includes("muster")
-            ? msg
-            : `Employee code ${generalForm.employee_code} is already used by another staff member.`,
-        );
-      } else {
-        toast.error(errorMessage(err));
-      }
+      toast.error(errorMessage(err));
     } finally {
       setGeneralSaving(false);
     }
@@ -716,10 +771,11 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
   async function handleSoftDelete(staffId: string) {
     if (!confirm("Move this staff profile to trash?")) return;
     try {
-      await supabase
+      const { error } = await supabase
         .from("staff_profiles")
         .update({ deleted_at: new Date().toISOString(), deleted_by: admin.id })
         .eq("id", staffId);
+      if (error) throw error;
       toast.success("Moved to trash.");
       if (selectedId === staffId) closePanel();
       loadStaffList();
@@ -772,13 +828,14 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       loadDetails(selectedId);
       loadStaffList();
     } catch (err) {
-      if (errorCode(err) === "23505") {
-        toast.error(
-          "This muster number is already assigned to another active staff member in that department.",
-        );
-      } else {
-        toast.error(errorMessage(err));
-      }
+      const message = errorMessage(err);
+      toast.error(
+        message.includes("staff_assignments_dept_muster_unique")
+          ? "This muster number is already assigned to another active staff member in that department."
+          : message.includes("unique_faculty_dept")
+            ? "This person is already in that department."
+            : message,
+      );
     }
   }
 
@@ -1201,6 +1258,18 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
 
   return (
     <div className="space-y-5">
+      <StaffMatchDialog
+        match={staffMatch}
+        busy={createLoading}
+        onClose={() => setStaffMatch(null)}
+        onOpenProfile={(match) => {
+          setStaffMatch(null);
+          openCard(match.id);
+        }}
+        onAssignDepartment={(match) => startAssigning(match.id)}
+        onRestore={handleRestoreMatch}
+        onCreateAnyway={handleCreateAnyway}
+      />
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold text-navy flex items-center gap-2">

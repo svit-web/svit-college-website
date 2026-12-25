@@ -32,6 +32,7 @@ changed, the files touched, any migration to apply, and how to verify.
 | 23 | [No-explicit-any cleanup](2026-12-23-23-no-explicit-any-cleanup.md) (2026-12-23) | — |
 | 24 | [Accreditation unification, About editor cleanup, Staff muster/support flag, History titles & Minor/Hons.](2026-12-24-24-accreditation-muster-history-support-flag.md) (2026-12-24) | `20261224123000` (applied), `20261224125300`, `20261224130800` (superseded), `20261224132400` (applied), `20261224134200` (applied) |
 | 25 | [Trash redesign, dashboard counts, readable password reset errors](2026-12-24-25-trash-redesign-dashboard-counts.md) (2026-12-24) | — |
+| 26 | [Staff codes and emails: trash no longer blocks, restore offered](2026-12-25-26-staff-code-email-trash.md) (2026-12-25) | `20261224125300` and `20261225120000_staff_identity_active_only.sql` (both applied) |
 
 **Apply migrations in the order above** on the self-hosted (production) Supabase,
 then run `NOTIFY pgrst, 'reload schema';` (see `docs/infra/SELF_HOSTED_SUPABASE.md`).

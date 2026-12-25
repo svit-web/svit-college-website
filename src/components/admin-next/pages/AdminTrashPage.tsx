@@ -282,8 +282,9 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
 
     for (const table of new Set(targets.map((t) => t.table))) {
       const ids = targets.filter((t) => t.table === table).map((t) => t.id);
-      for (let i = 0; i < ids.length; i += ID_CHUNK) {
-        const chunk = ids.slice(i, i + ID_CHUNK);
+      const chunks: string[][] = [];
+      for (let i = 0; i < ids.length; i += ID_CHUNK) chunks.push(ids.slice(i, i + ID_CHUNK));
+      for (let chunk = chunks.shift(); chunk; chunk = chunks.shift()) {
         const payload = {
           deleted_at: null,
           deleted_by: null,
@@ -300,6 +301,12 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
           .in("id", chunk)
           .select("id" as "*");
         if (error) {
+          // One item whose code or email is in use again fails the whole update, so
+          // retry one by one and only report the items that really clash.
+          if (error.code === "23505" && chunk.length > 1) {
+            chunks.unshift(...chunk.map((id) => [id]));
+            continue;
+          }
           errors.push(`${trashKind(table).many}: ${errorMessage(error)}`);
           continue;
         }

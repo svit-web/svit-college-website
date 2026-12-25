@@ -102,4 +102,4 @@
 - [x] Typecheck (`tsc --noEmit`) clean; edited files pass `eslint` (without Prettier CRLF rule); full repo lint still has pre-existing `no-explicit-any` errors
 - [ ] **Lint**: fails on pre-existing `no-explicit-any` errors (mostly admin components) plus warnings; not introduced by this work
 - [ ] **Verify Admin Flows Logged In**: public routes were checked on a dev server; admin screens (user management, photo removal, Central Library downloads, page editors) still need a logged-in check
-- [ ] **Deploy / SQL Run**: entries 19–24 are on `main`; confirm `20261224125300` (optional designation nullable) and any remaining earlier migrations (`20261218160500` through `20261221150000`) are applied in Supabase SQL Editor (`20261224123000`, `20261224132400`, and `20261224134200` already applied 2026-12-24)
+- [ ] **Deploy / SQL Run**: entries 19–24 are on `main`; `20261224125300` (optional designation nullable) applied 2026-12-25; confirm any remaining earlier migrations (`20261218160500` through `20261221150000`) are applied in Supabase SQL Editor (`20261224123000`, `20261224132400`, and `20261224134200` already applied 2026-12-24)

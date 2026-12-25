@@ -4673,6 +4673,19 @@ export type Database = {
         Args: { p_staff_id: string }
         Returns: undefined
       }
+      find_staff_identity_matches: {
+        Args: { p_email: string; p_employee_code: string }
+        Returns: {
+          email: string
+          employee_code: string
+          full_name: string
+          has_department: boolean
+          id: string
+          is_trashed: boolean
+          matches_code: boolean
+          matches_email: boolean
+        }[]
+      }
       get_table_schema_info: { Args: { target_table: string }; Returns: Json }
       is_any_admin: { Args: never; Returns: boolean }
       is_global_admin: { Args: never; Returns: boolean }
