@@ -13,6 +13,7 @@ import {
   type JsonValue,
 } from "./MetadataEditor";
 import { SearchableCombobox } from "./SearchableCombobox";
+import { EventReusePicker } from "./EventReusePicker";
 import { sendPasswordResetForUser } from "@/app/admin/actions";
 import { useUserScope, type ScopeLevel } from "@/hooks/useUserScope";
 import { GLOBAL_ONLY_TABLE_IDS, getRouteSections } from "@/lib/admin-sections";
@@ -2029,6 +2030,28 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
               onSubmit={handleSave}
               className="space-y-4 max-h-[70vh] overflow-y-auto pr-1"
             >
+              {!editingRecord && tableId === "events" && isModalOpen && (
+                <EventReusePicker
+                  supabase={supabase}
+                  departments={fkOptions["departments"] ?? []}
+                  targetDepartmentId={
+                    typeof formValues.department_id === "string" && formValues.department_id
+                      ? formValues.department_id
+                      : null
+                  }
+                  onApply={(values) => {
+                    setFormValues((prev) => ({ ...prev, ...values }));
+                    // Keep the reused slug instead of auto-regenerating it on title change.
+                    setAutoFields((prev) => {
+                      if (!prev.has("slug")) return prev;
+                      const next = new Set(prev);
+                      next.delete("slug");
+                      return next;
+                    });
+                  }}
+                />
+              )}
+
               {formColumns.map((col) => {
                 if (
                   col.name === "created_at" ||

@@ -96,6 +96,8 @@ export function DeptAboutView({ department, courses = [] }: Props) {
   const intakeUg = department.intake_ug ?? text(m.intake_ug);
   const intakePg = department.intake_pg ?? text(m.intake_pg);
   const established = department.established_year ?? text(m.established);
+  const mainCourses = courses.filter((c) => c.degree_level !== "Minor/Hons.");
+  const minorCourses = courses.filter((c) => c.degree_level === "Minor/Hons.");
 
   return (
     <div className="space-y-12">
@@ -172,7 +174,7 @@ export function DeptAboutView({ department, courses = [] }: Props) {
       <section>
         <SectionHeading eyebrow="Programs" title="Programs Offered" />
         <div className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-          {courses.map((c, i) => (
+          {mainCourses.map((c, i) => (
             <Reveal key={c.id} delay={i * 0.04}>
               <Link
                 href={`/programs/${c.id}`}
@@ -209,13 +211,37 @@ export function DeptAboutView({ department, courses = [] }: Props) {
               </Link>
             </Reveal>
           ))}
-          {courses.length === 0 && (
+          {mainCourses.length === 0 && (
             <p className="text-sm text-ink-soft col-span-full">
               Program details will be published soon.
             </p>
           )}
         </div>
       </section>
+
+      {minorCourses.length > 0 && (
+        <section>
+          <div>
+            <div className="text-[11px] font-medium uppercase tracking-[0.2em] text-crimson">
+              Add-On Specializations
+            </div>
+            <h3 className="mt-1 font-display text-lg font-medium text-navy md:text-xl">
+              Minor / Honours Courses
+            </h3>
+          </div>
+          <ul className="mt-4 flex flex-wrap gap-2.5">
+            {minorCourses.map((c) => (
+              <li
+                key={c.id}
+                className="inline-flex items-center gap-2 rounded-full border border-navy/20 bg-surface px-4 py-2 text-sm font-medium text-navy"
+              >
+                <GraduationCap className="h-4 w-4 text-crimson" />
+                {c.short_name ?? c.name}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </div>
   );
 }

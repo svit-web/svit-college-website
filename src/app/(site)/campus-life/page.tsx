@@ -8,6 +8,7 @@ import {
   LibraryBig,
   Trophy,
   Users,
+  UsersRound,
   CalendarDays,
   Medal,
   Award,
@@ -84,9 +85,15 @@ export default async function CampusLifeOverview() {
     },
     {
       icon: Users,
-      label: "Student Groups",
-      stat: `${clubs.length + centers.length}+`,
+      label: "Clubs",
+      stat: `${clubs.length}+`,
       to: "/campus-life/student-groups",
+    },
+    {
+      icon: UsersRound,
+      label: "Centre & Cells",
+      stat: `${centers.length}`,
+      to: "/campus-life/societies",
     },
     {
       icon: CalendarDays,
@@ -260,7 +267,7 @@ export default async function CampusLifeOverview() {
       </div>
 
       <div>
-        <SectionHeading eyebrow="Societies" title="Centres, cells and chapters" />
+        <SectionHeading eyebrow="Centre & Cells" title="Centres, cells and chapters" />
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {recentCenters.map((c, i) => {
             const body = (
@@ -288,7 +295,7 @@ export default async function CampusLifeOverview() {
             );
           })}
         </div>
-        <ViewAll href="/campus-life/student-groups" label="View all centres & cells" />
+        <ViewAll href="/campus-life/societies" label="View all centre & cells" />
       </div>
     </div>
   );

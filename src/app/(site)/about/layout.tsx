@@ -24,6 +24,7 @@ export default async function AboutLayout({ children }: { children: React.ReactN
     <div>
       <PageHero
         flushBottom
+        fullWidth
         title={c?.hero?.title ?? "About SVIT"}
         accent={c?.hero?.accent}
         subtitle={c?.hero?.introText}

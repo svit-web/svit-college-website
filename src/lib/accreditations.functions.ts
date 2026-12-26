@@ -23,7 +23,7 @@ export async function getAllAccreditations() {
   const supabase = publicSupabase();
   const result = await supabase
     .from("accreditations")
-    .select("id, organization, value, accreditation_body, description, document_url")
+    .select("id, organization, value, accreditation_body, description, document_url, metadata")
     .eq("status", "published")
     .is("deleted_at", null)
     .order("organization", { ascending: true });
@@ -31,7 +31,13 @@ export async function getAllAccreditations() {
   return unwrapAs<
     Pick<
       Accreditation,
-      "id" | "organization" | "value" | "accreditation_body" | "description" | "document_url"
+      | "id"
+      | "organization"
+      | "value"
+      | "accreditation_body"
+      | "description"
+      | "document_url"
+      | "metadata"
     >[]
   >(result, "accreditations");
 }

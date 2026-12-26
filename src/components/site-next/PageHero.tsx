@@ -29,6 +29,7 @@ export function PageHero({
   children,
   appearance,
   flushBottom = false,
+  fullWidth = false,
 }: {
   title: string;
   accent?: string;
@@ -40,6 +41,8 @@ export function PageHero({
   /** Omit the bottom border when a section tab strip follows directly — the
       strip carries its own border, and both together read as double rules. */
   flushBottom?: boolean;
+  /** Expand title and subtitle across the full inner container width. */
+  fullWidth?: boolean;
 }) {
   return (
     <section
@@ -84,7 +87,7 @@ export function PageHero({
               ))}
             </nav>
           )}
-          <div className="mt-6 max-w-4xl">
+          <div className={`mt-6 ${fullWidth ? "w-full" : "max-w-4xl"}`}>
             {accent && (
               <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-crimson">
                 {accent}
@@ -94,7 +97,9 @@ export function PageHero({
               {title}
             </h1>
             {subtitle && (
-              <p className="mt-3 max-w-2xl text-justify text-[0.95rem] font-medium leading-[1.55] text-[color-mix(in_oklab,var(--hero-text,var(--navy))_78%,var(--paper))]">
+              <p
+                className={`mt-3 ${fullWidth ? "w-full" : "max-w-2xl"} text-justify text-[0.95rem] font-medium leading-[1.55] text-[color-mix(in_oklab,var(--hero-text,var(--navy))_78%,var(--paper))]`}
+              >
                 {subtitle}
               </p>
             )}

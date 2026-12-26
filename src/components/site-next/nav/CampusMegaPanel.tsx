@@ -13,6 +13,7 @@ import {
   Shield,
   Trophy,
   Users,
+  UsersRound,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { FacilityListItem } from "@/lib/facilities.functions";
@@ -101,27 +102,32 @@ export function useCampusCategories({
       },
       {
         key: "student-groups",
-        title: "Student Groups",
+        title: "Clubs",
         icon: Users,
-        allLabel: "All student groups",
+        allLabel: "All clubs",
         allTo: "/campus-life/student-groups",
-        items: [
-          ...(featuredClubs ?? [])
-            .filter((c) => c.has_detail_page)
-            .map((c) => ({
-              label: c.name,
-              to: `/campus-life/clubs/${c.slug}`,
-              created_at: c.created_at,
-            })),
-          ...(centers ?? []).map((c) => ({
-            label: c.name.split("(")[0].trim(),
-            to: `/student-corner/${c.slug}`,
-            created_at: c.created_at,
-          })),
-        ]
+        items: (featuredClubs ?? [])
+          .filter((c) => c.has_detail_page)
           .sort(newestFirst)
           .slice(0, MENU_RECENT_ITEMS)
-          .map(({ label, to }) => ({ label, to })),
+          .map((c) => ({
+            label: c.name,
+            to: `/campus-life/clubs/${c.slug}`,
+          })),
+      },
+      {
+        key: "societies",
+        title: "Centre & Cells",
+        icon: UsersRound,
+        allLabel: "All centre & cells",
+        allTo: "/campus-life/societies",
+        items: (centers ?? [])
+          .sort(newestFirst)
+          .slice(0, MENU_RECENT_ITEMS)
+          .map((c) => ({
+            label: c.name.split("(")[0].trim(),
+            to: `/student-corner/${c.slug}`,
+          })),
       },
       {
         key: "events",

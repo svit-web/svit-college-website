@@ -66,8 +66,8 @@ export async function getAllCenters() {
 export const CENTERS_WITH_OWN_PAGE = new Set(["coe", "nss-ncc"]);
 
 /**
- * Fetch published centers meant for the generic Student Groups listings
- * (mega-menu, /campus-life, /campus-life/student-groups) — excludes centers
+ * Fetch published centers meant for the Campus Life listings
+ * (mega-menu, /campus-life, /campus-life/societies) — excludes centers
  * that have their own dedicated top-level page/nav entry.
  */
 export async function getVisibleCenters() {

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SectionHeading } from "@/components/site-next/SectionHeading";
-import { ArrowRight, ShieldCheck, FileText, ExternalLink } from "lucide-react";
+import { ArrowDown, ArrowRight, ShieldCheck, FileText, ExternalLink } from "lucide-react";
 import { getAboutPage } from "@/lib/pages.functions";
 import { getAllAccreditations } from "@/lib/accreditations.functions";
 import { getAllMOUs } from "@/lib/mous.functions";
+import { getMappedRelatedDocLabel, relatedDocAnchorId } from "@/lib/accreditation-anchors";
 
 export const metadata: Metadata = {
   title: "AICTE & Accreditation - SVIT Vasad",
@@ -20,6 +21,8 @@ export default async function AccreditationPage() {
     getAllMOUs().catch(() => []),
   ]);
   const c = aboutPage;
+  const relatedDocuments = c?.accreditation?.relatedDocuments ?? [];
+  const docLabelSet = new Set(relatedDocuments.map((d) => d.label));
 
   return (
     <>
@@ -36,21 +39,51 @@ export default async function AccreditationPage() {
               <ShieldCheck className="h-4 w-4" /> Recognitions
             </div>
             <ul className="divide-y divide-line">
-              {accreditations.map((acc) => (
-                <li key={acc.id} className="px-5 py-4 md:px-6 md:py-5">
-                  <div className="flex flex-wrap items-baseline justify-between gap-2">
-                    <h3 className="text-sm font-medium text-navy md:text-base">
-                      {acc.accreditation_body || `${acc.organization} (${acc.value})`}
-                    </h3>
-                    <span className="text-xs font-medium text-crimson">{acc.value}</span>
-                  </div>
-                  {acc.description && (
-                    <p className="mt-2 text-justify text-sm leading-relaxed text-ink-soft">
-                      {acc.description}
-                    </p>
-                  )}
-                </li>
-              ))}
+              {accreditations.map((acc) => {
+                const title = acc.accreditation_body || `${acc.organization} (${acc.value})`;
+                const mappedLabel = getMappedRelatedDocLabel(acc.metadata);
+                const anchorHref =
+                  mappedLabel && docLabelSet.has(mappedLabel)
+                    ? `#${relatedDocAnchorId(mappedLabel)}`
+                    : null;
+
+                const content = (
+                  <>
+                    <div className="flex flex-wrap items-baseline justify-between gap-2">
+                      <h3 className="text-sm font-medium text-navy md:text-base group-hover:text-crimson transition-colors">
+                        {title}
+                      </h3>
+                      <span className="text-xs font-medium text-crimson">{acc.value}</span>
+                    </div>
+                    {acc.description && (
+                      <p className="mt-2 text-justify text-sm leading-relaxed text-ink-soft">
+                        {acc.description}
+                      </p>
+                    )}
+                    {anchorHref && (
+                      <span className="mt-3 inline-flex items-center gap-1.5 text-xs font-medium text-crimson group-hover:underline">
+                        <ArrowDown className="h-3.5 w-3.5" />
+                        {mappedLabel}
+                      </span>
+                    )}
+                  </>
+                );
+
+                return (
+                  <li key={acc.id}>
+                    {anchorHref ? (
+                      <a
+                        href={anchorHref}
+                        className="group block px-5 py-4 md:px-6 md:py-5 transition-colors hover:bg-paper-deep/60"
+                      >
+                        {content}
+                      </a>
+                    ) : (
+                      <div className="px-5 py-4 md:px-6 md:py-5">{content}</div>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           </div>
 
@@ -90,23 +123,26 @@ export default async function AccreditationPage() {
           </div>
 
           {/* Related documents */}
-          <div className="mt-8">
+          <div id="related-documents" className="mt-8 scroll-mt-32">
             <h3 className="text-sm font-medium text-navy">Related Documents</h3>
             <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {(c?.accreditation?.relatedDocuments ?? []).map((d) => (
-                <li key={d.label}>
-                  <a
-                    href={d.fileUrl}
-                    className="group flex items-center justify-between gap-3 border border-line bg-surface p-4 hover:border-navy transition-colors"
-                  >
-                    <span className="flex items-center gap-3 text-sm font-medium text-navy">
-                      <FileText className="h-4 w-4 text-gold" />
-                      {d.label}
-                    </span>
-                    <ExternalLink className="h-4 w-4 text-ink-soft group-hover:text-crimson" />
-                  </a>
-                </li>
-              ))}
+              {relatedDocuments.map((d) => {
+                const anchorId = relatedDocAnchorId(d.label);
+                return (
+                  <li key={d.label} id={anchorId} className="scroll-mt-32 group/doc">
+                    <a
+                      href={d.fileUrl}
+                      className="group flex items-center justify-between gap-3 border border-line bg-surface p-4 transition-all hover:border-navy group-target/doc:border-crimson group-target/doc:bg-crimson/[0.04] group-target/doc:ring-2 group-target/doc:ring-crimson/30"
+                    >
+                      <span className="flex items-center gap-3 text-sm font-medium text-navy">
+                        <FileText className="h-4 w-4 text-gold" />
+                        {d.label}
+                      </span>
+                      <ExternalLink className="h-4 w-4 text-ink-soft group-hover:text-crimson" />
+                    </a>
+                  </li>
+                );
+              })}
             </ul>
           </div>
         </div>
