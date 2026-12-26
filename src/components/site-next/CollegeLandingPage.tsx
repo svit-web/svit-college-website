@@ -9,7 +9,7 @@ import {
   DEFAULT_HERO_APPEARANCE,
   type HeroAppearance,
 } from "@/lib/theme";
-import { pillOutline, pillPrimary, sectionSpacing } from "@/components/site-next/site-styles";
+import { pillPrimary, sectionSpacing } from "@/components/site-next/site-styles";
 import { Reveal } from "@/components/site-next/Reveal";
 import { HeroPhotoLayer } from "@/components/site-next/HeroPhotoLayer";
 import { SectionHeading } from "@/components/site-next/SectionHeading";
@@ -56,11 +56,10 @@ const events: { title: string; tag: string; date: string }[] = [];
 export function CollegeLandingPage({
   college,
   appearance,
-  ctaLabel,
 }: {
   college: College;
   appearance: HeroAppearance | null;
-  ctaLabel: string;
+  ctaLabel?: string;
 }) {
   const displayStats = college.stats ?? [];
   const displayWhy = college.whyChoose ?? [];
@@ -68,11 +67,7 @@ export function CollegeLandingPage({
 
   return (
     <>
-      <Hero
-        college={college}
-        appearance={appearance ?? DEFAULT_HERO_APPEARANCE}
-        ctaLabel={ctaLabel}
-      />
+      <Hero college={college} appearance={appearance ?? DEFAULT_HERO_APPEARANCE} />
       <StatsStrip data={displayStats} />
       <ProgramsSection college={college} />
       <AcademicCalendarsSection
@@ -96,11 +91,9 @@ export function CollegeLandingPage({
 function Hero({
   college,
   appearance,
-  ctaLabel,
 }: {
   college: College;
   appearance: HeroAppearance;
-  ctaLabel: string;
 }) {
   const photos = college.hero.photos;
   const fade = heroFadeStyles(appearance);
@@ -146,12 +139,9 @@ function Hero({
             </p>
           )}
           <div className="mt-8 flex flex-col gap-[0.7rem] sm:flex-row">
-            <Link href="/admissions/intake-fees" className={pillPrimary}>
-              {ctaLabel}
-              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-            </Link>
-            <a href="#programmes" className={pillOutline}>
+            <a href="#programmes" className={pillPrimary}>
               Explore Programmes
+              <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </a>
           </div>
         </div>

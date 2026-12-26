@@ -1,6 +1,7 @@
 import { Header } from "@/components/site-next/Header";
 import { Footer } from "@/components/site-next/Footer";
 import { PageTransition } from "@/components/site-next/PageTransition";
+import { SiteLogoProvider } from "@/components/site-next/SiteLogoContext";
 import { ScrollEngineProvider } from "@/components/site-next/ScrollEngineProvider";
 import { getCollegesGrid } from "@/lib/homepage.functions";
 import {
@@ -96,7 +97,9 @@ export default async function SiteLayout({
         logoUrl={logoUrl}
       />
       <main className="flex-1">
-        <PageTransition>{children}</PageTransition>
+        <SiteLogoProvider logoUrl={logoUrl}>
+          <PageTransition>{children}</PageTransition>
+        </SiteLogoProvider>
       </main>
       <Footer
         contactInfo={contactInfo}

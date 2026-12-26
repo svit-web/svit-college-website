@@ -247,6 +247,29 @@
   to { transform: translateX(var(--mq-to)); }
 }
 
+@keyframes logo-breathe {
+  0%,
+  100% {
+    opacity: 0.35;
+    filter: blur(4px);
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 1;
+    filter: blur(0px);
+    transform: scale(1.03);
+  }
+}
+
+@keyframes loader-bar {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(250%);
+  }
+}
+
 @keyframes recruiter-marquee {
   from { transform: translate3d(0, 0, 0); }
   to { transform: translate3d(-50%, 0, 0); }

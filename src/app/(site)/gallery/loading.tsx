@@ -1,5 +1,5 @@
-import { PageSkeleton } from "@/components/site-next/PageSkeleton";
+import { LogoLoader } from "@/components/site-next/LogoLoader";
 
 export default function Loading() {
-  return <PageSkeleton variant="cards" />;
+  return <LogoLoader />;
 }

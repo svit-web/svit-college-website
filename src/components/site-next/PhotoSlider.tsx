@@ -56,7 +56,7 @@ export function PhotoSlider({
       aria-label={ariaLabel}
     >
       <div
-        className="relative w-full overflow-hidden border border-line bg-paper-deep"
+        className="relative w-full overflow-hidden bg-transparent"
         style={{ aspectRatio }}
       >
         {photos.map((photo, i) => (
@@ -66,7 +66,7 @@ export function PhotoSlider({
             aria-roledescription="slide"
             aria-label={`Photo ${i + 1} of ${count}`}
             aria-hidden={i !== index}
-            className="absolute inset-0 transition-opacity duration-500"
+            className="absolute inset-0 flex items-center justify-center transition-opacity duration-500"
             style={{ opacity: i === index ? 1 : 0, pointerEvents: i === index ? "auto" : "none" }}
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- admin-uploaded photos are served
@@ -76,7 +76,11 @@ export function PhotoSlider({
               src={photo.url}
               alt={photoAlt}
               loading={i === 0 ? "eager" : "lazy"}
-              className={`absolute inset-0 h-full w-full ${fit === "fit" ? "object-contain" : "object-cover"}`}
+              className={
+                fit === "fit"
+                  ? "max-h-full max-w-full w-auto h-auto border-2 border-line-strong object-contain"
+                  : "h-full w-full border-2 border-line-strong object-cover"
+              }
               style={
                 fit === "fit"
                   ? undefined

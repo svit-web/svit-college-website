@@ -57,7 +57,7 @@ function LogoWatermark({
         alt=""
         aria-hidden="true"
         onError={() => setFailed(true)}
-        className="pointer-events-none select-none absolute -bottom-3 -right-3 h-36 w-36 object-contain opacity-[0.09] -rotate-6 grayscale contrast-125 transition-transform duration-500 group-hover:scale-105 group-hover:opacity-[0.13]"
+        className="pointer-events-none select-none absolute -bottom-3 -right-3 h-36 w-36 object-contain opacity-[0.09] -rotate-6 grayscale contrast-125 mix-blend-multiply transition-transform duration-500 group-hover:scale-105 group-hover:opacity-[0.13]"
       />
     );
   }
@@ -105,7 +105,7 @@ export function InstitutesBentoGrid({ colleges }: { colleges: InstituteCardItem[
               {/* Faint college logo watermark behind card content */}
               <LogoWatermark src={c.logo} shortCode={c.shortCode} isPrimary={isPrimaryTheme} />
 
-              <div className="relative z-10 flex flex-col">
+              <div className="relative flex flex-col">
                 <span
                   className={cn(
                     "inline-flex w-fit items-center rounded-full px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider",
@@ -115,11 +115,11 @@ export function InstitutesBentoGrid({ colleges }: { colleges: InstituteCardItem[
                   {c.shortCode} · {discipline}
                 </span>
 
-                <div className="mt-4 w-fit rounded-none border border-line bg-surface p-1.5 shadow-2xs">
+                <div className="mt-4 w-fit">
                   <CollegeLogo
                     shortCode={c.shortCode}
                     src={c.logo}
-                    className="h-11 w-11 text-navy"
+                    className="h-16 w-16 mix-blend-multiply brightness-[1.03] contrast-[1.06] text-navy"
                   />
                 </div>
 

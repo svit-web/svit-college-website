@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -10,10 +10,11 @@ import {
   isNavigating,
   subscribeToNavigation,
 } from "@/lib/navigation-progress";
-import { PageSkeleton } from "./PageSkeleton";
+import { LogoLoader } from "./LogoLoader";
 
 const SLIDE_PX = 120;
-const SKELETON_DELAY_MS = 150;
+const SKELETON_DELAY_MS = 60;
+const MIN_LOADER_MS = 650;
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -58,15 +59,24 @@ export function PageTransition({ children }: { children: ReactNode }) {
   const leaving = navigating && getNavigationOrigin() === pathname;
   const offset = getNavigationDirection() === "back" ? -SLIDE_PX : SLIDE_PX;
   const [showSkeleton, setShowSkeleton] = useState(false);
+  const shownAtRef = useRef(0);
 
   useEffect(() => {
-    if (!leaving) {
-      setShowSkeleton(false);
-      return;
+    if (leaving) {
+      if (showSkeleton) return;
+      const timer = setTimeout(() => {
+        shownAtRef.current = Date.now();
+        setShowSkeleton(true);
+      }, SKELETON_DELAY_MS);
+      return () => clearTimeout(timer);
     }
-    const timer = setTimeout(() => setShowSkeleton(true), SKELETON_DELAY_MS);
+
+    if (!showSkeleton) return;
+    const elapsed = Date.now() - shownAtRef.current;
+    const remaining = Math.max(MIN_LOADER_MS - elapsed, 0);
+    const timer = setTimeout(() => setShowSkeleton(false), remaining);
     return () => clearTimeout(timer);
-  }, [leaving]);
+  }, [leaving, showSkeleton]);
 
   useEffect(() => {
     const id = requestAnimationFrame(() => ScrollTrigger.refresh());
@@ -83,7 +93,7 @@ export function PageTransition({ children }: { children: ReactNode }) {
     <div className="overflow-x-clip">
       {showSkeleton ? (
         <div className="bg-paper">
-          <PageSkeleton variant="hero" />
+          <LogoLoader />
         </div>
       ) : (
         <AnimatePresence initial={false}>

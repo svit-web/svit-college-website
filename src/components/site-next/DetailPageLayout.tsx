@@ -44,25 +44,32 @@ export function DetailPageLayout({
       {photos.length > 0 ? (
         <EntryAlbumSlideshow photos={photos} title={entry.title} fit={entry.imageFit} />
       ) : (
-        <div className="relative aspect-video w-full overflow-hidden border border-line bg-paper-deep">
+        <div className="relative flex aspect-video w-full items-center justify-center overflow-hidden bg-transparent">
           {entry.cardPhotoUrl ? (
-            <Image
-              src={entry.cardPhotoUrl}
-              alt={entry.title}
-              fill
-              priority
-              sizes="(max-width: 768px) 100vw, 768px"
-              className={entry.imageFit === "fill" ? "object-cover" : "object-contain"}
-            />
-          ) : entry.fallbackLogoUrl ? (
-            <div className="absolute inset-0 bg-surface">
+            entry.imageFit === "fill" ? (
               <Image
-                src={entry.fallbackLogoUrl}
-                alt={`${entry.title} logo`}
+                src={entry.cardPhotoUrl}
+                alt={entry.title}
                 fill
                 priority
-                sizes="(max-width: 768px) 60vw, 400px"
-                className="object-contain p-10 md:p-16"
+                sizes="(max-width: 768px) 100vw, 768px"
+                className="border-2 border-line-strong object-cover"
+              />
+            ) : (
+              /* eslint-disable-next-line @next/next/no-img-element */
+              <img
+                src={entry.cardPhotoUrl}
+                alt={entry.title}
+                className="max-h-full max-w-full h-auto w-auto border-2 border-line-strong object-contain"
+              />
+            )
+          ) : entry.fallbackLogoUrl ? (
+            <div className="flex h-full w-full items-center justify-center bg-transparent">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={entry.fallbackLogoUrl}
+                alt={`${entry.title} logo`}
+                className="max-h-full max-w-full h-auto w-auto border-2 border-line-strong object-contain p-6 md:p-10"
               />
             </div>
           ) : (
