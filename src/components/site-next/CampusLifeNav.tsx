@@ -23,7 +23,7 @@ const NAV: { to: string; label: string; icon: typeof Home; exact?: boolean }[] =
   { to: "/campus-life/facilities", label: "Facilities", icon: Building2 },
   { to: LIBRARY_PATH, label: "Central Library", icon: LibraryBig },
   { to: "/campus-life/sports-and-athletics", label: "Sports & Athletics", icon: Trophy },
-  { to: "/campus-life/student-groups", label: "Clubs", icon: Users },
+  { to: "/campus-life/student-groups", label: "Student's Clubs", icon: Users },
   { to: "/campus-life/societies", label: "Centre & Cells", icon: UsersRound },
   { to: "/campus-life/events", label: "Events", icon: CalendarDays },
   { to: "/campus-life/achievements", label: "Achievements", icon: Medal },

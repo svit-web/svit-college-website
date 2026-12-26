@@ -61,7 +61,7 @@ export function PageHero({
           air. container-nav-aligned(-inner) replaces container-page here so
           the title lines up with the navbar logo, not a separately-tuned
           max-width. */}
-      <div className="container-nav-aligned relative pb-9 pt-[clamp(96px,11vh,120px)]">
+      <div className="container-nav-aligned relative pb-9 pt-[clamp(96px,11vh,120px)] lg:pt-[156px]">
         <div className="container-nav-aligned-inner flex flex-col">
           {crumbs && crumbs.length > 0 && (
             <nav

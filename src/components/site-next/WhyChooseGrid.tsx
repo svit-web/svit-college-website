@@ -63,7 +63,7 @@ export function WhyChooseGrid({
               <Reveal key={w.title} delay={i * 0.04} className="h-full">
                 <div
                   className={cn(
-                    "group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border p-6 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-md md:p-7",
+                    "group relative flex h-full flex-col justify-between overflow-hidden rounded-none border p-6 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-md md:p-7",
                     isPrimaryTheme
                       ? "border-crimson/20 bg-crimson/[0.04] hover:border-crimson/35"
                       : "border-navy/15 bg-paper-deep/80 hover:border-navy/30",
@@ -91,7 +91,7 @@ export function WhyChooseGrid({
                   <div className="relative z-10 flex items-center justify-between gap-3">
                     <span
                       className={cn(
-                        "flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border bg-surface shadow-2xs transition-colors",
+                        "flex h-11 w-11 shrink-0 items-center justify-center rounded-none border bg-surface shadow-2xs transition-colors",
                         isPrimaryTheme
                           ? "border-crimson/20 text-crimson"
                           : "border-navy/15 text-navy",

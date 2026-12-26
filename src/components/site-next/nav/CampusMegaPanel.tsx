@@ -102,9 +102,9 @@ export function useCampusCategories({
       },
       {
         key: "student-groups",
-        title: "Clubs",
+        title: "Student's Clubs",
         icon: Users,
-        allLabel: "All clubs",
+        allLabel: "All student's clubs",
         allTo: "/campus-life/student-groups",
         items: (featuredClubs ?? [])
           .filter((c) => c.has_detail_page)

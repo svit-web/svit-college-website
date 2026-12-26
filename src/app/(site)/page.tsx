@@ -1,4 +1,3 @@
-import { Fragment } from "react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
@@ -119,8 +118,17 @@ export default async function Home() {
       />
       {layout
         .filter((entry) => entry.visible)
-        .map((entry) => (
-          <Fragment key={entry.id}>{sections[entry.id]}</Fragment>
+        .map((entry, index) => (
+          <div
+            key={entry.id}
+            className={
+              index % 2 === 1
+                ? "border-t border-[#e2e8f0] bg-[#fffdf4] [&>section]:!bg-transparent [&>section]:!border-y-0"
+                : "border-t border-[#e2e8f0] bg-white [&>section]:!bg-transparent [&>section]:!border-y-0"
+            }
+          >
+            {sections[entry.id]}
+          </div>
         ))}
       {popup && <HomePopup popup={popup} />}
     </>

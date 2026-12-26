@@ -18,7 +18,7 @@ function RecruiterItem({ recruiter }: { recruiter: RecruiterRow }) {
   );
 
   const cardClass =
-    "mr-4 inline-flex h-28 min-w-[190px] shrink-0 items-center justify-center rounded-2xl border border-line bg-surface px-7 py-4 shadow-2xs transition-all duration-300 hover:-translate-y-0.5 hover:border-navy/30 hover:shadow-md md:mr-5 md:h-32 md:min-w-[220px] md:px-8";
+    "mr-4 inline-flex h-28 min-w-[190px] shrink-0 items-center justify-center rounded-none border border-line bg-surface px-7 py-4 shadow-2xs transition-all duration-300 hover:-translate-y-0.5 hover:border-navy/30 hover:shadow-md md:mr-5 md:h-32 md:min-w-[220px] md:px-8";
 
   // website_url was collected in the admin form but never rendered anywhere
   // — wire it up as the logo/name's link target when present, instead of

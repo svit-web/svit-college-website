@@ -125,7 +125,7 @@ function Hero({
           <div className="absolute inset-0 bg-paper/75 md:hidden" />
         </div>
       )}
-      <div className="container-page relative flex min-h-[560px] flex-col justify-end pb-[clamp(2.5rem,6vw,4.5rem)] pt-[clamp(112px,16vh,180px)] lg:min-h-[86vh]">
+      <div className="container-page relative flex min-h-[560px] flex-col justify-end pb-[clamp(2.5rem,6vw,4.5rem)] pt-[clamp(112px,16vh,180px)] lg:min-h-[86vh] lg:pt-[clamp(156px,18vh,188px)]">
         <div className="max-w-[34rem]">
           {college.hero.kicker && (
             <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-crimson">

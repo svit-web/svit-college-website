@@ -7,7 +7,7 @@ import { SectionHeading } from "@/components/site-next/SectionHeading";
 import { getAllStudentClubs } from "@/lib/clubs.functions";
 
 export const metadata: Metadata = {
-  title: "Student Clubs - Campus Life - SVIT Vasad",
+  title: "Student's Clubs - Campus Life - SVIT Vasad",
   description: "Student clubs and hobby groups at SVIT Vasad.",
   alternates: { canonical: "/campus-life/student-groups" },
 };
@@ -17,7 +17,7 @@ export default async function StudentGroupsIndex() {
 
   return (
     <section>
-      <SectionHeading eyebrow="Clubs" title="Find your tribe" />
+      <SectionHeading eyebrow="Student's Clubs" title="Find your tribe" />
       <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {clubs.map((c, i) => {
           const body = (

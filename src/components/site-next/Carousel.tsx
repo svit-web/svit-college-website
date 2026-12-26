@@ -106,7 +106,7 @@ export function HomeCarousel({ slides: slidesProp }: Props = {}) {
                 <Link
                   href={slide.cta.to}
                   className={cn(
-                    "group relative flex h-full flex-col overflow-hidden rounded-2xl border transition-[border-color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy",
+                    "group relative flex h-full flex-col overflow-hidden rounded-none border transition-[border-color,box-shadow,transform] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-md focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy",
                     isPrimary
                       ? "border-crimson/20 bg-crimson/[0.04] hover:border-crimson/35"
                       : "border-navy/15 bg-paper-deep/80 hover:border-navy/30",
@@ -124,7 +124,7 @@ export function HomeCarousel({ slides: slidesProp }: Props = {}) {
                   <div className="relative z-10 p-3 pb-0">
                     <div
                       className={cn(
-                        "relative aspect-[16/10] overflow-hidden rounded-xl border",
+                        "relative aspect-[16/10] overflow-hidden rounded-none border",
                         isPrimary ? "border-crimson/15 bg-crimson/90" : "border-navy/15 bg-navy",
                       )}
                     >
@@ -168,7 +168,7 @@ export function HomeCarousel({ slides: slidesProp }: Props = {}) {
                     <div className="mt-auto pt-5">
                       <span
                         className={cn(
-                          "inline-flex w-fit items-center gap-1.5 rounded-lg border bg-surface/90 px-3.5 py-1.5 text-xs font-medium text-navy transition-colors group-hover:bg-surface group-hover:text-crimson",
+                          "inline-flex w-fit items-center gap-1.5 rounded-none border bg-surface/90 px-3.5 py-1.5 text-xs font-medium text-navy transition-colors group-hover:bg-surface group-hover:text-crimson",
                           isPrimary ? "border-crimson/25" : "border-navy/20",
                         )}
                       >

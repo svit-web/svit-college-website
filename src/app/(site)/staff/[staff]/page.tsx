@@ -177,7 +177,7 @@ export default async function StaffProfilePage({ params }: { params: Promise<{ s
       {/* Breadcrumb */}
       <nav
         aria-label="Breadcrumb"
-        className="container-page hidden flex-wrap items-center gap-1.5 pb-6 pt-[clamp(112px,16vh,180px)] md:flex text-xs font-medium text-ink-mute"
+        className="container-page hidden flex-wrap items-center gap-1.5 pb-6 pt-[clamp(112px,16vh,180px)] lg:pt-[clamp(156px,18vh,188px)] md:flex text-xs font-medium text-ink-mute"
       >
         <Link href="/" className="-my-1.5 inline-block py-1.5 transition-colors hover:text-crimson">
           Home

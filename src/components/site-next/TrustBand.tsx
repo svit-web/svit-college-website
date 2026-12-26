@@ -72,14 +72,14 @@ export function TrustBand({ items }: { items: TrustBadgeItem[] }) {
             return (
               <div
                 key={item.label}
-                className={`inline-flex items-center gap-2.5 rounded-xl border px-4 py-2.5 ${
+                className={`inline-flex items-center gap-2.5 rounded-none border px-4 py-2.5 ${
                   isCrimson
                     ? "border-crimson/20 bg-crimson/[0.04]"
                     : "border-navy/15 bg-paper-deep/80"
                 }`}
               >
                 <span
-                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border bg-surface ${
+                  className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-none border bg-surface ${
                     isCrimson ? "border-crimson/20 text-crimson" : "border-navy/15 text-navy"
                   }`}
                 >

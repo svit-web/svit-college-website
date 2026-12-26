@@ -132,8 +132,8 @@ export function Header({
           <div className="mx-auto w-full max-w-[1240px]">
             <div className="relative bg-paper">
               <DesktopUtilityBar utilityNav={utilityNav} contactInfo={contactInfo} />
-              <div className="relative flex h-[76px] items-center gap-2 px-[clamp(12px,2vw,26px)]">
-                <Logo logoUrl={logoUrl} instituteName={contactInfo?.full_name} />
+              <div className="relative flex h-[96px] items-center gap-2 px-[clamp(12px,2vw,26px)]">
+                <Logo logoUrl={logoUrl} instituteName={contactInfo?.full_name} size="lg" />
                 <ul className="ml-auto flex h-full items-stretch">
                   {mainNav.map((item) => {
                     const mega = megaFor(item);

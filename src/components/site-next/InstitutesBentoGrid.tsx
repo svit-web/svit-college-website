@@ -87,7 +87,7 @@ export function InstitutesBentoGrid({ colleges }: { colleges: InstituteCardItem[
             <Link
               href={`/colleges/${c.id}`}
               className={cn(
-                "group relative flex h-full min-h-[236px] flex-col justify-between overflow-hidden rounded-2xl border p-6 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-md",
+                "group relative flex h-full min-h-[236px] flex-col justify-between overflow-hidden rounded-none border p-6 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-md",
                 isPrimaryTheme
                   ? "border-crimson/20 bg-crimson/[0.04] hover:border-crimson/35"
                   : "border-navy/15 bg-paper-deep/80 hover:border-navy/30",
@@ -115,7 +115,7 @@ export function InstitutesBentoGrid({ colleges }: { colleges: InstituteCardItem[
                   {c.shortCode} · {discipline}
                 </span>
 
-                <div className="mt-4 w-fit rounded-lg border border-line bg-surface p-1.5 shadow-2xs">
+                <div className="mt-4 w-fit rounded-none border border-line bg-surface p-1.5 shadow-2xs">
                   <CollegeLogo
                     shortCode={c.shortCode}
                     src={c.logo}
@@ -131,7 +131,7 @@ export function InstitutesBentoGrid({ colleges }: { colleges: InstituteCardItem[
               <div className="relative z-10 mt-6">
                 <span
                   className={cn(
-                    "inline-flex w-fit items-center gap-1.5 rounded-lg border bg-surface/90 px-3.5 py-1.5 text-xs font-medium text-navy transition-colors group-hover:bg-surface group-hover:text-crimson",
+                    "inline-flex w-fit items-center gap-1.5 rounded-none border bg-surface/90 px-3.5 py-1.5 text-xs font-medium text-navy transition-colors group-hover:bg-surface group-hover:text-crimson",
                     isPrimaryTheme ? "border-crimson/25" : "border-navy/20",
                   )}
                 >

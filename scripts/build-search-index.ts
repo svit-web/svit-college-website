@@ -211,7 +211,7 @@ const staticEntries = (fullName: string): SearchEntry[] => [
     url: "/campus-life/student-groups",
     type: "Page",
     college: null,
-    title: "Student Clubs",
+    title: "Student's Clubs",
     description: "Student clubs and hobby groups at SVIT Vasad.",
   },
   {

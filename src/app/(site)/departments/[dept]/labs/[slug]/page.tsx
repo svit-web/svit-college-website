@@ -73,7 +73,7 @@ export default async function LabDetailPage({
     <div className="bg-paper">
       <nav
         aria-label="Breadcrumb"
-        className="container-page flex flex-wrap items-center gap-1.5 pb-6 pt-[clamp(112px,16vh,180px)] text-xs font-medium text-ink-mute"
+        className="container-page flex flex-wrap items-center gap-1.5 pb-6 pt-[clamp(112px,16vh,180px)] lg:pt-[clamp(156px,18vh,188px)] text-xs font-medium text-ink-mute"
       >
         <Link href="/" className="-my-1.5 inline-block py-1.5 transition-colors hover:text-crimson">
           Home

@@ -43,5 +43,9 @@ export function NotFoundPanel({
     </div>
   );
   if (embedded) return panel;
-  return <div className="container-page pb-24 pt-[clamp(112px,16vh,180px)]">{panel}</div>;
+  return (
+    <div className="container-page pb-24 pt-[clamp(112px,16vh,180px)] lg:pt-[clamp(156px,18vh,188px)]">
+      {panel}
+    </div>
+  );
 }

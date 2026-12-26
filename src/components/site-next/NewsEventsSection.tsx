@@ -15,7 +15,7 @@ function BentoActionPill({ isPrimary }: { isPrimary: boolean }) {
   return (
     <span
       className={cn(
-        "inline-flex w-fit items-center gap-1.5 rounded-lg border bg-surface/90 px-3 py-1 text-xs font-medium text-navy transition-colors group-hover:bg-surface group-hover:text-crimson",
+        "inline-flex w-fit items-center gap-1.5 rounded-none border bg-surface/90 px-3 py-1 text-xs font-medium text-navy transition-colors group-hover:bg-surface group-hover:text-crimson",
         isPrimary ? "border-crimson/25" : "border-navy/20",
       )}
     >
@@ -99,7 +99,7 @@ function CompactEventCard({
     <CardLink
       href={href}
       className={cn(
-        "group relative grid h-full items-center gap-3.5 overflow-hidden rounded-2xl border transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:shadow-md",
+        "group relative grid h-full items-center gap-3.5 overflow-hidden rounded-none border transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:shadow-md",
         compact ? "grid-cols-[4rem_1fr] p-3.5" : "grid-cols-[4.5rem_1fr] p-4",
         isPrimary
           ? "border-crimson/20 bg-crimson/[0.04] hover:border-crimson/35"
@@ -118,13 +118,13 @@ function CompactEventCard({
         <CurtainImage
           src={event.card_photo_url}
           alt={event.title}
-          className="relative z-10 aspect-square w-full overflow-hidden rounded-xl border border-line/60"
+          className="relative z-10 aspect-square w-full overflow-hidden rounded-none border border-line/60"
         />
       ) : (
         <div
           aria-hidden="true"
           className={cn(
-            "relative z-10 flex aspect-square w-full items-center justify-center rounded-xl border bg-surface/90",
+            "relative z-10 flex aspect-square w-full items-center justify-center rounded-none border bg-surface/90",
             isPrimary ? "border-crimson/20 text-crimson" : "border-navy/15 text-navy",
           )}
         >
@@ -239,7 +239,7 @@ export function NewsEventsSection({
                       <CardLink
                         href={`/news/${item.slug}`}
                         className={cn(
-                          "group relative grid h-full gap-4 overflow-hidden rounded-2xl border p-5 md:p-6 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-md",
+                          "group relative grid h-full gap-4 overflow-hidden rounded-none border p-5 md:p-6 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-md",
                           isPrimary
                             ? "border-crimson/20 bg-crimson/[0.04] hover:border-crimson/35"
                             : "border-navy/15 bg-paper-deep/80 hover:border-navy/30",
@@ -288,12 +288,12 @@ export function NewsEventsSection({
                             <CurtainImage
                               src={item.card_photo_url}
                               alt={item.title}
-                              className="aspect-video w-full overflow-hidden rounded-xl border border-line/60"
+                              className="aspect-video w-full overflow-hidden rounded-none border border-line/60"
                             />
                           ) : (
                             <div
                               aria-hidden="true"
-                              className="aspect-video w-full rounded-xl border border-line/50 bg-surface/60"
+                              className="aspect-video w-full rounded-none border border-line/50 bg-surface/60"
                             />
                           )}
                         </div>

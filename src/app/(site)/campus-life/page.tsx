@@ -85,7 +85,7 @@ export default async function CampusLifeOverview() {
     },
     {
       icon: Users,
-      label: "Clubs",
+      label: "Student's Clubs",
       stat: `${clubs.length}+`,
       to: "/campus-life/student-groups",
     },
@@ -234,7 +234,7 @@ export default async function CampusLifeOverview() {
       )}
 
       <div>
-        <SectionHeading eyebrow="Student Clubs" title="Find your tribe" />
+        <SectionHeading eyebrow="Student's Clubs" title="Find your tribe" />
         <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {recentClubs.map((c, i) => (
             <Reveal key={c.slug} delay={i * 0.04}>

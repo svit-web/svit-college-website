@@ -6,7 +6,7 @@ import { ArrowRight } from "lucide-react";
 import type { HomepageItem } from "@/lib/homepage";
 import type { MiscSettings } from "@/lib/site-settings.functions";
 import { HeroPhotoLayer } from "@/components/site-next/HeroPhotoLayer";
-import { pillOutline, pillPrimary } from "@/components/site-next/site-styles";
+import { pillPrimary } from "@/components/site-next/site-styles";
 import {
   HOMEPAGE_ROTATE_MS,
   heroFadeStyles,
@@ -50,8 +50,6 @@ export function HeroNew({
   const subtitle =
     hero?.subtitle ||
     `An AICTE-approved institute on the banks of the Mahi River, training engineers, technologists, architects and nurses since ${misc?.year_established ?? 1997}`;
-  const primaryLabel = hero?.link_label ?? "Enquire Now";
-  const primaryHref = hero?.link_href ?? "/courses";
   const secondaryLabel = "Explore Courses";
   const secondaryHref = "/colleges";
   const heroNote = [
@@ -112,11 +110,7 @@ export function HeroNew({
             {subtitle}
           </p>
           <div className="flex flex-wrap justify-start gap-3">
-            <Link href={primaryHref} className={pillPrimary}>
-              {primaryLabel}
-              <ArrowRight className="h-[14px] w-[14px] shrink-0 transition-transform group-hover:translate-x-[3px]" />
-            </Link>
-            <Link href={secondaryHref} className={pillOutline}>
+            <Link href={secondaryHref} className={pillPrimary}>
               {secondaryLabel}
               <ArrowRight className="h-[14px] w-[14px] shrink-0 transition-transform group-hover:translate-x-[3px]" />
             </Link>

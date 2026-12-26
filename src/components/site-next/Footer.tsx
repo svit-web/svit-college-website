@@ -123,7 +123,7 @@ export function Footer({ contactInfo, contactNumbers, footerNav, misc, logoUrl }
   const columns = (menuColumns.length > 0 ? menuColumns : DEFAULT_COLUMNS).slice(0, 4);
 
   return (
-    <footer className="border-t border-line bg-paper-deep text-ink-soft">
+    <footer className="border-t border-[#e2e8f0] bg-[#fffdf4] text-ink-soft">
       <div className="container-page py-8 md:py-14">
         <div
           className={`grid gap-0 md:gap-10 md:grid-cols-2 ${LG_GRID_COLS[columns.length] ?? "lg:grid-cols-4"}`}

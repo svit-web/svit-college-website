@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -10,8 +10,10 @@ import {
   isNavigating,
   subscribeToNavigation,
 } from "@/lib/navigation-progress";
+import { PageSkeleton } from "./PageSkeleton";
 
 const SLIDE_PX = 120;
+const SKELETON_DELAY_MS = 150;
 
 const REDUCED_MOTION_QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -40,11 +42,9 @@ function usePrefersReducedMotion() {
  * component (in layout.tsx), so they never animate or re-fetch on navigation.
  * `initial={false}` skips the enter animation on first page load.
  *
- * The slide-out starts from the click (navigation-progress) instead of an
- * AnimatePresence exit: once the App Router swaps routes, an exiting copy would
- * render the new page, so the old one is animated away while it's still mounted.
- * A prefetched page can arrive before the slide-out finishes, which just cuts
- * straight to the slide-in.
+ * When a navigation takes longer than SKELETON_DELAY_MS before the next route
+ * commits, shows a full-opacity PageSkeleton so slow clicks never leave a blank
+ * screen. Fast/prefetched navigations finish before the delay and never flicker.
  *
  * Also re-measures GSAP ScrollTrigger positions after the swap: client-side
  * navigation never fires the window "load" event ScrollEngineProvider's own
@@ -55,8 +55,18 @@ export function PageTransition({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const reduce = usePrefersReducedMotion();
   const navigating = useSyncExternalStore(subscribeToNavigation, isNavigating, () => false);
-  const leaving = !reduce && navigating && getNavigationOrigin() === pathname;
+  const leaving = navigating && getNavigationOrigin() === pathname;
   const offset = getNavigationDirection() === "back" ? -SLIDE_PX : SLIDE_PX;
+  const [showSkeleton, setShowSkeleton] = useState(false);
+
+  useEffect(() => {
+    if (!leaving) {
+      setShowSkeleton(false);
+      return;
+    }
+    const timer = setTimeout(() => setShowSkeleton(true), SKELETON_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [leaving]);
 
   useEffect(() => {
     const id = requestAnimationFrame(() => ScrollTrigger.refresh());
@@ -71,16 +81,24 @@ export function PageTransition({ children }: { children: ReactNode }) {
   // overflow-hidden it leaves position: sticky working.
   return (
     <div className="overflow-x-clip">
-      <AnimatePresence initial={false}>
-        <motion.div
-          key={pathname}
-          initial={reduce ? false : { opacity: 0, x }}
-          animate={leaving ? { opacity: 0, x: -x } : { opacity: 1, x: 0 }}
-          transition={reduce ? { duration: 0 } : { duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-        >
-          {children}
-        </motion.div>
-      </AnimatePresence>
+      {showSkeleton ? (
+        <div className="bg-paper">
+          <PageSkeleton variant="hero" />
+        </div>
+      ) : (
+        <AnimatePresence initial={false}>
+          <motion.div
+            key={pathname}
+            initial={reduce ? false : { opacity: 1, x }}
+            animate={
+              !reduce && leaving ? { opacity: 0, x: -x } : { opacity: 1, x: 0 }
+            }
+            transition={reduce ? { duration: 0 } : { duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          >
+            {children}
+          </motion.div>
+        </AnimatePresence>
+      )}
     </div>
   );
 }

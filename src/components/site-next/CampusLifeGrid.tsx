@@ -153,7 +153,7 @@ export function CampusLifeGrid({
         const card = (
           <div
             className={cn(
-              "group relative flex min-h-[188px] h-full flex-col justify-between overflow-hidden rounded-2xl border p-6 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-md",
+              "group relative flex min-h-[188px] h-full flex-col justify-between overflow-hidden rounded-none border p-6 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:shadow-md",
               isPrimaryTheme
                 ? "border-crimson/20 bg-crimson/[0.04] hover:border-crimson/35"
                 : "border-navy/15 bg-paper-deep/80 hover:border-navy/30",
@@ -195,7 +195,7 @@ export function CampusLifeGrid({
 
               <span
                 className={cn(
-                  "flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors",
+                  "flex h-9 w-9 shrink-0 items-center justify-center rounded-none border transition-colors",
                   isPrimaryTheme
                     ? "border-crimson/20 bg-surface text-crimson"
                     : "border-navy/15 bg-surface text-navy",

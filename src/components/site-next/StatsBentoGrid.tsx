@@ -117,7 +117,7 @@ export function StatsBentoGrid({
               <Reveal key={stat.id ?? stat.label} delay={i * 0.03} className={spanClass}>
                 <div
                   className={cn(
-                    "group relative flex h-full items-center gap-3.5 overflow-hidden rounded-2xl border px-4 py-4 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:shadow-md md:px-5 md:py-4.5",
+                    "group relative flex h-full items-center gap-3.5 overflow-hidden rounded-none border px-4 py-4 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:shadow-md md:px-5 md:py-4.5",
                     isFullRow && "sm:justify-center",
                     isPrimaryTheme
                       ? "border-crimson/20 bg-crimson/[0.04] hover:border-crimson/35"
@@ -146,7 +146,7 @@ export function StatsBentoGrid({
                   {/* Framed icon box */}
                   <span
                     className={cn(
-                      "relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border bg-surface shadow-2xs transition-colors",
+                      "relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-none border bg-surface shadow-2xs transition-colors",
                       isPrimaryTheme
                         ? "border-crimson/20 text-crimson"
                         : "border-navy/15 text-navy",
