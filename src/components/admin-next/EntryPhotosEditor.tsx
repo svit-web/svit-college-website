@@ -77,6 +77,9 @@ interface EntryPhotosEditorProps {
   // there — the modal never closes, and a later explicit Save becomes an
   // update instead of a second insert.
   onRequireSave: () => Promise<string>;
+  // Called once a new album is linked to the saved entry, so the host can refresh its list.
+  // Otherwise reopening the entry from the old list would show no photos.
+  onAlbumLinked: () => void;
 }
 
 const DIACRITIC_REGEX = /[̀-ͯ]/g;
@@ -117,6 +120,7 @@ export function EntryPhotosEditor({
   hasDetailPageField,
   hasImageFitField,
   onRequireSave,
+  onAlbumLinked,
 }: EntryPhotosEditorProps) {
   const supabase = useMemo(() => createClient(), []);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -249,8 +253,8 @@ export function EntryPhotosEditor({
       }
     }
 
-    // Keep the outer form in sync so its Save doesn't write album_id back to null.
     onChange("album_id", album.id);
+    onAlbumLinked();
     return album.id;
   };
 

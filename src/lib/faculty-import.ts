@@ -6,6 +6,8 @@ import { canWriteDepartment } from "@/lib/import-scope";
 import { findMusterConflict, parseMusterNumber } from "@/lib/muster-check";
 import type { StaffPost } from "@/lib/staff-posts";
 import { normalizePhone } from "@/lib/phone";
+import { errorMessage } from "@/lib/errors";
+import { exactMatchPattern } from "@/lib/like-pattern";
 
 export const FACULTY_CSV_HEADERS = [
   "first_name",
@@ -199,7 +201,7 @@ export async function importFacultyCsv(
       const { data: existing, error: findErr } = await supabase
         .from("staff_profiles")
         .select("id")
-        .eq("email", email)
+        .ilike("email", exactMatchPattern(email))
         .is("deleted_at", null)
         .maybeSingle();
       if (findErr) throw findErr;
@@ -211,6 +213,24 @@ export async function importFacultyCsv(
             row: rowNum,
             email,
             message: `muster_number ${musterNumber} is already assigned to ${clash}.`,
+          });
+          continue;
+        }
+      }
+
+      if (!existing) {
+        const { data: matches, error: matchErr } = await supabase.rpc(
+          "find_staff_identity_matches",
+          { p_employee_code: raw.employee_code ?? "", p_email: email },
+        );
+        if (matchErr) throw matchErr;
+        // Live matches are refused by the database, which names the holder.
+        const match = matches[0];
+        if (match?.is_trashed) {
+          summary.errors.push({
+            row: rowNum,
+            email,
+            message: `${match.full_name} is in the trash with the same ${match.matches_code ? "employee code" : "email"}. Restore them from Trash and import again, or add this person with Add Faculty.`,
           });
           continue;
         }
@@ -313,7 +333,7 @@ export async function importFacultyCsv(
       summary.errors.push({
         row: rowNum,
         email,
-        message: (err instanceof Error && err.message) || "Unknown error",
+        message: errorMessage(err),
       });
     }
   }

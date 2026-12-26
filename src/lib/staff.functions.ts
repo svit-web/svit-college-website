@@ -56,7 +56,7 @@ export async function getStaffByEmployeeCode(code: string): Promise<StaffMember 
   const { data, error } = await supabase
     .from("staff_profiles")
     .select(
-      "id, title, first_name, middle_name, last_name, email, bio, office_hours, social_links, metadata, expertise, employee_code, photo_url, rank_group, designation, qualification",
+      "id, title, first_name, middle_name, last_name, email, bio, office_hours, social_links, expertise, employee_code, photo_url, rank_group, designation, qualification",
     )
     .eq("status", "published")
     .eq("employee_code", code)
@@ -73,8 +73,12 @@ export async function getStaffByEmployeeCode(code: string): Promise<StaffMember 
         "designation_id, metadata, rank_group, designation_override, post_ids, departments(id, name, code)",
       )
       .eq("staff_id", data.id)
-      .eq("is_primary", true)
       .eq("status", "published")
+      .is("deleted_at", null)
+      // The main department, or the oldest one when none (or several) are marked main.
+      .order("is_primary", { ascending: false })
+      .order("created_at", { ascending: true })
+      .limit(1)
       .maybeSingle(),
     supabase
       .from("staff_achievements")

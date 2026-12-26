@@ -10,7 +10,7 @@ Much of this codebase was vibe-coded across many sessions, so several "obvious" 
 2. **Admin pages** (`src/app/admin/(dashboard)/**`) call `getAdminUser()` in the dashboard layout, which redirects unauthenticated/unauthorized users to `/admin/login`. Server actions (`src/app/admin/actions.ts` and per-feature `actions.ts` files) re-check `requireAdmin()` themselves and only then dynamically import the service-role client.
 3. **Authorization is enforced by Postgres RLS** (`is_global_admin()`, `can_write_scoped_record()`, `can_write_section()`), not by the UI. `src/lib/admin-sections.ts` (route/table scope lists) and `useUserScope`/`getScopeConstraints` (client-side convenience) are meant to mirror RLS but can drift from it — several such mismatches are documented below.
 4. **middleware.ts** runs Supabase session refresh (`getClaims`) on every non-asset route.
-5. **Soft deletes**: most tables carry `status` (draft/published/archived) and `deleted_at`/`deleted_by`. The admin Trash page restores from a hardcoded table allowlist — several tables with real `deleted_at` columns are missing from that allowlist, and (worse) several public read queries never filter `deleted_at` at all, so "deleting" a row doesn't actually hide it from the live site. See the Gaps list.
+5. **Soft deletes**: most tables carry `status` (draft/published/archived) and `deleted_at`/`deleted_by`. The admin Trash page lists the tables configured in `src/components/admin-next/trash-kinds.ts` (rewritten 2026-12-24; Trash notes further down that cite `SOFT_DELETE_TABLES` in `AdminTrashPage.tsx` describe the old page). `academic_calendars` is not in it yet, and (worse) several public read queries never filter `deleted_at` at all, so "deleting" a row doesn't actually hide it from the live site. See the Gaps list.
 
 ## Structure of this document
 
@@ -1053,13 +1053,10 @@ investigation; not necessarily wrong, but the origin isn't in tracked history th
 - **Imports**: no CSV import exists for `placed_students` or `recruiters` (unlike staff/achievements) —
   all 1058 students and 288 recruiters were presumably seeded directly via SQL/migration or one-off
   script, not through the app.
-- **Soft delete / trash / audit**: `recruiters` and `placement_cells` support `deleted_at` but **neither
-  appears on the Trash page's managed list** — check `src/components/admin-next/pages/AdminTrashPage.tsx`
-  references `placed_students`/`recruiters` only as table-id strings used for the generic trash restore
-  flow (grep hit), not confirmed wired end-to-end here; `placed_students` has no `deleted_at` at all so
-  cannot be trashed — AdminTnpHubPage's student removal path does a **hard DELETE**
-  (`placement.functions.ts:345`), which is a direct violation of the repo's "soft delete, not hard
-  delete" rule in `CLAUDE.md`.
+- **Soft delete / trash / audit**: `recruiters`, `placement_cells` and `placed_students` are all listed on the
+  Trash page (`trash-kinds.ts`, since 2026-12-24). Restoring a `placed_students` row fails because the
+  table has no `updated_by` column. Removing a student in AdminTnpHubPage and saving soft-deletes the
+  row (`savePlacementContent()`).
 
 ### Data layer
 
@@ -1135,10 +1132,8 @@ investigation; not necessarily wrong, but the origin isn't in tracked history th
    properly-filtered `getAllRecruiters()`) respect the recruiter's status. Fix: add
    `.eq("status","published").is("deleted_at", null)` to `getRecruiterLogos()`, and consider tightening
    the RLS policy to match.
-2. **[broken]** `AdminTnpHubPage`'s student-removal path does a hard `DELETE FROM placed_students`
-   (`src/lib/placement.functions.ts:345`), and `placed_students` has no `deleted_at` column at all — this
-   violates the repo's documented "soft delete, not hard delete" rule (`CLAUDE.md`) and means a removed
-   placed-student record is unrecoverable and won't show up in Trash.
+2. **[broken]** Restoring a `placed_students` row from Trash fails: the restore sets `updated_by`, which the
+   table does not have. (The hard delete recorded here earlier is fixed: removals are soft deletes now.)
 3. **[broken]** `savePlacementContent()` (`src/lib/placement.functions.ts:267-387`) performs ~10+
    sequential Supabase calls (upsert cell, read colleges, read existing students, N updates/inserts,
    1 bulk delete, read existing recruiters, N updates/inserts, 1 bulk soft-delete) with no transaction.

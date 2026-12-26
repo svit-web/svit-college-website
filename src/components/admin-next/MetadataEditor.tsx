@@ -14,6 +14,10 @@ export type JsonValue =
   string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
 export type JsonObject = { [key: string]: JsonValue };
 
+/** Shown when Save is pressed while the JSON view holds text that isn't valid JSON. */
+export const INVALID_JSON_MESSAGE =
+  "Not saved: Additional Fields has invalid JSON. Open its JSON view, fix the highlighted error, then save again.";
+
 /**
  * A jsonb value from the database as the editor's JsonValue. The generated
  * Json type allows `undefined` object values, which never occur in data read
@@ -148,11 +152,7 @@ export function AdminAccordionSection({
       ? "border-crimson/15"
       : "border-navy/15"
     : "border-slate-200";
-  const chevronTone = hasTone
-    ? isCrimson
-      ? "text-crimson/70"
-      : "text-navy/70"
-    : "text-slate-400";
+  const chevronTone = hasTone ? (isCrimson ? "text-crimson/70" : "text-navy/70") : "text-slate-400";
 
   return (
     <section className={`overflow-hidden rounded-lg border ${containerTone}`}>
@@ -706,7 +706,8 @@ export function MetadataEditor({
       onChange({ ...merged, ...next });
     };
     const isSectionOpen = !!openSections[title];
-    const singleVal = keys.length === 1 && keys[0] in objectValue ? objectValue[keys[0]] : undefined;
+    const singleVal =
+      keys.length === 1 && keys[0] in objectValue ? objectValue[keys[0]] : undefined;
     const singleHidden: JsonObject = {};
     const singleVisible: JsonValue | undefined =
       hiddenFields?.length && singleVal !== undefined && isJsonObject(singleVal)

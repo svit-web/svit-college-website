@@ -26,6 +26,7 @@ import {
 import type { Tables } from "@/integrations/supabase/types";
 import { errorMessage } from "@/lib/errors";
 import { toJson } from "@/lib/json";
+import { savePageMetadata } from "@/lib/save-page-metadata";
 
 type PageRow = Pick<
   Tables<"pages">,
@@ -102,25 +103,12 @@ export function AdminPageEditor({
 
     setSaving(true);
     try {
-      const { error } = await supabase
-        .from("pages")
-        .update({ metadata, updated_by: admin.id })
-        .eq("id", row.id);
-      if (error) throw error;
-
-      // Best-effort audit trail, same as AdminCrudManager.
-      try {
-        await supabase.from("audit_logs").insert({
-          user_id: admin.id,
-          action: "UPDATE",
-          table_name: "pages",
-          record_id: row.id,
-          old_values: row.metadata ?? {},
-          new_values: metadata,
-        });
-      } catch (err) {
-        console.error("Failed to write to audit_logs:", err);
-      }
+      await savePageMetadata(supabase, {
+        pageId: row.id,
+        userId: admin.id,
+        loaded: toMetadataObject(row.metadata),
+        edited: metadata,
+      });
 
       toast.success("Page content saved!");
       await load();

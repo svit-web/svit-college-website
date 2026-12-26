@@ -259,7 +259,9 @@ export async function listPortalUsers(): Promise<PortalUser[]> {
       lastName: profile?.last_name ?? "",
       roles: rolesByUser.get(u.id) ?? [],
       sections: sectionsByUser.get(u.id) ?? [],
-      accessEnabled: !disabledUserIds.has(u.id),
+      // Any live grant means the user can sign in and edit, whatever was archived before.
+      accessEnabled:
+        !disabledUserIds.has(u.id) || rolesByUser.has(u.id) || sectionsByUser.has(u.id),
     };
   });
 }
@@ -278,6 +280,37 @@ export async function listSectionOptions(): Promise<SectionOption[]> {
   return (data ?? []) as SectionOption[];
 }
 
+/**
+ * Refuses a grant while the user's access is switched off: the new grant would let them in
+ * while the list still says "Access Disabled", and enabling them later would add the old
+ * grants on top. Returns the message to show, or null.
+ */
+async function accessDisabledError(userId: string): Promise<string | null> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const tables = ["user_roles", "user_section_grants"] as const;
+  const [live, disabled] = await Promise.all(
+    [false, true].map(async (archivedByToggle) => {
+      const counts = await Promise.all(
+        tables.map(async (table) => {
+          const query = supabaseAdmin
+            .from(table)
+            .select("id", { count: "exact", head: true })
+            .eq("user_id", userId);
+          const { count, error } = await (archivedByToggle
+            ? query.eq("status", "archived").eq("metadata->>access_disabled", "true")
+            : query.eq("status", "published").is("deleted_at", null));
+          if (error) throw new Error(`Could not check this user's access: ${error.message}`);
+          return count ?? 0;
+        }),
+      );
+      return counts.some((n) => n > 0);
+    }),
+  );
+  return disabled && !live
+    ? "This user's access is disabled. Enable their access first, then change what they can use."
+    : null;
+}
+
 interface AssignSectionInput {
   userId: string;
   sectionId: string;
@@ -287,12 +320,16 @@ interface AssignSectionInput {
   departmentId?: string | null;
 }
 
-export async function assignPortalUserSection(input: AssignSectionInput) {
+export async function assignPortalUserSection(
+  input: AssignSectionInput,
+): Promise<ActionResult<{ ok: true }>> {
   const admin = await assertGlobalAdmin();
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
   const scopeErr = scopeInputError(input);
-  if (scopeErr) throw new Error(scopeErr);
+  if (scopeErr) return { error: scopeErr };
+  const disabledErr = await accessDisabledError(input.userId);
+  if (disabledErr) return { error: disabledErr };
 
   const { error: assignErr } = await supabaseAdmin.from("user_section_grants").insert({
     user_id: input.userId,
@@ -301,7 +338,14 @@ export async function assignPortalUserSection(input: AssignSectionInput) {
     status: "published",
     created_by: admin.id,
   });
-  if (assignErr) throw new Error(assignErr.message);
+  if (assignErr) {
+    return {
+      error:
+        assignErr.code === "23505"
+          ? "This user already has that section at that scope."
+          : assignErr.message,
+    };
+  }
 
   return { ok: true };
 }
@@ -456,6 +500,8 @@ export async function assignPortalUserRole(
   if (scopeViolation) return { error: scopeViolation };
   const scopeErr = scopeInputError(input);
   if (scopeErr) return { error: scopeErr };
+  const disabledErr = await accessDisabledError(input.userId);
+  if (disabledErr) return { error: disabledErr };
 
   const { data: role, error: roleErr } = await supabaseAdmin
     .from("roles")
@@ -601,18 +647,20 @@ interface ResetPasswordInput {
   newPassword: string;
 }
 
-export async function adminSetUserPassword(input: ResetPasswordInput) {
+export async function adminSetUserPassword(
+  input: ResetPasswordInput,
+): Promise<ActionResult<{ ok: true }>> {
   await assertGlobalAdmin();
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
   if (!input.newPassword || input.newPassword.length < 8) {
-    throw new Error("Password must be at least 8 characters.");
+    return { error: "Password must be at least 8 characters." };
   }
 
   const { error } = await supabaseAdmin.auth.admin.updateUserById(input.userId, {
     password: input.newPassword,
   });
-  if (error) throw new Error(error.message);
+  if (error) return { error: error.message };
 
   return { ok: true };
 }

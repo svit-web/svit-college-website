@@ -170,8 +170,9 @@ export function CollegePagesPanel() {
           <button
             key={c.id}
             onClick={() => select(c)}
+            disabled={saving}
             title={c.name}
-            className={`rounded px-3 py-1.5 text-xs font-semibold transition ${c.id === selected.id ? "bg-navy text-white" : "bg-slate-100 text-slate-800 hover:bg-slate-200"}`}
+            className={`rounded px-3 py-1.5 text-xs font-semibold transition disabled:opacity-60 ${c.id === selected.id ? "bg-navy text-white" : "bg-slate-100 text-slate-800 hover:bg-slate-200"}`}
           >
             {c.code}
           </button>

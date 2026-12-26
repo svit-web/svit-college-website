@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
   Sparkles,
@@ -18,7 +18,9 @@ import {
   FileText,
   LayoutDashboard,
 } from "lucide-react";
+import { AdminLoadError } from "@/components/admin-next/AdminLoadError";
 import { MediaUploader } from "@/components/admin-next/MediaUploader";
+import { errorMessage } from "@/lib/errors";
 import {
   comparePlacedStudents,
   getPlacementContent,
@@ -51,6 +53,9 @@ const ICON_OPTIONS = [
 
 export function AdminTnpHubPage() {
   const [data, setData] = useState<FullPlacementData>(EMPTY_PLACEMENT_DATA);
+  // What the database held when this screen loaded. A save sends only the differences.
+  // Null means it never loaded, and then there is no editor and nothing to save.
+  const [loaded, setLoaded] = useState<FullPlacementData | null>(null);
   const [colleges, setColleges] = useState<CollegeOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -58,35 +63,49 @@ export function AdminTnpHubPage() {
     "toggles" | "hero" | "about" | "trend" | "students" | "recruiters" | "officer"
   >("toggles");
 
-  useEffect(() => {
-    let cancelled = false;
-    Promise.all([getPlacementContent({ includeDrafts: true }), getPlacementColleges()])
-      .then(([content, collegeList]) => {
-        if (cancelled) return;
-        setData(content);
-        setColleges(collegeList);
-      })
-      .catch((err: unknown) => {
-        if (cancelled) return;
-        toast.error(`Could not load placement content: ${(err as Error).message}`);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
+  const load = useCallback(async () => {
+    try {
+      const [content, collegeList] = await Promise.all([
+        getPlacementContent({ includeDrafts: true }),
+        getPlacementColleges(),
+      ]);
+      setData(content);
+      setLoaded(content);
+      setColleges(collegeList);
+    } catch (err) {
+      setLoaded(null);
+      toast.error(`Could not load placement content: ${errorMessage(err)}`);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const retry = () => {
+    setLoading(true);
+    load();
+  };
+
   const handleSave = async () => {
+    if (!loaded) return;
     setSaving(true);
     try {
-      await savePlacementContent(data);
-      const fresh = await getPlacementContent({ includeDrafts: true });
-      setData(fresh);
-      toast.success("Training & Placement Cell content saved successfully!");
+      const skipped = await savePlacementContent(data, loaded);
+      toast.success("Training & Placement Cell content saved.");
+      if (skipped.length > 0) {
+        toast.warning(
+          `Not updated, because someone moved them to the trash: ${skipped.join(", ")}. Restore them from Trash first if you still need them.`,
+          { duration: 10000 },
+        );
+      }
+      // Reload so new cards get their real ids. If that fails the editor closes, because
+      // saving again from this copy would add the new cards twice.
+      await load();
     } catch (err) {
-      toast.error(`Save failed: ${(err as Error).message}`);
+      toast.error(`Save failed: ${errorMessage(err)}`);
     } finally {
       setSaving(false);
     }
@@ -300,6 +319,8 @@ export function AdminTnpHubPage() {
     );
   }
 
+  if (!loaded) return <AdminLoadError what="Training & Placement content" onRetry={retry} />;
+
   return (
     <div className="max-w-5xl space-y-6 pb-20">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-200 pb-4">
@@ -326,7 +347,7 @@ export function AdminTnpHubPage() {
           </a>
           <button
             onClick={handleSave}
-            disabled={saving || loading}
+            disabled={saving}
             className="inline-flex items-center gap-1.5 rounded-lg bg-navy px-4 py-1.5 text-xs font-bold text-white hover:bg-navy/90 transition shadow-xs disabled:opacity-60"
           >
             <Save className="h-3.5 w-3.5 text-gold" />
@@ -927,7 +948,8 @@ export function AdminTnpHubPage() {
                       const parsed = raw === "" ? null : Number(raw);
                       setStudentForm({
                         ...studentForm,
-                        sortOrder: parsed !== null && Number.isFinite(parsed) ? Math.trunc(parsed) : null,
+                        sortOrder:
+                          parsed !== null && Number.isFinite(parsed) ? Math.trunc(parsed) : null,
                       });
                     }}
                     placeholder="Auto (latest first)"

@@ -37,8 +37,13 @@ export async function revalidatePublicSite() {
  * the response, so an unauthorized caller could otherwise use it to
  * enumerate user accounts / harvest email addresses, not just trigger a
  * reset email.
+ *
+ * Expected failures are returned as { error }: production builds mask the
+ * message of anything thrown here, so the admin would only see React #441.
  */
-export async function sendPasswordResetForUser(userId: string) {
+export async function sendPasswordResetForUser(
+  userId: string,
+): Promise<{ email: string; error?: undefined } | { error: string }> {
   const admin = await requireAdmin();
   if (!isAdmin(admin)) {
     throw new Error("Forbidden: only a global admin can do this.");
@@ -47,10 +52,10 @@ export async function sendPasswordResetForUser(userId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
   const { data: userData, error: userErr } = await supabaseAdmin.auth.admin.getUserById(userId);
-  if (userErr) throw new Error(userErr.message);
+  if (userErr) return { error: userErr.message };
 
   const email = userData?.user?.email;
-  if (!email) throw new Error("This user has no email on file to send a reset link to.");
+  if (!email) return { error: "This user has no email on file to send a reset link to." };
 
   const cookieStore = await cookies();
   const supabase = createServerClient(
@@ -69,7 +74,16 @@ export async function sendPasswordResetForUser(userId: string) {
   );
 
   const { error: resetErr } = await supabase.auth.resetPasswordForEmail(email);
-  if (resetErr) throw new Error(resetErr.message);
+  if (resetErr) {
+    console.error("[admin] password reset email failed:", resetErr);
+    // A 5xx from the auth server (e.g. it can't send mail) has "{}" as its message.
+    const detail = resetErr.message && resetErr.message !== "{}" ? resetErr.message : null;
+    return {
+      error:
+        detail ??
+        `The auth server could not send the email (status ${resetErr.status ?? "unknown"}). Set a new password from User Management instead.`,
+    };
+  }
 
   return { email };
 }

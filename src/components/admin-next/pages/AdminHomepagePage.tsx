@@ -16,7 +16,12 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { MediaUploader } from "@/components/admin-next/MediaUploader";
-import { MetadataEditor, fromDbJson, type JsonValue } from "@/components/admin-next/MetadataEditor";
+import {
+  INVALID_JSON_MESSAGE,
+  MetadataEditor,
+  fromDbJson,
+  type JsonValue,
+} from "@/components/admin-next/MetadataEditor";
 import { HeroAppearancePanel } from "@/components/admin-next/pages/HeroAppearancePanel";
 import type { AdminUser } from "@/app/lib/auth/admin";
 import type { HeroAppearance } from "@/lib/theme";
@@ -400,6 +405,12 @@ function HomepageItemsManager({ userId }: { userId: string | undefined }) {
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
+    // The JSON view keeps text it can't parse as a string. Saving it would replace the
+    // item's extra fields with that text.
+    if (typeof form.metadata === "string") {
+      toast.error(INVALID_JSON_MESSAGE);
+      return;
+    }
     try {
       const isTile = form.item_type === "campus_life_tile";
       const linkEntityType = isTile ? form.link_entity_type : null;

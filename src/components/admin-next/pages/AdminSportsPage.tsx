@@ -6,7 +6,12 @@ import { Plus, Trash2, Edit2, Loader2, Trophy } from "lucide-react";
 import { toast } from "sonner";
 import { MediaUploader } from "@/components/admin-next/MediaUploader";
 import { EntryPhotosEditor } from "@/components/admin-next/EntryPhotosEditor";
-import { MetadataEditor, fromDbJson, type JsonValue } from "@/components/admin-next/MetadataEditor";
+import {
+  INVALID_JSON_MESSAGE,
+  MetadataEditor,
+  fromDbJson,
+  type JsonValue,
+} from "@/components/admin-next/MetadataEditor";
 import type { AdminUser } from "@/app/lib/auth/admin";
 import { SPORT_CATEGORY_OPTIONS } from "@/lib/admin-option-sets";
 import { Constants, type Enums, type Tables } from "@/integrations/supabase/types";
@@ -163,8 +168,14 @@ function SportsManager({ userId }: { userId: string | undefined }) {
   }
 
   function buildPayload() {
+    // The JSON view keeps text it can't parse as a string. Saving it would replace the
+    // sport's extra fields with that text.
+    if (typeof form.metadata === "string") throw new Error(INVALID_JSON_MESSAGE);
+    // album_id belongs to the Photos section, which links the album itself. Sending the
+    // form's copy could unlink an album that was just created.
+    const { album_id: _albumId, ...fields } = form;
     return {
-      ...form,
+      ...fields,
       players_count: form.players_count === "" ? null : Number(form.players_count),
       metadata: toJson(form.metadata),
     };
@@ -380,6 +391,7 @@ function SportsManager({ userId }: { userId: string | undefined }) {
                 }}
                 hasDetailPageField
                 onRequireSave={ensureSaved}
+                onAlbumLinked={loadSports}
               />
 
               <div className="grid grid-cols-2 gap-3">

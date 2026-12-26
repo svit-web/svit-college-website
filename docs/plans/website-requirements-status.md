@@ -1,11 +1,12 @@
 # Website Requirements - Task Titles & Completion Status
 
 > Detailed steps live in [`website-requirements-todo.md`](./website-requirements-todo.md).
-> Last updated 2026-12-24. Change log entries: [19](../../change_log/2026-12-17-19-review-fixes-event-urls.md),
+> Last updated 2026-12-25. Change log entries: [19](../../change_log/2026-12-17-19-review-fixes-event-urls.md),
 > [20](../../change_log/2026-12-17-20-build-reliability.md), [21](../../change_log/2026-12-17-21-website-requirements-batch.md),
 > [22](../../change_log/2026-12-21-22-homepage-bento-calendars-placement-admin.md),
 > [23](../../change_log/2026-12-23-23-no-explicit-any-cleanup.md),
-> [24](../../change_log/2026-12-24-24-accreditation-muster-history-support-flag.md).
+> [24](../../change_log/2026-12-24-24-accreditation-muster-history-support-flag.md),
+> [25](../../change_log/2026-12-24-25-trash-redesign-dashboard-counts.md).
 
 ## Completed
 
@@ -51,6 +52,16 @@
 - [x] **Code review fixes** (admin scope checks, trashed rows hidden, photo soft delete, hydration fix, types)
 - [x] **Build reliability**: proxy cache turned off on the server, `.in()` batching, read retries, CI 4 min 16 s → 1 min 59 s
 
+## Not part of the original list, done 2026-12-23 to 2026-12-25
+
+- [x] **`no-explicit-any` cleanup**: 0 errors left, see [the plan](./no-explicit-any-cleanup-plan.md)
+- [x] **Trash redesign** (`/admin/trash`): every deleted item on one page, grouped by deletion, with section filters, search and "Deleted by"
+- [x] **Dashboard counts**: tiles no longer count trashed rows
+- [x] **Readable password reset errors** in User Management
+- [ ] **Password reset emails**: fail with a 500 from the self-hosted Auth server. Needs someone with server access to check `GOTRUE_SMTP_*`
+- [ ] **Trash restore of `placed_students`**: fails because the table has no `updated_by` column
+- [ ] **Academic calendars in Trash**: not listed until `types.ts` is regenerated with `academic_calendars`
+
 ## Pending - Needs a Decision from the College (Phase 0)
 
 - [ ] **Confirm Career Form Fields, CV Upload & Dr. Thaker Sir Workflow** (`FR-03 / ISS-03`): blocks the careers form and its storage
@@ -91,4 +102,4 @@
 - [x] Typecheck (`tsc --noEmit`) clean; edited files pass `eslint` (without Prettier CRLF rule); full repo lint still has pre-existing `no-explicit-any` errors
 - [ ] **Lint**: fails on pre-existing `no-explicit-any` errors (mostly admin components) plus warnings; not introduced by this work
 - [ ] **Verify Admin Flows Logged In**: public routes were checked on a dev server; admin screens (user management, photo removal, Central Library downloads, page editors) still need a logged-in check
-- [ ] **Deploy / SQL Run**: entries 19–24 are on `main`; confirm `20261224125300` (optional designation nullable) and any remaining earlier migrations (`20261218160500` through `20261221150000`) are applied in Supabase SQL Editor (`20261224123000`, `20261224132400`, and `20261224134200` already applied 2026-12-24)
+- [ ] **Deploy / SQL Run**: entries 19–24 are on `main`; `20261224125300` (optional designation nullable) applied 2026-12-25; confirm any remaining earlier migrations (`20261218160500` through `20261221150000`) are applied in Supabase SQL Editor (`20261224123000`, `20261224132400`, and `20261224134200` already applied 2026-12-24)

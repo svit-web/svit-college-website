@@ -39,7 +39,8 @@ export interface ContactInfo {
 
 const DEFAULT_CONTACT_INFO: ContactInfo = DEFAULT_CONTACT;
 
-export async function getContactInfo(): Promise<ContactInfo> {
+/** For the admin form: throws when the read fails, so defaults can never be saved over real values. */
+export async function readContactInfo(): Promise<ContactInfo> {
   const supabase = publicSupabase();
   const { data, error } = await supabase
     .from("app_settings")
@@ -47,25 +48,27 @@ export async function getContactInfo(): Promise<ContactInfo> {
     .eq("key", "contact_info")
     .maybeSingle();
 
-  if (error) {
-    console.error("Error fetching contact info:", error);
-    return DEFAULT_CONTACT_INFO;
-  }
-
+  if (error) throw error;
   return (data?.value ?? DEFAULT_CONTACT_INFO) as ContactInfo;
 }
 
-export async function getMiscSettings(): Promise<MiscSettings> {
+/** For public pages: falls back to the defaults when the read fails. */
+export async function getContactInfo(): Promise<ContactInfo> {
+  return readContactInfo().catch((error) => {
+    console.error("Error fetching contact info:", error);
+    return DEFAULT_CONTACT_INFO;
+  });
+}
+
+/** For the admin form: throws when the read fails, so defaults can never be saved over real values. */
+export async function readMiscSettings(): Promise<MiscSettings> {
   const supabase = publicSupabase();
   const { data, error } = await supabase
     .from("app_settings")
     .select("key, value")
     .in("key", MISC_KEYS);
 
-  if (error) {
-    console.error("Error fetching misc settings:", error);
-    return DEFAULT_MISC;
-  }
+  if (error) throw error;
 
   const map = Object.fromEntries((data ?? []).map((r) => [r.key, r.value]));
   return {
@@ -85,6 +88,14 @@ export async function getMiscSettings(): Promise<MiscSettings> {
     cta_button_label:
       (map.cta_button_label as string | undefined)?.trim() || DEFAULT_MISC.cta_button_label,
   };
+}
+
+/** For public pages: falls back to the defaults when the read fails. */
+export async function getMiscSettings(): Promise<MiscSettings> {
+  return readMiscSettings().catch((error) => {
+    console.error("Error fetching misc settings:", error);
+    return DEFAULT_MISC;
+  });
 }
 
 const CONTACT_KINDS = ["phone", "mobile", "whatsapp", "fax"] as const;

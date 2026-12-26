@@ -4673,6 +4673,19 @@ export type Database = {
         Args: { p_staff_id: string }
         Returns: undefined
       }
+      find_staff_identity_matches: {
+        Args: { p_email: string; p_employee_code: string }
+        Returns: {
+          email: string
+          employee_code: string
+          full_name: string
+          has_department: boolean
+          id: string
+          is_trashed: boolean
+          matches_code: boolean
+          matches_email: boolean
+        }[]
+      }
       get_table_schema_info: { Args: { target_table: string }; Returns: Json }
       is_any_admin: { Args: never; Returns: boolean }
       is_global_admin: { Args: never; Returns: boolean }
@@ -4695,6 +4708,20 @@ export type Database = {
       restore_unassigned_staff: {
         Args: { p_staff_id: string }
         Returns: undefined
+      }
+      committee_member_phones: {
+        Args: never
+        Returns: { member_id: string; phone: string }[]
+      }
+      save_placement_changes: {
+        Args: {
+          p_cell: Json | null
+          p_recruiters: Json
+          p_removed_recruiter_ids: string[]
+          p_removed_student_ids: string[]
+          p_students: Json
+        }
+        Returns: string[]
       }
       save_placement_content: {
         Args: { p_cell: Json; p_recruiters: Json; p_students: Json }

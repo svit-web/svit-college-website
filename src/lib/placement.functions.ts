@@ -11,7 +11,8 @@
 // Writes run in the browser with the admin's session so RLS sees `authenticated`.
 import { createClient as createNextBrowserClient } from "@/app/lib/supabase/client";
 import { publicSupabase } from "@/lib/supabase-public";
-import type { Json } from "@/integrations/supabase/types";
+import { toJson } from "@/lib/json";
+import { sameJson } from "@/lib/merge-metadata";
 
 /** The single placement_cells row that backs the unified page. */
 export const OVERVIEW_CODE = "overview";
@@ -405,9 +406,14 @@ export async function getPlacementColleges(): Promise<CollegeOption[]> {
 // ── Write ───────────────────────────────────────────────────────────
 
 /**
- * Persists the whole hub in one pass. Runs in the browser so the admin's
- * Supabase session supplies the `authenticated` role that RLS requires.
- * Throws on failure — callers surface the message rather than swallowing it.
+ * Saves what changed since `loaded` was read, in one transaction. Runs in the
+ * browser so the admin's Supabase session supplies the `authenticated` role
+ * that RLS requires. Throws on failure; callers show the message.
+ *
+ * Only changed cards and the exact ids removed on this screen are sent, so a
+ * tab opened earlier can't trash or overwrite what others added since.
+ * Returns the names of cards that were edited here but had been moved to the
+ * trash by someone else, so they were not saved.
  *
  * Note on the recruiters table specifically: it's also reachable directly
  * at /admin/recruiters (a generic AdminCrudManager table editor exposing
@@ -416,38 +422,63 @@ export async function getPlacementColleges(): Promise<CollegeOption[]> {
  * /admin/tnp-hub's "Recruiting Partners" tab is the quick logo-wall curator
  * (name + logo, reordered by drag position) that most admins want, while
  * /admin/recruiters is the full-schema fallback for fields the hub doesn't
- * surface. Both write the same `recruiters` table; this RPC reads the full
- * table and writes back the full array each save, so edits made via
- * /admin/recruiters survive a later hub save (sort_order is the one field
- * the hub save always overwrites, from array position).
+ * surface. Both write the same `recruiters` table. The hub sets sort_order
+ * from the position in its list.
  *
  * Placed-student status is passed through per card (draft/published,
- * validated in the function; missing or unrecognized → 'published'), and
- * the end-of-save soft-delete sweep only touches rows the hub could have
- * loaded (draft/published for students, published for recruiters), so
- * rows drafted elsewhere are never silently published or swept away.
+ * validated in the function; missing or unrecognized → 'published').
  */
-export async function savePlacementContent(data: FullPlacementData): Promise<void> {
-  const sb = createNextBrowserClient();
+export async function savePlacementContent(
+  data: FullPlacementData,
+  loaded: FullPlacementData,
+): Promise<string[]> {
+  const cell = overviewFields(data);
+  const recruiters = withListOrder(data.recruiters);
 
-  // Runs as one Postgres function (save_placement_content) so the overview
-  // row, student cards, and recruiter list all commit or all roll back
-  // together — previously these were ~10 sequential unguarded calls with no
-  // transaction, so a failure partway through left the hub half-saved.
-  const { error } = await sb.rpc("save_placement_content", {
-    p_cell: {
-      heroTitle: data.heroTitle,
-      heroSubtitle: data.heroSubtitle,
-      aboutText: data.aboutText,
-      officer: data.officer,
-      highestPackage: data.highestPackage,
-      averagePackage: data.averagePackage,
-      sectionConfig: data.sectionConfig,
-      graphicalData: data.graphicalData,
-    } as unknown as Json,
-    // Interfaces lack Json's index signature; the shapes are plain JSON.
-    p_students: data.placedStudents as unknown as Json,
-    p_recruiters: data.recruiters as unknown as Json,
+  const { data: skipped, error } = await createNextBrowserClient().rpc("save_placement_changes", {
+    p_cell: sameJson(cell, overviewFields(loaded)) ? null : toJson(cell),
+    p_students: toJson(changedRows(data.placedStudents, loaded.placedStudents)),
+    p_recruiters: toJson(changedRows(recruiters, loaded.recruiters)),
+    p_removed_student_ids: removedIds(data.placedStudents, loaded.placedStudents),
+    p_removed_recruiter_ids: removedIds(data.recruiters, loaded.recruiters),
   });
   if (error) throw new Error(error.message);
+  return skipped ?? [];
+}
+
+function overviewFields(data: FullPlacementData) {
+  return {
+    heroTitle: data.heroTitle,
+    heroSubtitle: data.heroSubtitle,
+    aboutText: data.aboutText,
+    officer: data.officer,
+    highestPackage: data.highestPackage,
+    averagePackage: data.averagePackage,
+    sectionConfig: data.sectionConfig,
+    graphicalData: data.graphicalData,
+  };
+}
+
+/**
+ * Numbers recruiters by their place in the list. Existing numbers are kept
+ * while they already run in that order, so an untouched list has no changes.
+ */
+function withListOrder(recruiters: RecruiterItem[]): RecruiterItem[] {
+  let previous = -1;
+  return recruiters.map((r) => {
+    const current = isPersistedId(r.id) ? r.sortOrder : undefined;
+    const sortOrder = current !== undefined && current > previous ? current : previous + 1;
+    previous = sortOrder;
+    return sortOrder === r.sortOrder ? r : { ...r, sortOrder };
+  });
+}
+
+function changedRows<T extends { id: string }>(rows: T[], loaded: T[]): T[] {
+  const before = new Map(loaded.map((r) => [r.id, r]));
+  return rows.filter((r) => !sameJson(r, before.get(r.id)));
+}
+
+function removedIds(rows: { id: string }[], loaded: { id: string }[]): string[] {
+  const kept = new Set(rows.map((r) => r.id));
+  return loaded.map((r) => r.id).filter((id) => isPersistedId(id) && !kept.has(id));
 }

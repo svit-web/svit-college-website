@@ -3,6 +3,12 @@ import type { Database } from "@/integrations/supabase/types";
 import { revalidatePublicSite } from "@/app/admin/actions";
 
 const WRITE_METHODS = new Set(["POST", "PATCH", "PUT", "DELETE"]);
+// Database functions that change public content. Add new ones here.
+const WRITE_RPCS = new Set([
+  "save_placement_changes",
+  "delete_unassigned_staff",
+  "restore_unassigned_staff",
+]);
 let revalidateTimer: ReturnType<typeof setTimeout> | null = null;
 
 // Public pages are prerendered, so an admin edit only shows up once the cache
@@ -23,13 +29,14 @@ const revalidatingFetch: typeof fetch = async (input, init) => {
 
   const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
   const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
-  // Table writes only: RPCs here are reads, and a storage upload alone changes
-  // nothing on the site until its URL is saved to a row.
+  // Most RPCs here are reads, and a storage upload alone changes nothing on the
+  // site until its URL is saved to a row.
+  const rpc = url.split("/rest/v1/rpc/")[1]?.split("?")[0];
   if (
     res.ok &&
     WRITE_METHODS.has(method) &&
     url.includes("/rest/v1/") &&
-    !url.includes("/rest/v1/rpc/")
+    (rpc === undefined || WRITE_RPCS.has(rpc))
   ) {
     schedulePublicRevalidation();
   }
