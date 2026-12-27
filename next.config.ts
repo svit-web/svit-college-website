@@ -131,8 +131,9 @@ const nextConfig: NextConfig = {
         permanent: true,
       },
       // Numeric staff IDs don't map to the new employee_code-based /staff/[staff]
-      // slugs, so these go to the staff directory rather than a per-person guess.
-      { source: "/Home/StaffDetails/:id", destination: "/staff", permanent: true },
+      // slugs, so these go to the college list (each college links to its departments and
+      // their staff) rather than a per-person guess. There is no /staff index page.
+      { source: "/Home/StaffDetails/:id", destination: "/colleges", permanent: true },
 
       { source: "/arch.php", destination: "/colleges/svit-coa", permanent: true },
       { source: "/Architecture", destination: "/colleges/svit-coa", permanent: true },

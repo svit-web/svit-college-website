@@ -1,3 +1,4 @@
+import { todayInIndia } from "@/lib/india-date";
 import { publicSupabase } from "@/lib/supabase-public";
 
 export interface MOU {
@@ -25,8 +26,7 @@ export interface MOU {
  * extends the date. Admin screens don't use it, so they still list expired MoUs.
  */
 export function notExpiredFilter() {
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-  return `expiry_date.is.null,expiry_date.gte.${today}`;
+  return `expiry_date.is.null,expiry_date.gte.${todayInIndia()}`;
 }
 
 function publishedMOUs(select: string) {

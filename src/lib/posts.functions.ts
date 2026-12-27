@@ -2,6 +2,7 @@
 // page). News is announcements — "something that happened or will happen, not
 // itself something to attend" — kept separate from Events. Mirrors
 // events.functions.ts's conventions.
+import { todayInIndia } from "@/lib/india-date";
 import { publicSupabase } from "@/lib/supabase-public";
 import { getEntryAlbums } from "@/lib/gallery.functions";
 import { SEO_OVERRIDE_SELECT, type SeoOverride } from "@/lib/seo";
@@ -35,6 +36,11 @@ const POST_SELECT = [
   SEO_OVERRIDE_SELECT,
 ].join(", ");
 
+// A post stays up through its expiry date, which is stored as midnight UTC on that day.
+function notExpiredFilter() {
+  return `expires_at.is.null,expires_at.gte.${todayInIndia()}`;
+}
+
 // card_photo_url is a legacy column the admin's Photos editor doesn't write
 // to any more (it manages album_id/gallery_media instead — see
 // AdminCrudManager's ENTRY_PHOTO_FIELDS, same as events.functions.ts's
@@ -59,7 +65,7 @@ export async function getAllPosts() {
     .select(POST_SELECT)
     .eq("status", "published")
     .is("deleted_at", null)
-    .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+    .or(notExpiredFilter())
     .order("published_at", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false });
 
@@ -97,7 +103,7 @@ export async function getFeaturedPosts(limit = 6) {
     .eq("status", "published")
     .eq("is_featured", true)
     .is("deleted_at", null)
-    .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+    .or(notExpiredFilter())
     .order("published_at", { ascending: false, nullsFirst: false })
     .order("created_at", { ascending: false })
     .limit(limit);

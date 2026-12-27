@@ -122,6 +122,7 @@ export function useCampusCategories({
         allLabel: "All centre & cells",
         allTo: "/campus-life/societies",
         items: (centers ?? [])
+          .filter((c) => c.has_detail_page)
           .sort(newestFirst)
           .slice(0, MENU_RECENT_ITEMS)
           .map((c) => ({

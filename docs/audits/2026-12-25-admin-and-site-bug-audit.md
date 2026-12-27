@@ -4,7 +4,8 @@ Read-only audit: four agents by area, plus a pass over the production database r
 as of commit `89b68d5`.
 
 **Status:** batch 1 (#1 to #14) fixed 2026-12-25, see `change_log/2026-12-25-27-audit-batch1.md`. #39 is
-fixed too. Batch 2 (#15 to #45) fixed 2026-12-27, see `change_log/2026-12-27-29-audit-batch2.md`. Batch 3 is open:
+fixed too. Batch 2 (#15 to #45) fixed 2026-12-27, see `change_log/2026-12-27-29-audit-batch2.md`. Batch 3 group 1 (public
+pages) fixed 2026-12-27, see `change_log/2026-12-27-30-audit-batch3-public-pages.md`. Groups 2 to 4 are open:
 `docs/plans/audit-batches-2-and-3-handoff.md` has the working order and decisions.
 
 - **C** = confirmed in a second check, against the code, production data, or both.
@@ -69,14 +70,17 @@ Paths: `pages/` is `src/components/admin-next/pages/`, `CRUD` is `src/components
 
 ## Batch 3: confusing
 
-- **C** "Faculty" is printed for people with no designation, now possible (`department-content.functions.ts:102`).
-- **C** The homepage placed-students count ignores `deleted_at` (none affected today).
-- **C** `/Home/StaffDetails/:id` redirects to `/staff`, which does not exist.
-- **R** Links to clubs and centres that have no detail page (1 club today).
-- **R** Items under a trashed or draft department still appear publicly (no events affected today).
-- **R** A second head of department disappears from the staff list.
-- **R** News posts vanish at 05:30 on their expiry date; "today" is the UTC date, so past events linger until 05:30.
-- **R** A stray "0" on staff cards with under a year of teaching.
+- **Fixed 2026-12-27.** **C** "Faculty" is printed for people with no designation, now possible (`department-content.functions.ts:102`).
+- **Fixed 2026-12-27.** **C** The homepage placed-students count ignores `deleted_at` (none affected today).
+- **Fixed 2026-12-27.** **C** `/Home/StaffDetails/:id` redirects to `/staff`, which does not exist. Now goes to `/colleges`.
+- **Fixed 2026-12-27.** Confirmed. Links to clubs and centres that have no detail page (1 club today): site search, the
+  Centre & Cells menu, the tabs on centre pages. The events page of such a club was also reachable.
+- **Migration written and tested, not applied.** Confirmed. Items under a trashed or draft department still appear
+  publicly (nothing affected today), and department events then link to a 404.
+  `20261227150000_public_hide_items_of_hidden_departments.sql`
+- **Fixed 2026-12-27.** Confirmed (no department has two today). A second head of department disappears from the staff list.
+- **Fixed 2026-12-27.** Confirmed. News posts vanish at 05:30 on their expiry date; "today" is the UTC date, so past events linger until 05:30.
+- **Fixed 2026-12-27.** Confirmed. A stray "0" on staff cards with under a year of teaching.
 - **R** Table search does nothing on recruiters, placed students and contact numbers.
 - **R** Raw database text for end date before start date, menu links with no URL, centres with no college.
 - **R** No busy state on several Save buttons, so a double click creates two.
@@ -99,6 +103,15 @@ Found while fixing batch 2:
   moves to the trash (same file, `handleDeleteForm`).
 - **C** A college page shows no departments when that query fails, and is cached that way
   (`src/lib/colleges.functions.ts`, two `return []`).
+
+Found while fixing batch 3, group 1:
+
+- **C** An expired news post stays readable at its own address and in the sitemap; only the lists drop it
+  (`getPostBySlug` in `src/lib/posts.functions.ts`, `src/app/sitemap.ts`). The comment on the function says otherwise.
+- **C** Photo albums do not record the department of their event or achievement, so an album of a hidden department
+  that is also shown in the Gallery stays there.
+- **R** Dates are shown in the visitor's time zone. In the Americas an event may show
+  the day before (`formatDate` in `NewsEventsSection.tsx`, `src/lib/event-types.ts`).
 
 ## Preventing a repeat
 

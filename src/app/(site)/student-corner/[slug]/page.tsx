@@ -19,7 +19,7 @@ export const revalidate = 300; // seconds
 
 export async function generateStaticParams() {
   const centers = await getVisibleCenters().catch(() => []);
-  return centers.map((c) => ({ slug: c.slug }));
+  return centers.filter((c) => c.has_detail_page).map((c) => ({ slug: c.slug }));
 }
 
 async function loadCentre(slug: string) {
@@ -68,10 +68,12 @@ export default async function CentreLeaf({ params }: { params: Promise<{ slug: s
       <section className="container-page py-20">
         <PillTabs
           ariaLabel="Centres"
-          items={allCenters.map((c) => ({
-            label: c.name.split("(")[0].trim(),
-            to: `/student-corner/${c.slug}`,
-          }))}
+          items={allCenters
+            .filter((c) => c.has_detail_page)
+            .map((c) => ({
+              label: c.name.split("(")[0].trim(),
+              to: `/student-corner/${c.slug}`,
+            }))}
         />
         <DetailPageLayout
           entry={{

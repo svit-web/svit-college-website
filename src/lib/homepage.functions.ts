@@ -1,3 +1,4 @@
+import { todayInIndia } from "@/lib/india-date";
 import { publicSupabase } from "@/lib/supabase-public";
 import { getEntryAlbums } from "@/lib/gallery.functions";
 import { eventHref } from "@/lib/event-links";
@@ -203,7 +204,7 @@ export async function getCollegeHomepageItems(collegeSlug: string) {
 
 export async function getLatestEvents(limit = 5) {
   const supabase = publicSupabase();
-  const todayISO = new Date().toISOString().slice(0, 10);
+  const todayISO = todayInIndia();
   const { data, error } = await supabase
     .from("events")
     .select(
@@ -225,7 +226,7 @@ export async function getLatestEvents(limit = 5) {
 
 export async function getUpcomingEvents(limit = 4) {
   const supabase = publicSupabase();
-  const todayISO = new Date().toISOString().slice(0, 10);
+  const todayISO = todayInIndia();
   const { data, error } = await supabase
     .from("events")
     .select(

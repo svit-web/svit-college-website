@@ -1,7 +1,8 @@
 # Audit batches 2 and 3: handoff
 
 For the agent that continues `docs/audits/2026-12-25-admin-and-site-bug-audit.md`. Batch 1 (#1 to #14) and
-#39 are done and live. **Batch 2 is done (2026-12-27, change log 29): start with batch 3.** The audit holds the finding, file and fix for each number. This file adds the order, the
+#39 are done and live. **Batch 2 is done (2026-12-27, change log 29): start with batch 3.**
+**Batch 3 group 1 is done in code (change log 30); its migration `20261227150000` is not applied yet.** The audit holds the finding, file and fix for each number. This file adds the order, the
 decisions and what batch 1 taught us, so none of it has to be worked out again.
 
 ## How to work
