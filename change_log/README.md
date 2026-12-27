@@ -35,6 +35,7 @@ changed, the files touched, any migration to apply, and how to verify.
 | 26 | [Staff codes and emails: trash no longer blocks, restore offered](2026-12-25-26-staff-code-email-trash.md) (2026-12-25) | `20261224125300` and `20261225120000_staff_identity_active_only.sql` (both applied) |
 | 27 | [Audit batch 1: data loss, privacy and wrong public data](2026-12-25-27-audit-batch1.md) (2026-12-25) | `20261225140000`, `20261225141000`, `20261225150000` (applied) |
 | 28 | [Public UI polish: logo loader, /colleges Bento, Enquire removal, header sizing & Campus Life images](2026-12-26-28-public-ui-logo-loader-colleges-bento.md) (2026-12-26) | — |
+| 29 | [Audit batch 2: saves, trash and names, staff, access, lists and errors](2026-12-27-29-audit-batch2.md) (2026-12-27) | `20261227100000` to `20261227140000` (applied) |
 
 **Apply migrations in the order above** on the self-hosted (production) Supabase,
 then run `NOTIFY pgrst, 'reload schema';` (see `docs/infra/SELF_HOSTED_SUPABASE.md`).

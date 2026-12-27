@@ -97,6 +97,23 @@ plain `npm run dev` runs against self-hosted: prod parity. The old hosted-platfo
 values live in `.env.old` (gitignored); `npm run dev:cloud` loads them via
 `dotenv-cli` for the rare case of testing against the cloud project.
 
+## Backups
+
+`scripts/backup-supabase.sh` makes a full backup without stopping anything (about one minute):
+
+```bash
+ssh user0 'bash -s -- before-some-change' < scripts/backup-supabase.sh
+```
+
+It writes `~/deploy/supabase/backups/<date>-<time>-<name>/` on the server, checks that the dumps can be read and the
+files were copied, and never deletes old backups (about 720 MB each). `config.tar`, `db-config.tar` and `globals.sql`
+contain secrets. The backups are on the same disk as the database: copy important ones elsewhere.
+
+This is the one exception to "never SSH", and only when the owner asks for a backup. Restoring is an operator task and
+has not been rehearsed. In short: `pg_restore -U supabase_admin --clean --if-exists -d postgres` for the database, and
+`tar --xattrs --xattrs-include='user.*' -xf storage.tar -C docker/volumes` for the files (without the attributes,
+Storage loses each file's content type).
+
 ## The two MCP servers
 
 - `supabase` — the **hosted platform project** (Management API backed).

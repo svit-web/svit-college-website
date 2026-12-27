@@ -4,7 +4,8 @@ Read-only audit: four agents by area, plus a pass over the production database r
 as of commit `89b68d5`.
 
 **Status:** batch 1 (#1 to #14) fixed 2026-12-25, see `change_log/2026-12-25-27-audit-batch1.md`. #39 is
-fixed too. Batches 2 and 3 are open: `docs/plans/audit-batches-2-and-3-handoff.md` has the working order and decisions.
+fixed too. Batch 2 (#15 to #45) fixed 2026-12-27, see `change_log/2026-12-27-29-audit-batch2.md`. Batch 3 is open:
+`docs/plans/audit-batches-2-and-3-handoff.md` has the working order and decisions.
 
 - **C** = confirmed in a second check, against the code, production data, or both.
 - **R** = reported by one reviewer with exact steps, not yet checked a second time. Check before fixing.
@@ -89,6 +90,15 @@ Paths: `pages/` is `src/components/admin-next/pages/`, `CRUD` is `src/components
 - **R** Audit log write failures are never reported.
 - **R** Media: drag and drop does nothing, "Delete Permanently" only moves to Trash, picker shows 200 files.
 - **R** Labs: a hyphen cannot be typed in the slug; `college_admin` sees no departments.
+
+Found while fixing batch 2:
+
+- **C** Saving an inquiry form always sets it to published, so editing a draft form publishes it
+  (`pages/AdminInquiriesPage.tsx`, `handleSaveForm`).
+- **C** The confirmation for deleting an inquiry form says its submissions are deleted permanently. The form only
+  moves to the trash (same file, `handleDeleteForm`).
+- **C** A college page shows no departments when that query fails, and is cached that way
+  (`src/lib/colleges.functions.ts`, two `return []`).
 
 ## Preventing a repeat
 

@@ -1,7 +1,7 @@
 # Audit batches 2 and 3: handoff
 
 For the agent that continues `docs/audits/2026-12-25-admin-and-site-bug-audit.md`. Batch 1 (#1 to #14) and
-#39 are done and live. The audit holds the finding, file and fix for each number. This file adds the order, the
+#39 are done and live. **Batch 2 is done (2026-12-27, change log 29): start with batch 3.** The audit holds the finding, file and fix for each number. This file adds the order, the
 decisions and what batch 1 taught us, so none of it has to be worked out again.
 
 ## How to work
@@ -20,7 +20,8 @@ decisions and what batch 1 taught us, so none of it has to be worked out again.
   when a test has to touch real content.
 - The database is reached only through the `supabase-selfhosted` MCP server. **Never SSH.** Follow
   `docs/infra/SELF_HOSTED_SUPABASE.md`.
-- Before the first migration of a session, ask the owner to take a backup. The last one is from 2026-12-25.
+- Before the first migration of a session, take a backup with the owner's OK: `scripts/backup-supabase.sh`. The last one is
+  from 2026-12-27.
 - Test each migration on production inside a `do $$ ... raise exception 'ROLLED BACK %', results; end $$` block.
   The exception undoes everything and returns the results. Then show the owner the migration and the results, and
   **wait for a yes** before applying it.

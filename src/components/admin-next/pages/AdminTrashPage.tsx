@@ -364,7 +364,7 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
           ? ""
           : done.size === 1
             ? " It is not published. Open it and set the status to Published to show it on the site."
-            : ` ${hidden} of them are not published, so they stay off the site until you publish them.`;
+            : ` ${hidden} of them ${hidden === 1 ? "is" : "are"} not published and will stay off the site until you publish ${hidden === 1 ? "it" : "them"}.`;
       toast.success(what + note, { duration: note ? 8000 : 4000 });
     }
     if (errors.length > 0) toast.error(`Not everything was restored. ${errors.join(". ")}`);
