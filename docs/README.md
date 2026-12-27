@@ -11,6 +11,7 @@
 - `database/` — Supabase schema reference and data dictionary
 - `sessions/` — dated session summaries and change logs
 - `design/` — design-improvement notes and mockups; `design/BEIGE_DESIGN_SYSTEM.md` is the public-site theme reference
+- `plans/audit-batches-2-and-3-handoff.md`: order, decisions and safety rules for the open audit items
 - `testing/` — testing reports, test-user notes
 - `guides/` — admin panel usage guides
 - `baseline/` — Phase 0 SSR baseline snapshot (diff target for the Phase 8 cutover check)

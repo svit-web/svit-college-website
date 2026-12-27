@@ -3,8 +3,8 @@
 Read-only audit: four agents by area, plus a pass over the production database rules. Line numbers are
 as of commit `89b68d5`.
 
-**Status:** batch 1 (#1 to #14) fixed 2026-12-25, see `change_log/2026-12-25-27-audit-batch1.md`. The placement
-half of #39 is fixed too. Batches 2 and 3 are open.
+**Status:** batch 1 (#1 to #14) fixed 2026-12-25, see `change_log/2026-12-25-27-audit-batch1.md`. #39 is
+fixed too. Batches 2 and 3 are open: `docs/plans/audit-batches-2-and-3-handoff.md` has the working order and decisions.
 
 - **C** = confirmed in a second check, against the code, production data, or both.
 - **R** = reported by one reviewer with exact steps, not yet checked a second time. Check before fixing.
@@ -63,6 +63,8 @@ Paths: `pages/` is `src/components/admin-next/pages/`, `CRUD` is `src/components
 | 41 | The same slug in two departments breaks both pages for posts, achievements and albums (none today) | `posts`, `achievements`, `gallery` functions | Unique live slugs for these three | C |
 | 42 | Anything with a photo album (events, posts, achievements, sports, clubs, facilities, centres) cannot be deleted permanently: "tuple to be deleted was already modified". Nothing is lost | `cascade_entry_hard_delete_to_album` runs before the delete | Run it after the delete | C |
 | 43 | `inquiry_forms.recipient_emails` is readable with the public key (3 forms) | anon grant on `inquiry_forms` | Grant the public columns only | C |
+| 44 | "Reuse from existing event" says the photo album is linked, but the new event has no photos: the form never sends `album_id` since batch 1. Linking the same album would be worse, as trashing one event would hide the other's photos (none share one today) | `EventReusePicker.tsx`, `CRUD:1291` | Give the new event its own album with copies of the photo rows | C |
+| 45 | Deactivated accounts stay in User Management under a scrambled address (3 today) | `user-management/actions.ts:162` | Leave out users with `deleted_at` | C |
 
 ## Batch 3: confusing
 
