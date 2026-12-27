@@ -776,7 +776,8 @@ function ManageRolesModal({
     if (!window.confirm("Remove this access from the user?")) return;
     setSaving(true);
     try {
-      await removePortalUserRole(userRoleId);
+      const result = await removePortalUserRole(userRoleId);
+      if (result.error) throw new Error(result.error);
       setCurrentRoles((prev) => prev.filter((r) => r.userRoleId !== userRoleId));
       toast.success("Access removed.");
       await onChanged();

@@ -11,7 +11,7 @@ export default async function ClubLayout({
 }) {
   const { slug } = await params;
   const [item, allClubs] = await Promise.all([
-    getStudentClubBySlug(slug).catch(() => null),
+    getStudentClubBySlug(slug),
     getAllStudentClubs().catch(() => []),
   ]);
 

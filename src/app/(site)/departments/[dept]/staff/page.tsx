@@ -23,7 +23,7 @@ export async function generateMetadata({
   params: Promise<{ dept: string }>;
 }): Promise<Metadata> {
   const { dept } = await params;
-  const department = await getDepartmentByCode(dept.toUpperCase()).catch(() => null);
+  const department = await getDepartmentByCode(dept.toUpperCase());
   if (!department) return { title: "Department" };
   return {
     title: `Faculty - Department of ${department.name} - SVIT Vasad`,
@@ -34,10 +34,10 @@ export async function generateMetadata({
 
 export default async function DeptStaffPage({ params }: { params: Promise<{ dept: string }> }) {
   const { dept } = await params;
-  const department = await getDepartmentByCode(dept.toUpperCase()).catch(() => null);
+  const department = await getDepartmentByCode(dept.toUpperCase());
   if (!department) notFound();
 
-  const staff = await getStaffByDepartmentId(department.id).catch(() => []);
+  const staff = await getStaffByDepartmentId(department.id);
 
   return <DeptStaffView department={department} staff={staff} />;
 }

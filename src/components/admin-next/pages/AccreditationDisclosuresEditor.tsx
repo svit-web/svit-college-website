@@ -11,6 +11,7 @@ import { RELATED_DOC_LABEL_KEY, getMappedRelatedDocLabel } from "@/lib/accredita
 import type { Json } from "@/integrations/supabase/types";
 import { savePageMetadata } from "@/lib/save-page-metadata";
 import { errorMessage } from "@/lib/errors";
+import { mustChange } from "@/lib/admin-write";
 
 const DISCLOSURES_GROUPS: MetadataEditorGroup[] = [
   {
@@ -77,6 +78,7 @@ export function AccreditationDisclosuresEditor({ admin }: { admin: AdminUser }) 
           .from("pages")
           .select("id, slug, status, metadata")
           .eq("slug", "about")
+          .is("deleted_at", null)
           .maybeSingle(),
         supabase
           .from("accreditations")
@@ -130,11 +132,13 @@ export function AccreditationDisclosuresEditor({ admin }: { admin: AdminUser }) 
           delete nextMeta[RELATED_DOC_LABEL_KEY];
         }
 
-        const { error } = await supabase
-          .from("accreditations")
-          .update({ metadata: nextMeta as Json, updated_by: admin.id })
-          .eq("id", r.id);
-        if (error) throw error;
+        await mustChange(
+          supabase
+            .from("accreditations")
+            .update({ metadata: nextMeta as Json, updated_by: admin.id })
+            .eq("id", r.id)
+            .select("id"),
+        );
       }
 
       toast.success("Recognition document links saved!");
@@ -304,9 +308,7 @@ export function AccreditationDisclosuresEditor({ admin }: { admin: AdminUser }) 
                   </div>
                   <select
                     value={current}
-                    onChange={(e) =>
-                      setDocLinks((prev) => ({ ...prev, [r.id]: e.target.value }))
-                    }
+                    onChange={(e) => setDocLinks((prev) => ({ ...prev, [r.id]: e.target.value }))}
                     className="w-full max-w-xs rounded border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-navy focus:border-crimson focus:outline-none focus:ring-1 focus:ring-crimson/40"
                   >
                     <option value="">— No link —</option>

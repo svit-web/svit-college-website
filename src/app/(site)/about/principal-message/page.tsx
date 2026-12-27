@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default async function PrincipalMessagePage() {
-  const principals = await getAllPrincipalMessages().catch(() => []);
+  const principals = await getAllPrincipalMessages();
 
   return (
     <section className="container-page py-16 md:py-20">

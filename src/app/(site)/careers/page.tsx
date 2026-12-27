@@ -13,10 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function Careers() {
-  const [jobs, contact] = await Promise.all([
-    getJobListings().catch(() => []),
-    getContactInfo().catch(() => null),
-  ]);
+  const [jobs, contact] = await Promise.all([getJobListings(), getContactInfo().catch(() => null)]);
   const email = contact?.email ?? null;
 
   return (

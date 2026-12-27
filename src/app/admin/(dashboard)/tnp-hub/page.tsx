@@ -7,13 +7,7 @@ export default async function TnpHubPage() {
   const admin = await requireAdmin();
   const level = getScopeLevel(admin);
 
-  if (
-    !isRouteAllowedForUser(
-      "/admin/tnp-hub",
-      level,
-      admin.sections.map((s) => s.code),
-    )
-  ) {
+  if (!isRouteAllowedForUser("/admin/tnp-hub", level, admin.sections)) {
     redirect("/admin");
   }
 

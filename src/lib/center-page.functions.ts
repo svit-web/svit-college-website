@@ -205,7 +205,7 @@ async function getCenterTeam(centerId: string): Promise<CenterPageData["team"]> 
  * section instead of the whole page.
  */
 export async function getCenterPage(slug: string): Promise<CenterPageData | null> {
-  const center = await getCenterBySlug(slug).catch(() => null);
+  const center = await getCenterBySlug(slug);
   if (!center) return null;
 
   const [album, equipment, programs, mous, events, achievements, team] = await Promise.all([

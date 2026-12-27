@@ -297,7 +297,6 @@ function OverviewTab({ center, onSaved }: { center: CenterRow; onSaved: () => vo
         <EntryPhotosEditor
           tableId="centers"
           recordId={center.id}
-          primaryKey="id"
           values={{ name: center.name, album_id: albumId }}
           onChange={(name, value) => {
             if (name === "album_id" && typeof value === "string") setAlbumId(value);

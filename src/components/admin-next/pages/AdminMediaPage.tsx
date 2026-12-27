@@ -25,6 +25,7 @@ import {
   type MediaFolder,
   type ScopeLevel,
 } from "@/components/admin-next/media-types";
+import { mustChange } from "@/lib/admin-write";
 
 function formatBytes(bytes: number, decimals = 2) {
   if (!bytes) return "0 Bytes";
@@ -128,11 +129,13 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
 
     try {
       if (editingFolder) {
-        const { error } = await supabase
-          .from("media_folders")
-          .update({ name: newFolderName.trim(), updated_at: new Date().toISOString() })
-          .eq("id", editingFolder.id);
-        if (error) throw error;
+        await mustChange(
+          supabase
+            .from("media_folders")
+            .update({ name: newFolderName.trim(), updated_at: new Date().toISOString() })
+            .eq("id", editingFolder.id)
+            .select("id"),
+        );
         toast.success("Folder renamed successfully!");
       } else {
         const { error } = await supabase.from("media_folders").insert({
@@ -156,16 +159,41 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
 
   const handleDeleteFolder = async (folder: MediaFolder, e: React.MouseEvent) => {
     e.stopPropagation();
-    const confirmed = window.confirm(`Are you sure you want to delete folder "${folder.name}"?`);
-    if (!confirmed) return;
-
     try {
-      const { error } = await supabase
-        .from("media_folders")
-        .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
-        .eq("id", folder.id);
-      if (error) throw error;
-      toast.success("Folder deleted.");
+      // A deleted folder takes its files out of the library with it, so only an empty one can go.
+      const [files, subfolders] = await Promise.all([
+        supabase
+          .from("media_files")
+          .select("id", { count: "exact", head: true })
+          .eq("folder_id", folder.id)
+          .is("deleted_at", null),
+        supabase
+          .from("media_folders")
+          .select("id", { count: "exact", head: true })
+          .eq("parent_id", folder.id)
+          .is("deleted_at", null),
+      ]);
+      if (files.error || subfolders.error) throw files.error ?? subfolders.error;
+      const inside = [
+        files.count && `${files.count} ${files.count === 1 ? "file" : "files"}`,
+        subfolders.count && `${subfolders.count} ${subfolders.count === 1 ? "folder" : "folders"}`,
+      ].filter(Boolean);
+      if (inside.length > 0) {
+        toast.error(
+          `"${folder.name}" was not deleted because it still has ${inside.join(" and ")} inside. Open the folder and delete those first.`,
+        );
+        return;
+      }
+      if (!window.confirm(`Move the empty folder "${folder.name}" to the trash?`)) return;
+
+      await mustChange(
+        supabase
+          .from("media_folders")
+          .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
+          .eq("id", folder.id)
+          .select("id"),
+      );
+      toast.success("Folder moved to trash.");
       loadDirectory();
     } catch (err) {
       toast.error(`Failed to delete folder: ${errorMessage(err)}`);
@@ -219,16 +247,17 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
 
     setUpdatingFile(true);
     try {
-      const { error } = await supabase
-        .from("media_files")
-        .update({
-          alt_text: altText.trim() || null,
-          caption: caption.trim() || null,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", selectedFile.id);
-
-      if (error) throw error;
+      await mustChange(
+        supabase
+          .from("media_files")
+          .update({
+            alt_text: altText.trim() || null,
+            caption: caption.trim() || null,
+            updated_at: new Date().toISOString(),
+          })
+          .eq("id", selectedFile.id)
+          .select("id"),
+      );
       toast.success("File details updated!");
       setIsFileModalOpen(false);
       loadDirectory();
@@ -250,11 +279,13 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
       // so a restore from /admin/trash (media_files is already registered
       // there) gets back a working file, not a 404. Mirrors
       // handleDeleteFolder's existing pattern on this same page.
-      const { error: dbErr } = await supabase
-        .from("media_files")
-        .update({ deleted_at: new Date().toISOString(), deleted_by: userId, status: "archived" })
-        .eq("id", file.id);
-      if (dbErr) throw dbErr;
+      await mustChange(
+        supabase
+          .from("media_files")
+          .update({ deleted_at: new Date().toISOString(), deleted_by: userId, status: "archived" })
+          .eq("id", file.id)
+          .select("id"),
+      );
 
       toast.success("File moved to Trash.");
       setIsFileModalOpen(false);

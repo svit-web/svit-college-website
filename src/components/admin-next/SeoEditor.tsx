@@ -3,133 +3,98 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/app/lib/supabase/client";
 import { MediaUploader } from "./MediaUploader";
-import { Globe, Settings2, Image as ImageIcon, Loader2, Sparkles, Save } from "lucide-react";
-import { toast } from "sonner";
+import { Globe, Settings2, Image as ImageIcon, Loader2, Sparkles } from "lucide-react";
+import { mustChange } from "@/lib/admin-write";
 import { errorMessage } from "@/lib/errors";
 import type { TablesInsert } from "@/integrations/supabase/types";
 
-interface SeoEditorProps {
-  seoId: string | null;
-  onChange: (newSeoId: string) => void;
+const EMPTY_SEO = {
+  meta_title: "",
+  meta_description: "",
+  meta_keywords: "",
+  canonical_url: "",
+  og_title: "",
+  og_description: "",
+  og_image_url: "",
+  twitter_card: "summary_large_image",
+  robots_directives: "index, follow",
+};
+
+export type SeoDraft = typeof EMPTY_SEO;
+
+/** Saves the SEO fields of a record. Creates the row when `seoId` is null. Returns its id. */
+export async function saveSeo(seoId: string | null, draft: SeoDraft): Promise<string> {
+  const payload: TablesInsert<"seo_metadata"> = {
+    meta_title: draft.meta_title || null,
+    meta_description: draft.meta_description || null,
+    meta_keywords: draft.meta_keywords
+      .split(",")
+      .map((k) => k.trim())
+      .filter(Boolean),
+    canonical_url: draft.canonical_url || null,
+    og_title: draft.og_title || null,
+    og_description: draft.og_description || null,
+    og_image_url: draft.og_image_url || null,
+    twitter_card: draft.twitter_card,
+    robots_directives: draft.robots_directives,
+    status: "published",
+  };
+  const table = createClient().from("seo_metadata");
+  const [row] = await mustChange(
+    seoId ? table.update(payload).eq("id", seoId).select("id") : table.insert(payload).select("id"),
+  );
+  return row.id;
 }
 
-export function SeoEditor({ seoId, onChange }: SeoEditorProps) {
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [isOpen, setIsOpen] = useState(false);
+interface SeoEditorProps {
+  seoId: string | null;
+  // Every edit is handed to the form, which saves it together with the record.
+  onDraftChange: (draft: SeoDraft) => void;
+}
 
-  const [formValues, setFormValues] = useState({
-    meta_title: "",
-    meta_description: "",
-    meta_keywords: "",
-    canonical_url: "",
-    og_title: "",
-    og_description: "",
-    og_image_url: "",
-    twitter_card: "summary_large_image",
-    robots_directives: "index, follow",
-  });
+export function SeoEditor({ seoId, onDraftChange }: SeoEditorProps) {
+  const [loading, setLoading] = useState(!!seoId);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+  const [formValues, setFormValues] = useState<SeoDraft>(EMPTY_SEO);
 
   useEffect(() => {
-    if (!seoId) {
-      setFormValues({
-        meta_title: "",
-        meta_description: "",
-        meta_keywords: "",
-        canonical_url: "",
-        og_title: "",
-        og_description: "",
-        og_image_url: "",
-        twitter_card: "summary_large_image",
-        robots_directives: "index, follow",
-      });
-      return;
-    }
-
-    async function loadSeoMetadata() {
-      setLoading(true);
-      try {
-        const supabase = createClient();
-        const { data, error } = await supabase
-          .from("seo_metadata")
-          .select("*")
-          .eq("id", seoId!)
-          .maybeSingle();
-
-        if (error) throw error;
-        if (data) {
-          setFormValues({
-            meta_title: data.meta_title || "",
-            meta_description: data.meta_description || "",
-            meta_keywords: Array.isArray(data.meta_keywords) ? data.meta_keywords.join(", ") : "",
-            canonical_url: data.canonical_url || "",
-            og_title: data.og_title || "",
-            og_description: data.og_description || "",
-            og_image_url: data.og_image_url || "",
-            twitter_card: data.twitter_card || "summary_large_image",
-            robots_directives: data.robots_directives || "index, follow",
-          });
-        }
-      } catch (err) {
-        console.error("Failed to load SEO metadata:", err);
-      } finally {
+    if (!seoId) return;
+    let cancelled = false;
+    createClient()
+      .from("seo_metadata")
+      .select("*")
+      .eq("id", seoId)
+      .maybeSingle()
+      .then(({ data, error }) => {
+        if (cancelled) return;
         setLoading(false);
-      }
-    }
-
-    loadSeoMetadata();
+        if (error) {
+          setLoadError(errorMessage(error));
+          return;
+        }
+        if (!data) return;
+        setFormValues({
+          meta_title: data.meta_title || "",
+          meta_description: data.meta_description || "",
+          meta_keywords: Array.isArray(data.meta_keywords) ? data.meta_keywords.join(", ") : "",
+          canonical_url: data.canonical_url || "",
+          og_title: data.og_title || "",
+          og_description: data.og_description || "",
+          og_image_url: data.og_image_url || "",
+          twitter_card: data.twitter_card || EMPTY_SEO.twitter_card,
+          robots_directives: data.robots_directives || EMPTY_SEO.robots_directives,
+        });
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [seoId]);
 
-  const handleFieldChange = (key: string, value: string) => {
-    setFormValues((prev) => ({ ...prev, [key]: value }));
-  };
-
-  const handleSaveSeo = async () => {
-    setSaving(true);
-    try {
-      const keywordsArray = formValues.meta_keywords
-        ? formValues.meta_keywords
-            .split(",")
-            .map((k) => k.trim())
-            .filter(Boolean)
-        : [];
-
-      const payload: TablesInsert<"seo_metadata"> = {
-        meta_title: formValues.meta_title || null,
-        meta_description: formValues.meta_description || null,
-        meta_keywords: keywordsArray,
-        canonical_url: formValues.canonical_url || null,
-        og_title: formValues.og_title || null,
-        og_description: formValues.og_description || null,
-        og_image_url: formValues.og_image_url || null,
-        twitter_card: formValues.twitter_card,
-        robots_directives: formValues.robots_directives,
-        status: "published",
-      };
-
-      const supabase = createClient();
-      if (seoId) {
-        const { error } = await supabase.from("seo_metadata").update(payload).eq("id", seoId);
-        if (error) throw error;
-        toast.success("SEO headers updated!");
-      } else {
-        const { data, error } = await supabase
-          .from("seo_metadata")
-          .insert(payload)
-          .select("id")
-          .single();
-        if (error) throw error;
-        if (data) {
-          onChange(data.id);
-          toast.success("SEO metadata configured and linked!");
-        }
-      }
-    } catch (err) {
-      console.error("SEO save failed:", err);
-      toast.error(`SEO save failed: ${errorMessage(err)}`);
-    } finally {
-      setSaving(false);
-    }
+  const handleFieldChange = (key: keyof SeoDraft, value: string) => {
+    const next = { ...formValues, [key]: value };
+    setFormValues(next);
+    onDraftChange(next);
   };
 
   return (
@@ -159,6 +124,10 @@ export function SeoEditor({ seoId, onChange }: SeoEditorProps) {
             <div className="flex h-32 items-center justify-center">
               <Loader2 className="h-5 w-5 animate-spin text-crimson" />
             </div>
+          ) : loadError ? (
+            <p className="text-xs text-rose-700">
+              The SEO settings could not be loaded, so they cannot be edited now. {loadError}
+            </p>
           ) : (
             <>
               <div className="grid gap-4 sm:grid-cols-2">
@@ -293,21 +262,9 @@ export function SeoEditor({ seoId, onChange }: SeoEditorProps) {
                 </div>
               </div>
 
-              <div className="flex justify-end pt-3 border-t border-slate-200">
-                <button
-                  type="button"
-                  onClick={handleSaveSeo}
-                  disabled={saving}
-                  className="flex items-center gap-1.5 rounded bg-crimson px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-crimson/90 disabled:opacity-50 transition"
-                >
-                  {saving ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Save className="h-3.5 w-3.5" />
-                  )}
-                  <span>Save SEO settings</span>
-                </button>
-              </div>
+              <p className="border-t border-slate-200 pt-3 text-xs text-slate-500">
+                Saved together with the record.
+              </p>
             </>
           )}
         </div>

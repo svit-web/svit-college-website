@@ -63,7 +63,7 @@ function MemberCard({
 export default async function BoardOfManagementPage() {
   const [aboutPage, boardMembers] = await Promise.all([
     getAboutPage().catch(() => null),
-    getAllBoardMembers().catch(() => []),
+    getAllBoardMembers(),
   ]);
   const c = aboutPage;
   const trustees = [...(c?.leadership?.trustees ?? [])]

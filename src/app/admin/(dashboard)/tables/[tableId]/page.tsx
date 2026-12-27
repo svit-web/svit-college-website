@@ -13,13 +13,7 @@ export default async function GenericTablePage({
   const admin = await requireAdmin();
   const level = getScopeLevel(admin);
 
-  if (
-    !isRouteAllowedForUser(
-      `/admin/tables/${tableId}`,
-      level,
-      admin.sections.map((s) => s.code),
-    )
-  ) {
+  if (!isRouteAllowedForUser(`/admin/tables/${tableId}`, level, admin.sections)) {
     redirect("/admin");
   }
 

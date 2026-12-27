@@ -1,9 +1,10 @@
 // Next.js-safe admin write for hero appearance settings. Runs in the
-// browser with the admin's session so RLS enforces global-admin-only write
-// access — matches the rest of the admin panel's write pattern.
+// browser with the admin's session so RLS decides who may write
+// (global admins and the Home Page section) — matches the rest of the admin panel's write pattern.
 import { createClient } from "@/app/lib/supabase/client";
 import { DEFAULT_HERO_APPEARANCE, type HeroAppearance } from "@/lib/theme";
 import { toJson } from "@/lib/json";
+import { mustChange } from "@/lib/admin-write";
 
 const HERO_APPEARANCE_KEY = "hero_appearance";
 const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
@@ -36,12 +37,15 @@ export async function setHeroAppearance(appearance: HeroAppearance): Promise<Her
     heroBlurPx: clamp(appearance.heroBlurPx, 0, 20, DEFAULT_HERO_APPEARANCE.heroBlurPx),
   };
 
-  const { error } = await supabase.from("app_settings").upsert({
-    key: HERO_APPEARANCE_KEY,
-    value: toJson(payload),
-    updated_at: new Date().toISOString(),
-  });
-  if (error) throw new Error(error.message);
+  // An update, not an upsert: an upsert is also checked as a new row, and only a global
+  // admin may create settings. The row exists and belongs to the Home Page section.
+  await mustChange(
+    supabase
+      .from("app_settings")
+      .update({ value: toJson(payload), updated_at: new Date().toISOString() })
+      .eq("key", HERO_APPEARANCE_KEY)
+      .select("key"),
+  );
 
   return payload;
 }

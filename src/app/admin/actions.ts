@@ -1,9 +1,10 @@
 "use server";
 
-import { createServerClient } from "@supabase/ssr";
-import { cookies } from "next/headers";
+import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { requireAdmin, isAdmin, getAdminUser } from "@/app/lib/auth/admin";
+import { sendPasswordResetEmail } from "@/app/lib/auth/password-reset";
+import { SITE_URL } from "@/lib/seo";
 
 /**
  * Drops every cached/prerendered page so the public site re-reads Supabase on
@@ -57,23 +58,8 @@ export async function sendPasswordResetForUser(
   const email = userData?.user?.email;
   if (!email) return { error: "This user has no email on file to send a reset link to." };
 
-  const cookieStore = await cookies();
-  const supabase = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-    {
-      cookies: {
-        getAll() {
-          return cookieStore.getAll();
-        },
-        setAll() {
-          // no-op: this action never needs to mutate the caller's session cookies
-        },
-      },
-    },
-  );
-
-  const { error: resetErr } = await supabase.auth.resetPasswordForEmail(email);
+  const origin = (await headers()).get("origin") ?? SITE_URL;
+  const { error: resetErr } = await sendPasswordResetEmail(email, origin);
   if (resetErr) {
     console.error("[admin] password reset email failed:", resetErr);
     // A 5xx from the auth server (e.g. it can't send mail) has "{}" as its message.

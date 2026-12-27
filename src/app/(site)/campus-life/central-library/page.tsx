@@ -13,7 +13,7 @@ export const revalidate = 300; // seconds
 // Central Library has its own dedicated route (linked from the Campus Life
 // tabs and mega menu), so it renders regardless of has_detail_page — same as
 // NSS / NCC. Content: the 'library' facilities row + library_* tables.
-const loadLibrary = cache(() => getLibraryPage().catch(() => null));
+const loadLibrary = cache(() => getLibraryPage());
 
 export async function generateMetadata(): Promise<Metadata> {
   const data = await loadLibrary();

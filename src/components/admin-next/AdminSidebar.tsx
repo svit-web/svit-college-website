@@ -173,10 +173,9 @@ export function AdminSidebar({
               : scopeLevel === "section"
                 ? "Section Editor"
                 : "Editor";
-  const sectionCodes = admin.sections.map((s) => s.code);
   const visibleGroups = NAV_GROUPS.map((group) => ({
     ...group,
-    items: group.items.filter((item) => isRouteAllowedForUser(item.to, scopeLevel, sectionCodes)),
+    items: group.items.filter((item) => isRouteAllowedForUser(item.to, scopeLevel, admin.sections)),
   })).filter((group) => group.items.length > 0);
   const normalizedSearch = menuSearch.trim().toLowerCase();
   const isSearching = normalizedSearch.length > 0;

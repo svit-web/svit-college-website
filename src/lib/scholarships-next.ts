@@ -3,6 +3,7 @@
 // the admin panel (savePlacementContent, AdminCrudManager, etc).
 import { createClient } from "@/app/lib/supabase/client";
 import type { Scholarship } from "@/lib/scholarships.functions";
+import { mustChange } from "@/lib/admin-write";
 
 /**
  * Every non-deleted scholarship, drafts included. Reads with the admin's
@@ -44,9 +45,11 @@ export async function deleteScholarship(id: string): Promise<void> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const { error } = await supabase
-    .from("scholarships")
-    .update({ deleted_at: new Date().toISOString(), deleted_by: user?.id ?? null })
-    .eq("id", id);
-  if (error) throw error;
+  await mustChange(
+    supabase
+      .from("scholarships")
+      .update({ deleted_at: new Date().toISOString(), deleted_by: user?.id ?? null })
+      .eq("id", id)
+      .select("id"),
+  );
 }

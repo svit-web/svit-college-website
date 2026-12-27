@@ -21,7 +21,7 @@ export async function generateStaticParams() {
 
 // Per-request dedupe between generateMetadata and the page.
 const loadEvent = cache(async (dept: string, slug: string) => {
-  const department = await getDepartmentByCode(dept.toUpperCase()).catch(() => null);
+  const department = await getDepartmentByCode(dept.toUpperCase());
   if (!department) return null;
   const event = await getDepartmentEventBySlug(department.id, slug);
   if (!event || !event.has_detail_page) return null;

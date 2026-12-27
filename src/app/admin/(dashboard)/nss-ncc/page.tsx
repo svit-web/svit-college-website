@@ -7,13 +7,7 @@ export default async function NssNccAdminPage() {
   const admin = await requireAdmin();
   const level = getScopeLevel(admin);
 
-  if (
-    !isRouteAllowedForUser(
-      "/admin/nss-ncc",
-      level,
-      admin.sections.map((s) => s.code),
-    )
-  ) {
+  if (!isRouteAllowedForUser("/admin/nss-ncc", level, admin.sections)) {
     redirect("/admin");
   }
 

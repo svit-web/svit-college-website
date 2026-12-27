@@ -7,13 +7,7 @@ export default async function MediaPage() {
   const admin = await requireAdmin();
   const level = getScopeLevel(admin);
 
-  if (
-    !isRouteAllowedForUser(
-      "/admin/media",
-      level,
-      admin.sections.map((s) => s.code),
-    )
-  ) {
+  if (!isRouteAllowedForUser("/admin/media", level, admin.sections)) {
     redirect("/admin");
   }
 

@@ -49,8 +49,8 @@ export interface TrashKind {
    * event also deletes its album and photos, so the event leads. Default 2.
    */
   lead?: 0 | 1 | 2;
-  /** False when the table has no published/archived status to put back. */
-  publishOnRestore?: false;
+  /** Access grants only: the database does not remember their status, so restoring turns them on. */
+  publishOnRestore?: true;
 }
 
 /** Same groups, in the same order, as the admin sidebar. */
@@ -172,7 +172,6 @@ export const TRASH_KINDS = {
     label: col("title"),
     detail: (r, n) => join(ref(n.staff, r, "staff_id"), words("type")(r)?.toLowerCase() ?? null),
     lead: 1,
-    publishOnRestore: false,
   },
   staff_work_experience: {
     section: "Staff & Faculty",
@@ -183,7 +182,6 @@ export const TRASH_KINDS = {
     label: (r) => join(text(r, "position"), text(r, "organization")),
     detail: (r, n) => ref(n.staff, r, "staff_id"),
     lead: 1,
-    publishOnRestore: false,
   },
   designations: {
     section: "Staff & Faculty",
@@ -525,7 +523,6 @@ export const TRASH_KINDS = {
     columns: "reference_number",
     label: col("reference_number"),
     // Its status is a submission_status (new, read…), which has no "published".
-    publishOnRestore: false,
   },
   user_profiles: {
     section: "System",
@@ -537,6 +534,7 @@ export const TRASH_KINDS = {
     image: "avatar_url",
   },
   user_roles: {
+    publishOnRestore: true,
     section: "System",
     one: "User role",
     many: "User roles",
@@ -547,6 +545,7 @@ export const TRASH_KINDS = {
     lead: 1,
   },
   user_section_grants: {
+    publishOnRestore: true,
     section: "System",
     one: "Section access",
     many: "Section access",

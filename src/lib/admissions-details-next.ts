@@ -3,6 +3,7 @@
 // scoped admin, or the 'admissions' section grant) — same pattern as
 // scholarships-next.ts / AdminCrudManager.
 import { createClient } from "@/app/lib/supabase/client";
+import { mustChange } from "@/lib/admin-write";
 
 export interface AdmissionsDetailsUpdate {
   id: string;
@@ -16,9 +17,11 @@ export interface AdmissionsDetailsUpdate {
 export async function updateCourseAdmissionsDetails(input: AdmissionsDetailsUpdate): Promise<void> {
   const supabase = createClient();
   const { id, ...fields } = input;
-  const { error } = await supabase
-    .from("courses")
-    .update({ ...fields, updated_at: new Date().toISOString() })
-    .eq("id", id);
-  if (error) throw error;
+  await mustChange(
+    supabase
+      .from("courses")
+      .update({ ...fields, updated_at: new Date().toISOString() })
+      .eq("id", id)
+      .select("id"),
+  );
 }

@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 };
 
 export default async function AcademicCalendarPage() {
-  const calendars = await getPublishedAcademicCalendars().catch(() => []);
+  const calendars = await getPublishedAcademicCalendars();
 
   return (
     <>

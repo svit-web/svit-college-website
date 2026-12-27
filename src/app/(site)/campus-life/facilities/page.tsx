@@ -53,7 +53,7 @@ function FacilitySection({
 }
 
 export default async function FacilitiesIndex() {
-  const facilities = await getAllFacilities().catch(() => []);
+  const facilities = await getAllFacilities();
   const albums = await getEntryAlbums(facilities.map((f) => f.album_id));
 
   const academic = facilities

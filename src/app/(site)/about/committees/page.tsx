@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default async function CommitteesPage() {
-  const committees = await getAllCommittees().catch(() => []);
+  const committees = await getAllCommittees();
 
   return (
     <section className="container-page py-16 md:py-20">

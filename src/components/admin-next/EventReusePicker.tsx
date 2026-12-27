@@ -5,6 +5,7 @@ import { Copy, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database, Tables } from "@/integrations/supabase/types";
+import { errorMessage } from "@/lib/errors";
 
 type EventRow = Pick<
   Tables<"events">,
@@ -55,6 +56,13 @@ const REUSABLE_EVENT_COLUMNS = [
   "metadata",
 ].join(", ");
 
+/** The event a new one was copied from. Its photos are copied once the new event is saved. */
+export interface ReuseSource {
+  eventId: string;
+  title: string;
+  albumId: string | null;
+}
+
 interface DepartmentOption {
   value: string;
   label: string;
@@ -69,7 +77,8 @@ export function EventReusePicker({
   supabase: SupabaseClient<Database>;
   departments: DepartmentOption[];
   targetDepartmentId?: string | null;
-  onApply: (values: Record<string, unknown>) => void;
+  /** `source` is null when the admin turns reuse off again. */
+  onApply: (values: Record<string, unknown>, source: ReuseSource | null) => void;
 }) {
   const [enabled, setEnabled] = useState(false);
   const [sourceDeptId, setSourceDeptId] = useState("");
@@ -98,7 +107,7 @@ export function EventReusePicker({
         if (cancelled) return;
         setLoadingEvents(false);
         if (error) {
-          toast.error(`Failed to load events: ${error.message}`);
+          toast.error(`Failed to load events: ${errorMessage(error)}`);
           setSourceEvents([]);
           return;
         }
@@ -113,36 +122,41 @@ export function EventReusePicker({
   const handleSelectEvent = (eventId: string) => {
     setSelectedEventId(eventId);
     const src = sourceEvents.find((ev) => ev.id === eventId);
-    if (!src) return;
+    if (!src) {
+      onApply({}, null);
+      return;
+    }
 
-    // Copies content fields and reuses album_id/card_photo_url without duplicating
-    // files in Storage. Deliberately omits scope_type, department_id, college_id,
-    // seo_id and is_featured so target scope and featured permissions stay intact.
-    onApply({
-      title: src.title ?? "",
-      slug: src.slug ?? "",
-      subtitle: src.subtitle ?? "",
-      tag: src.tag ?? "",
-      event_type: src.event_type ?? "",
-      description: src.description ?? "",
-      start_date: src.start_date ?? "",
-      end_date: src.end_date ?? "",
-      location: src.location ?? "",
-      map_url: src.map_url ?? "",
-      registration_link: src.registration_link ?? "",
-      card_photo_url: src.card_photo_url ?? "",
-      has_detail_page: !!src.has_detail_page,
-      album_id: src.album_id ?? null,
-      accent_color: src.accent_color ?? "",
-      sort_order: src.sort_order ?? 0,
-      club_id: src.club_id ?? "",
-      center_id: src.center_id ?? "",
-      status: src.status ?? "published",
-      metadata:
-        src.metadata && typeof src.metadata === "object"
-          ? JSON.parse(JSON.stringify(src.metadata))
-          : {},
-    });
+    // Deliberately omits scope_type, department_id, college_id, seo_id and is_featured so
+    // target scope and featured permissions stay intact, and album_id: with the source's
+    // album in the form, photos added here would land in the other event.
+    onApply(
+      {
+        title: src.title ?? "",
+        slug: src.slug ?? "",
+        subtitle: src.subtitle ?? "",
+        tag: src.tag ?? "",
+        event_type: src.event_type ?? "",
+        description: src.description ?? "",
+        start_date: src.start_date ?? "",
+        end_date: src.end_date ?? "",
+        location: src.location ?? "",
+        map_url: src.map_url ?? "",
+        registration_link: src.registration_link ?? "",
+        card_photo_url: src.card_photo_url ?? "",
+        has_detail_page: !!src.has_detail_page,
+        accent_color: src.accent_color ?? "",
+        sort_order: src.sort_order ?? 0,
+        club_id: src.club_id ?? "",
+        center_id: src.center_id ?? "",
+        status: src.status ?? "published",
+        metadata:
+          src.metadata && typeof src.metadata === "object"
+            ? JSON.parse(JSON.stringify(src.metadata))
+            : {},
+      },
+      { eventId: src.id, title: src.title, albumId: src.album_id },
+    );
   };
 
   const selectedEvent = sourceEvents.find((ev) => ev.id === selectedEventId);
@@ -161,6 +175,7 @@ export function EventReusePicker({
             if (!e.target.checked) {
               setSourceDeptId("");
               setSelectedEventId("");
+              onApply({}, null);
             }
           }}
           className="mt-0.5 h-4 w-4 rounded border-slate-300 text-crimson focus:ring-crimson"
@@ -171,8 +186,8 @@ export function EventReusePicker({
             Reuse from existing event
           </span>
           <span className="block text-xs text-slate-500">
-            Pre-fill details from another department&apos;s event and share its photo album without
-            re-uploading photos.
+            Fill in the details from another department&apos;s event and copy its photos. Changes
+            you make here do not affect the other event.
           </span>
         </span>
       </label>
@@ -185,7 +200,10 @@ export function EventReusePicker({
             </label>
             <select
               value={sourceDeptId}
-              onChange={(e) => setSourceDeptId(e.target.value)}
+              onChange={(e) => {
+                setSourceDeptId(e.target.value);
+                onApply({}, null);
+              }}
               className="w-full rounded border border-slate-200 bg-white px-2.5 py-2 text-sm text-navy focus:border-crimson focus:outline-none focus:ring-1 focus:ring-crimson/40"
             >
               <option value="">Select department…</option>
@@ -219,8 +237,7 @@ export function EventReusePicker({
                 </option>
                 {sourceEvents.map((ev) => (
                   <option key={ev.id} value={ev.id}>
-                    {ev.title} ({ev.start_date})
-                    {ev.status !== "published" ? ` [${ev.status}]` : ""}
+                    {ev.title} ({ev.start_date}){ev.status !== "published" ? ` [${ev.status}]` : ""}
                   </option>
                 ))}
               </select>
@@ -234,8 +251,8 @@ export function EventReusePicker({
             <p className="sm:col-span-2 rounded border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
               Pre-filled from <span className="font-semibold">{selectedEvent.title}</span>.{" "}
               {selectedEvent.album_id
-                ? "Photo album linked (no duplicate files uploaded)."
-                : "Source event has no photo album."}{" "}
+                ? "Its photos are copied when you save."
+                : "It has no photos."}{" "}
               Select your target department below and click Create Record.
             </p>
           )}

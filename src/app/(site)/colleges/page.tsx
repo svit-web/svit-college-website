@@ -16,7 +16,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default async function CollegesIndex() {
   const [colleges, misc] = await Promise.all([
-    getAllColleges().catch(() => []),
+    getAllColleges(),
     getMiscSettings().catch(() => null),
   ]);
   const collegesLabel = misc?.colleges_label ?? "Colleges";

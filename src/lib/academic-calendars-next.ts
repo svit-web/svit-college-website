@@ -4,6 +4,7 @@
 import { createClient } from "@/app/lib/supabase/client";
 import { uploadMediaFile } from "@/lib/upload-media-next";
 import type { AcademicCalendar } from "@/lib/academic-calendars.functions";
+import { mustChange } from "@/lib/admin-write";
 
 export interface AdminCalendarCollegeOption {
   id: string;
@@ -233,17 +234,19 @@ export async function markAcademicCalendarAsLatest(id: string): Promise<void> {
   } = await supabase.auth.getUser();
 
   // Trigger academic_calendars_before_write automatically demotes previous is_latest siblings
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { error } = await (supabase as any)
-    .from("academic_calendars")
-    .update({
-      is_latest: true,
-      status: "published",
-      updated_by: user?.id ?? null,
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id);
-  if (error) throw error;
+  await mustChange(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase as any)
+      .from("academic_calendars")
+      .update({
+        is_latest: true,
+        status: "published",
+        updated_by: user?.id ?? null,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", id)
+      .select("id"),
+  );
 }
 
 export async function deleteAcademicCalendar(id: string): Promise<void> {
@@ -252,14 +255,16 @@ export async function deleteAcademicCalendar(id: string): Promise<void> {
     data: { user },
   } = await supabase.auth.getUser();
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { error } = await (supabase as any)
-    .from("academic_calendars")
-    .update({
-      is_latest: false,
-      deleted_at: new Date().toISOString(),
-      deleted_by: user?.id ?? null,
-    })
-    .eq("id", id);
-  if (error) throw error;
+  await mustChange(
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    (supabase as any)
+      .from("academic_calendars")
+      .update({
+        is_latest: false,
+        deleted_at: new Date().toISOString(),
+        deleted_by: user?.id ?? null,
+      })
+      .eq("id", id)
+      .select("id"),
+  );
 }

@@ -1,6 +1,7 @@
 import { selectInBatches } from "@/lib/batch";
 import { publicSupabase } from "@/lib/supabase-public";
 import type { EntryAlbum } from "@/lib/entry";
+import { fetchAll } from "@/lib/fetch-all";
 
 export interface GalleryMedia {
   id: string;
@@ -57,7 +58,7 @@ export async function getAllGalleryAlbums() {
   // the cover photo is instead whichever gallery_media row has is_cover set.
   const media = await selectInBatches(
     albums.map((a) => a.id),
-    (batch) =>
+    (batch, from, to) =>
       supabase
         .from("gallery_media")
         .select("album_id, url, is_cover, sort_order")
@@ -66,7 +67,9 @@ export async function getAllGalleryAlbums() {
         .eq("media_type", "image")
         .is("deleted_at", null)
         .order("is_cover", { ascending: false })
-        .order("sort_order", { ascending: true }),
+        .order("sort_order", { ascending: true })
+        .order("id")
+        .range(from, to),
   );
 
   const coverByAlbum = new Map<string, string>();
@@ -94,19 +97,21 @@ export async function getGalleryAlbumWithMedia(slug: string) {
   if (albumError) throw albumError;
   if (!album) return null;
 
-  const { data: media, error: mediaError } = await supabase
-    .from("gallery_media")
-    .select("id, url, caption")
-    .eq("album_id", album.id)
-    .eq("status", "published")
-    .is("deleted_at", null)
-    .order("sort_order", { ascending: true });
-
-  if (mediaError) throw mediaError;
+  const media = await fetchAll((from, to) =>
+    supabase
+      .from("gallery_media")
+      .select("id, url, caption")
+      .eq("album_id", album.id)
+      .eq("status", "published")
+      .is("deleted_at", null)
+      .order("sort_order", { ascending: true })
+      .order("id")
+      .range(from, to),
+  );
 
   return {
     ...(album as unknown as Omit<GalleryAlbumDetail, "media">),
-    media: (media ?? []) as unknown as GalleryMediaListItem[],
+    media: media as unknown as GalleryMediaListItem[],
   } as GalleryAlbumDetail;
 }
 
@@ -148,7 +153,7 @@ export async function getEntryAlbums(
   if (publishedIds.length === 0) return result;
 
   // Each batch is ordered and holds whole albums, so per-album order holds.
-  const media = await selectInBatches(publishedIds, (batch) =>
+  const media = await selectInBatches(publishedIds, (batch, from, to) =>
     supabase
       .from("gallery_media")
       .select("id, album_id, url, caption, media_type, is_cover")
@@ -156,7 +161,9 @@ export async function getEntryAlbums(
       .eq("status", "published")
       .is("deleted_at", null)
       .order("is_cover", { ascending: false })
-      .order("sort_order", { ascending: true }),
+      .order("sort_order", { ascending: true })
+      .order("id")
+      .range(from, to),
   );
 
   for (const m of media ?? []) {

@@ -10,7 +10,7 @@ export default async function FacilityLeaf({ params }: { params: Promise<{ slug:
   if (lastSegment === LIBRARY_FACILITY_SLUG) {
     permanentRedirect(LIBRARY_PATH);
   }
-  const facility = await getFacilityBySlug(lastSegment).catch(() => null);
+  const facility = await getFacilityBySlug(lastSegment);
   if (!facility) notFound();
   permanentRedirect(facilityHref(facility.slug));
 }

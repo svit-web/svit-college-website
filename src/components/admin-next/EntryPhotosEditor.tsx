@@ -6,7 +6,8 @@ import { toast } from "sonner";
 import { createClient } from "@/app/lib/supabase/client";
 import { uploadMediaFile } from "@/lib/upload-media-next";
 import { errorMessage } from "@/lib/errors";
-import type { Database } from "@/integrations/supabase/types";
+import { mustChange } from "@/lib/admin-write";
+import { createEntryAlbum } from "@/lib/entry-album";
 
 // The "Photos" section of an Entry's edit form (see CONTEXT.md: Entry, Cover
 // photo, Entry album, Detail page). One grid, one dropzone: every photo is a
@@ -33,38 +34,10 @@ interface AlbumPhoto {
   isCover: boolean;
 }
 
-type PublicTables = Database["public"]["Tables"];
-
-// Entry tables: every table whose row carries an optional album_id.
-type EntryTable = {
-  [K in keyof PublicTables]: PublicTables[K]["Row"] extends { album_id: string | null }
-    ? null extends PublicTables[K]["Row"]["album_id"]
-      ? K
-      : never
-    : never;
-}[keyof PublicTables];
-
-// A Record keyed by the type above, so adding an Entry table without listing
-// it here (or listing a non-Entry table) fails to compile.
-const ENTRY_TABLES: Record<EntryTable, true> = {
-  achievements: true,
-  centers: true,
-  events: true,
-  facilities: true,
-  posts: true,
-  sports: true,
-  student_clubs: true,
-};
-
-function isEntryTable(tableId: string): tableId is EntryTable {
-  return Object.hasOwn(ENTRY_TABLES, tableId);
-}
-
 interface EntryPhotosEditorProps {
   tableId: string;
   // Primary key of the Entry being edited; null for a new, unsaved Entry.
   recordId: string | null;
-  primaryKey: string;
   values: Record<string, unknown>;
   onChange: (name: string, value: unknown) => void;
   hasDetailPageField: boolean;
@@ -80,20 +53,6 @@ interface EntryPhotosEditorProps {
   // Called once a new album is linked to the saved entry, so the host can refresh its list.
   // Otherwise reopening the entry from the old list would show no photos.
   onAlbumLinked: () => void;
-}
-
-const DIACRITIC_REGEX = /[̀-ͯ]/g;
-const NON_ALPHANUMERIC_REGEX = /[^a-z0-9]+/g;
-const LEADING_TRAILING_HYPHEN_REGEX = /^-+|-+$/g;
-
-function slugify(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(DIACRITIC_REGEX, "")
-    .replace(NON_ALPHANUMERIC_REGEX, "-")
-    .replace(LEADING_TRAILING_HYPHEN_REGEX, "")
-    .slice(0, 60);
 }
 
 function rejectReason(file: File): string | null {
@@ -114,7 +73,6 @@ function sortCoverFirst(photos: AlbumPhoto[]): AlbumPhoto[] {
 export function EntryPhotosEditor({
   tableId,
   recordId,
-  primaryKey,
   values,
   onChange,
   hasDetailPageField,
@@ -165,7 +123,8 @@ export function EntryPhotosEditor({
         supabase.from("gallery_albums").select("show_in_public_gallery").eq("id", albumId).single(),
       ]);
       if (cancelled) return;
-      if (mediaResult.error) toast.error(`Could not load photos: ${mediaResult.error.message}`);
+      if (mediaResult.error)
+        toast.error(`Could not load photos: ${errorMessage(mediaResult.error)}`);
       else
         setPhotos(
           sortCoverFirst(
@@ -193,12 +152,16 @@ export function EntryPhotosEditor({
     setShowInGallery(checked);
     showInGalleryRef.current = checked;
     if (!albumId) return; // applied at album-creation time instead
-    const { error } = await supabase
-      .from("gallery_albums")
-      .update({ show_in_public_gallery: checked })
-      .eq("id", albumId);
-    if (error) {
-      toast.error(`Could not update gallery visibility: ${error.message}`);
+    try {
+      await mustChange(
+        supabase
+          .from("gallery_albums")
+          .update({ show_in_public_gallery: checked })
+          .eq("id", albumId)
+          .select("id"),
+      );
+    } catch (err) {
+      toast.error(`Could not update gallery visibility: ${errorMessage(err)}`);
       setShowInGallery(!checked);
       showInGalleryRef.current = !checked;
     }
@@ -206,56 +169,32 @@ export function EntryPhotosEditor({
 
   // Steps 1 + 2 of the RLS flow. Returns the linked album id.
   const createAndLinkAlbum = async (entryId: string): Promise<string> => {
-    const title = String(values.title || values.name || "Untitled").trim() || "Untitled";
-    const suffix = Math.random().toString(36).slice(2, 8);
-    const slug = `${slugify(title) || tableId}-${suffix}`;
-
-    // The "Entry album insert" RLS policy only allows a scoped admin to
-    // create a hidden album (show_in_public_gallery = false) — a non-global
-    // admin creating it already visible fails RLS outright, since
-    // can_write_entry_album() can't be true yet (the Entry has no album_id
-    // to point at this album until the link step below runs). Always insert
-    // hidden, then flip visibility in a follow-up UPDATE once linked, which
-    // can_write_entry_album() allows.
-    const { data: album, error: albumError } = await supabase
-      .from("gallery_albums")
-      .insert({
-        title,
-        slug,
-        owner_table: tableId,
-        show_in_public_gallery: false,
-        status: "published",
-      })
-      .select("id")
-      .single();
-    if (albumError) throw new Error(`Could not create album: ${albumError.message}`);
-
-    if (!isEntryTable(tableId)) throw new Error(`Could not link album: ${tableId} has no album`);
-    // RLS turns a denied UPDATE into "0 rows", not an error — select back to detect it.
-    const { data: linked, error: linkError } = await supabase
-      .from(tableId)
-      .update({ album_id: album.id })
-      .eq(primaryKey, entryId)
-      .select(primaryKey);
-    if (linkError) throw new Error(`Could not link album: ${linkError.message}`);
-    if (!linked || linked.length === 0)
-      throw new Error("Could not link album: you do not have permission to edit this entry");
+    const albumId = await createEntryAlbum(
+      supabase,
+      tableId,
+      entryId,
+      String(values.title || values.name || ""),
+    );
 
     if (showInGalleryRef.current) {
-      const { error: visibilityError } = await supabase
-        .from("gallery_albums")
-        .update({ show_in_public_gallery: true })
-        .eq("id", album.id);
-      if (visibilityError) {
+      try {
+        await mustChange(
+          supabase
+            .from("gallery_albums")
+            .update({ show_in_public_gallery: true })
+            .eq("id", albumId)
+            .select("id"),
+        );
+      } catch (err) {
         showInGalleryRef.current = false;
         setShowInGallery(false);
-        toast.error(`Could not update gallery visibility: ${visibilityError.message}`);
+        toast.error(`Could not show the album in the Gallery: ${errorMessage(err)}`);
       }
     }
 
-    onChange("album_id", album.id);
+    onChange("album_id", albumId);
     onAlbumLinked();
-    return album.id;
+    return albumId;
   };
 
   // Shares one in-flight ensureSaved() between overlapping drops, same
@@ -361,17 +300,17 @@ export function EntryPhotosEditor({
       // trips it. A failure after the unset just leaves no cover tagged,
       // which the admin can retry rather than silently corrupting state.
       if (previousCover) {
-        const { error } = await supabase
-          .from("gallery_media")
-          .update({ is_cover: false })
-          .eq("id", previousCover.id);
-        if (error) throw error;
+        await mustChange(
+          supabase
+            .from("gallery_media")
+            .update({ is_cover: false })
+            .eq("id", previousCover.id)
+            .select("id"),
+        );
       }
-      const { error } = await supabase
-        .from("gallery_media")
-        .update({ is_cover: true })
-        .eq("id", photo.id);
-      if (error) throw error;
+      await mustChange(
+        supabase.from("gallery_media").update({ is_cover: true }).eq("id", photo.id).select("id"),
+      );
       setPhotos((prev) => sortCoverFirst(prev.map((p) => ({ ...p, isCover: p.id === photo.id }))));
     } catch (err) {
       toast.error(`Could not set cover: ${errorMessage(err)}`);
@@ -383,12 +322,12 @@ export function EntryPhotosEditor({
   const updateCaption = async (photo: AlbumPhoto, caption: string) => {
     const trimmed = caption.trim() || null;
     setPhotos((prev) => prev.map((p) => (p.id === photo.id ? { ...p, caption: trimmed } : p)));
-    const { error } = await supabase
-      .from("gallery_media")
-      .update({ caption: trimmed })
-      .eq("id", photo.id);
-    if (error) {
-      toast.error(`Could not save caption: ${error.message}`);
+    try {
+      await mustChange(
+        supabase.from("gallery_media").update({ caption: trimmed }).eq("id", photo.id).select("id"),
+      );
+    } catch (err) {
+      toast.error(`Could not save caption: ${errorMessage(err)}`);
       setPhotos((prev) =>
         prev.map((p) => (p.id === photo.id ? { ...p, caption: photo.caption } : p)),
       );
@@ -400,12 +339,16 @@ export function EntryPhotosEditor({
     const prev = photos;
     setPhotos((p) => p.filter((x) => x.id !== photo.id));
     // Soft delete so the photo lands in Trash and can be restored.
-    const { error } = await supabase
-      .from("gallery_media")
-      .update({ deleted_at: new Date().toISOString() })
-      .eq("id", photo.id);
-    if (error) {
-      toast.error(`Could not remove photo: ${error.message}`);
+    try {
+      await mustChange(
+        supabase
+          .from("gallery_media")
+          .update({ deleted_at: new Date().toISOString() })
+          .eq("id", photo.id)
+          .select("id"),
+      );
+    } catch (err) {
+      toast.error(`Could not remove photo: ${errorMessage(err)}`);
       setPhotos(prev);
       return;
     }
@@ -423,14 +366,20 @@ export function EntryPhotosEditor({
     const changed = renumbered.filter(
       (p) => prev.find((o) => o.id === p.id)?.sort_order !== p.sort_order,
     );
-    const results = await Promise.all(
-      changed.map((p) =>
-        supabase.from("gallery_media").update({ sort_order: p.sort_order }).eq("id", p.id),
-      ),
-    );
-    const failed = results.find((r) => r.error)?.error;
-    if (failed) {
-      toast.error(`Could not save the new order: ${failed.message}`);
+    try {
+      await Promise.all(
+        changed.map((p) =>
+          mustChange(
+            supabase
+              .from("gallery_media")
+              .update({ sort_order: p.sort_order })
+              .eq("id", p.id)
+              .select("id"),
+          ),
+        ),
+      );
+    } catch (err) {
+      toast.error(`Could not save the new order: ${errorMessage(err)}`);
       setPhotos(prev);
     }
   };

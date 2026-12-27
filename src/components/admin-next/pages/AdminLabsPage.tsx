@@ -10,6 +10,7 @@ import type { AdminUser } from "@/app/lib/auth/admin";
 import { Constants, type Enums } from "@/integrations/supabase/types";
 import { errorMessage } from "@/lib/errors";
 import { toJson } from "@/lib/json";
+import { mustChange } from "@/lib/admin-write";
 
 type ContentStatus = Enums<"content_status">;
 
@@ -127,7 +128,7 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
       .eq("facility_type", "laboratory")
       .is("deleted_at", null)
       .order("name");
-    if (error) toast.error(error.message);
+    if (error) toast.error(errorMessage(error));
     else setLabs((data ?? []) as unknown as Lab[]);
     setListLoading(false);
   }
@@ -231,8 +232,9 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
       const payload = buildPayload();
 
       if (editingId) {
-        const { error } = await supabase.from("facilities").update(payload).eq("id", editingId);
-        if (error) throw error;
+        await mustChange(
+          supabase.from("facilities").update(payload).eq("id", editingId).select("id"),
+        );
         toast.success("Lab updated!");
       } else {
         const { error } = await supabase
@@ -272,14 +274,18 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
 
   async function handleDelete(lab: Lab) {
     if (!confirm(`Move "${lab.name}" to trash?`)) return;
-    const { error } = await supabase
-      .from("facilities")
-      .update({ deleted_at: new Date().toISOString(), deleted_by: admin.id })
-      .eq("id", lab.id);
-    if (error) toast.error(error.message);
-    else {
+    try {
+      await mustChange(
+        supabase
+          .from("facilities")
+          .update({ deleted_at: new Date().toISOString(), deleted_by: admin.id })
+          .eq("id", lab.id)
+          .select("id"),
+      );
       toast.success("Moved to trash.");
       fetchLabs(selectedDeptId);
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   }
 
@@ -534,7 +540,6 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
               <EntryPhotosEditor
                 tableId="facilities"
                 recordId={editingId}
-                primaryKey="id"
                 values={form}
                 onChange={(name, value) => setForm((p) => ({ ...p, [name]: value }))}
                 hasDetailPageField

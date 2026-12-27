@@ -34,11 +34,12 @@ const loadEvent = cache(async (slug: string) => {
   return { event, album };
 });
 
-// Old links pointed department events here too. Send them to the new URL when
-// the slug identifies exactly one department event; an ambiguous slug 404s.
+// Old links pointed department events here too. Send them to the new URL.
+// When several departments have the slug, the oldest event wins: the others were
+// copied from it later, so an old link meant that one.
 async function redirectDepartmentEvent(slug: string) {
-  const codes = await getDepartmentCodesForEventSlug(slug).catch(() => []);
-  if (codes.length === 1) permanentRedirect(eventHref(slug, codes[0]));
+  const codes = await getDepartmentCodesForEventSlug(slug);
+  if (codes.length > 0) permanentRedirect(eventHref(slug, codes[0]));
 }
 
 export async function generateMetadata({

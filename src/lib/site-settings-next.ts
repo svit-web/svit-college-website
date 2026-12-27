@@ -12,7 +12,7 @@ export async function saveContactInfo(data: ContactInfoSettings): Promise<Contac
     value: toJson(data),
     updated_at: new Date().toISOString(),
   });
-  if (error) throw new Error(error.message);
+  if (error) throw error;
   return data;
 }
 
@@ -24,7 +24,7 @@ export async function saveMiscSettings(data: MiscSettings): Promise<MiscSettings
     updated_at: new Date().toISOString(),
   }));
   const { error } = await supabase.from("app_settings").upsert(rows);
-  if (error) throw new Error(error.message);
+  if (error) throw error;
   return data;
 }
 
@@ -40,6 +40,6 @@ export async function saveCtaButtonLabel(label: string): Promise<string> {
     value,
     updated_at: new Date().toISOString(),
   });
-  if (error) throw new Error(error.message);
+  if (error) throw error;
   return value;
 }

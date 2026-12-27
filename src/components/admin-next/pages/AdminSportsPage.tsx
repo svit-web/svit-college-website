@@ -17,6 +17,7 @@ import { SPORT_CATEGORY_OPTIONS } from "@/lib/admin-option-sets";
 import { Constants, type Enums, type Tables } from "@/integrations/supabase/types";
 import { toJson } from "@/lib/json";
 import { errorMessage } from "@/lib/errors";
+import { mustChange } from "@/lib/admin-write";
 
 type ContentStatus = Enums<"content_status">;
 
@@ -135,7 +136,7 @@ function SportsManager({ userId }: { userId: string | undefined }) {
       .select(SPORT_COLUMNS)
       .is("deleted_at", null)
       .order("sort_order", { ascending: true });
-    if (error) toast.error(error.message);
+    if (error) toast.error(errorMessage(error));
     else setSports(data ?? []);
     setLoading(false);
   }
@@ -186,11 +187,13 @@ function SportsManager({ userId }: { userId: string | undefined }) {
     try {
       const payload = buildPayload();
       if (editing) {
-        const { error } = await supabase
-          .from("sports")
-          .update({ ...payload, updated_by: userId })
-          .eq("id", editing.id);
-        if (error) throw error;
+        await mustChange(
+          supabase
+            .from("sports")
+            .update({ ...payload, updated_by: userId })
+            .eq("id", editing.id)
+            .select("id"),
+        );
         toast.success("Sport updated!");
       } else {
         const { error } = await supabase.from("sports").insert({ ...payload, created_by: userId });
@@ -227,14 +230,18 @@ function SportsManager({ userId }: { userId: string | undefined }) {
 
   async function handleDelete(s: SportRow) {
     if (!confirm(`Delete "${s.name}"?`)) return;
-    const { error } = await supabase
-      .from("sports")
-      .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
-      .eq("id", s.id);
-    if (error) toast.error(error.message);
-    else {
-      toast.success("Deleted");
+    try {
+      await mustChange(
+        supabase
+          .from("sports")
+          .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
+          .eq("id", s.id)
+          .select("id"),
+      );
+      toast.success("Moved to trash.");
       loadSports();
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   }
 
@@ -380,7 +387,6 @@ function SportsManager({ userId }: { userId: string | undefined }) {
               <EntryPhotosEditor
                 tableId="sports"
                 recordId={editing?.id ?? null}
-                primaryKey="id"
                 values={form}
                 onChange={(name, value) => {
                   if (name === "album_id" && (typeof value === "string" || value === null)) {

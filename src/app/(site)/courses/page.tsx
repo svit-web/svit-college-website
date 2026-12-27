@@ -64,7 +64,7 @@ function ProgrammeCard({ programme: c }: { programme: Programme }) {
 }
 
 export default async function CoursesIndex() {
-  const programmes = await getAllProgrammes().catch(() => []);
+  const programmes = await getAllProgrammes();
   const sections = LEVELS.map((level) => ({
     ...level,
     programmes: programmes.filter((p) => p.degree_level === level.level),

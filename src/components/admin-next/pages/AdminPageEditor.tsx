@@ -76,6 +76,7 @@ export function AdminPageEditor({
         .from("pages")
         .select("id, slug, title, status, metadata, updated_at")
         .eq("slug", slug)
+        .is("deleted_at", null)
         .maybeSingle();
       if (error) throw error;
       setRow(data);

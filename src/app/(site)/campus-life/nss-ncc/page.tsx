@@ -13,7 +13,7 @@ export const revalidate = 300; // seconds
 // NSS / NCC has its own dedicated route (Campus Life tab + mega menu), so it
 // renders regardless of has_detail_page. Content: the 'nss-ncc' centers row +
 // center_* tables and the MoUs / events / achievements tagged to it.
-const loadNssNcc = cache(() => getCenterPage(NSS_NCC_SLUG).catch(() => null));
+const loadNssNcc = cache(() => getCenterPage(NSS_NCC_SLUG));
 
 export async function generateMetadata(): Promise<Metadata> {
   const data = await loadNssNcc();

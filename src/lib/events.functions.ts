@@ -108,7 +108,7 @@ export async function getDepartmentEventBySlug(departmentId: string, slug: strin
 }
 
 /**
- * Department codes of the published department events with this slug. Used to
+ * Department codes of the published department events with this slug, oldest event first. Used to
  * redirect old /campus-life/events/[slug] links, which predate per-department
  * event URLs.
  */
@@ -121,7 +121,8 @@ export async function getDepartmentCodesForEventSlug(slug: string): Promise<stri
     .not("department_id", "is", null)
     .eq("status", "published")
     .is("deleted_at", null)
-    .is("departments.deleted_at", null);
+    .is("departments.deleted_at", null)
+    .order("created_at", { ascending: true });
 
   if (error) throw error;
   return (data ?? []).map((r) => r.department.code);

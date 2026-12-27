@@ -31,7 +31,7 @@ export async function generateMetadata({
   params: Promise<{ dept: string }>;
 }): Promise<Metadata> {
   const { dept } = await params;
-  const department = await getDepartmentByCode(dept.toUpperCase()).catch(() => null);
+  const department = await getDepartmentByCode(dept.toUpperCase());
   if (!department) return { title: "Department" };
   return {
     title: `Achievements & Clubs - Department of ${department.name} - SVIT Vasad`,
@@ -46,12 +46,12 @@ export default async function DeptAchievementsPage({
   params: Promise<{ dept: string }>;
 }) {
   const { dept } = await params;
-  const department = await getDepartmentByCode(dept.toUpperCase()).catch(() => null);
+  const department = await getDepartmentByCode(dept.toUpperCase());
   if (!department) notFound();
 
   const collegeId = await getInheritedCollegeId(department.college_id).catch(() => null);
   const [achievements, collegeAchievements, clubs] = await Promise.all([
-    getAchievementsByDepartmentId(department.id).catch(() => []),
+    getAchievementsByDepartmentId(department.id),
     collegeId ? getCollegeWideAchievements(collegeId).catch(() => []) : [],
     getClubsByDepartmentId(department.id).catch(() => []),
   ]);

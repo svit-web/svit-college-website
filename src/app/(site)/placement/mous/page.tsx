@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export const revalidate = 300; // seconds
 
 export default async function PlacementMousPage() {
-  const mous = await getAllMOUs().catch(() => []);
+  const mous = await getAllMOUs();
 
   return (
     <div>

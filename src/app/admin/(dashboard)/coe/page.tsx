@@ -7,13 +7,7 @@ export default async function CoeAdminPage() {
   const admin = await requireAdmin();
   const level = getScopeLevel(admin);
 
-  if (
-    !isRouteAllowedForUser(
-      "/admin/coe",
-      level,
-      admin.sections.map((s) => s.code),
-    )
-  ) {
+  if (!isRouteAllowedForUser("/admin/coe", level, admin.sections)) {
     redirect("/admin");
   }
 

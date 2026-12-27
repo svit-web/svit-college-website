@@ -23,7 +23,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const album = await getGalleryAlbumWithMedia(slug).catch(() => null);
+  const album = await getGalleryAlbumWithMedia(slug);
   if (!album) return { title: "Album not found - SVIT Vasad", robots: { index: false } };
   return {
     title: `${album.title} - Gallery - SVIT Vasad`,
@@ -34,7 +34,7 @@ export async function generateMetadata({
 
 export default async function AlbumPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const album = await getGalleryAlbumWithMedia(slug).catch(() => null);
+  const album = await getGalleryAlbumWithMedia(slug);
   if (!album) notFound();
 
   return <GalleryAlbumView album={album} />;

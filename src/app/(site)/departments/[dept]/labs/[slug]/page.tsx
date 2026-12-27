@@ -34,9 +34,9 @@ export async function generateStaticParams() {
 
 // Per-request dedupe between generateMetadata and the page.
 const loadLab = cache(async (deptCode: string, slug: string) => {
-  const department = await getDepartmentByCode(deptCode.toUpperCase()).catch(() => null);
+  const department = await getDepartmentByCode(deptCode.toUpperCase());
   if (!department) return null;
-  const lab = await getLabBySlug(department.id, slug).catch(() => null);
+  const lab = await getLabBySlug(department.id, slug);
   if (!lab || !lab.has_detail_page) return null;
   const album = await getEntryAlbum(lab.album_id);
   return { department, lab, album };

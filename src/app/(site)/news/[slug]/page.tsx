@@ -26,7 +26,7 @@ export async function generateStaticParams() {
 
 // Per-request dedupe between generateMetadata and the page.
 const loadPost = cache(async (slug: string) => {
-  const post = await getPostBySlug(slug).catch(() => null);
+  const post = await getPostBySlug(slug);
   if (!post) return null;
   const [album, imageFit] = await Promise.all([
     getEntryAlbum(post.album_id).catch(() => null),

@@ -332,7 +332,6 @@ function OverviewTab({ facility, onSaved }: { facility: LibraryFacilityRow; onSa
         <EntryPhotosEditor
           tableId="facilities"
           recordId={facility.id}
-          primaryKey="id"
           values={{ name: facility.name, album_id: albumId }}
           onChange={(name, value) => {
             if (name === "album_id" && typeof value === "string") setAlbumId(value);

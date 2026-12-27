@@ -24,9 +24,13 @@ import {
   type TablesInsert,
 } from "@/integrations/supabase/types";
 import { errorMessage } from "@/lib/errors";
+import { mustChange } from "@/lib/admin-write";
+import { fetchAll } from "@/lib/fetch-all";
 
 const WHITESPACE_REGEX = /\s+/g;
 const DOUBLE_QUOTE_REGEX = /"/g;
+const FORMULA_START_REGEX = /^[\s]*[=+\-@]/;
+const PLAIN_NUMBER_REGEX = /^[+-]?\d[\d ]*(\.\d+)?$/;
 const UNDERSCORE_REGEX = /_/g;
 
 type SubmissionStatus = Enums<"submission_status">;
@@ -47,6 +51,16 @@ type SubmissionNode = Pick<
   Tables<"inquiry_submissions">,
   "id" | "form_id" | "status" | "notes" | "created_at"
 > & { submitted_data: SubmittedData | null };
+
+/**
+ * One quoted CSV cell. Excel runs text starting with = + - @ as a formula, and visitors type
+ * this text, so such cells get a leading apostrophe. Plain numbers such as +91 98… stay as is.
+ */
+function csvCell(value: unknown): string {
+  const text = String(value);
+  const safe = FORMULA_START_REGEX.test(text) && !PLAIN_NUMBER_REGEX.test(text) ? `'${text}` : text;
+  return `"${safe.replace(DOUBLE_QUOTE_REGEX, '""')}"`;
+}
 
 function toSubmittedData(value: Json): SubmittedData | null {
   return value !== null && typeof value === "object" && !Array.isArray(value) ? value : null;
@@ -112,16 +126,18 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
   async function loadSubmissions(formId: string) {
     setLoadingSubmissions(true);
     try {
-      const { data, error } = await supabase
-        .from("inquiry_submissions")
-        .select("id, form_id, submitted_data, status, notes, created_at")
-        .eq("form_id", formId)
-        .is("deleted_at", null)
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
+      const data = await fetchAll((from, to) =>
+        supabase
+          .from("inquiry_submissions")
+          .select("id, form_id, submitted_data, status, notes, created_at")
+          .eq("form_id", formId)
+          .is("deleted_at", null)
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(from, to),
+      );
       setSubmissions(
-        (data ?? []).map((row) => ({
+        data.map((row) => ({
           ...row,
           submitted_data: toSubmittedData(row.submitted_data),
         })),
@@ -159,11 +175,9 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
       };
 
       if (editingForm) {
-        const { error } = await supabase
-          .from("inquiry_forms")
-          .update(payload)
-          .eq("id", editingForm.id);
-        if (error) throw error;
+        await mustChange(
+          supabase.from("inquiry_forms").update(payload).eq("id", editingForm.id).select("id"),
+        );
         toast.success("Form definition modified successfully!");
       } else {
         const { error } = await supabase.from("inquiry_forms").insert(payload);
@@ -199,12 +213,13 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
     if (!confirmed) return;
 
     try {
-      const { error } = await supabase
-        .from("inquiry_forms")
-        .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
-        .eq("id", form.id);
-
-      if (error) throw error;
+      await mustChange(
+        supabase
+          .from("inquiry_forms")
+          .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
+          .eq("id", form.id)
+          .select("id"),
+      );
       toast.success("Form template deleted.");
       loadForms();
     } catch (err) {
@@ -217,12 +232,13 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
     if (!confirmed) return;
 
     try {
-      const { error } = await supabase
-        .from("inquiry_submissions")
-        .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
-        .eq("id", id);
-
-      if (error) throw error;
+      await mustChange(
+        supabase
+          .from("inquiry_submissions")
+          .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
+          .eq("id", id)
+          .select("id"),
+      );
       toast.success("Submission record removed.");
       loadSubmissions(selectedFormId);
     } catch (err) {
@@ -235,8 +251,9 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
     patch: { status?: SubmissionStatus; notes?: string },
   ) => {
     try {
-      const { error } = await supabase.from("inquiry_submissions").update(patch).eq("id", id);
-      if (error) throw error;
+      await mustChange(
+        supabase.from("inquiry_submissions").update(patch).eq("id", id).select("id"),
+      );
       setSubmissions((prev) => prev.map((s) => (s.id === id ? { ...s, ...patch } : s)));
     } catch (err) {
       toast.error(`Could not save: ${errorMessage(err)}`);
@@ -268,9 +285,7 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
     ]);
 
     const csvContent = [headers, ...rows]
-      .map((row) =>
-        row.map((val) => `"${String(val).replace(DOUBLE_QUOTE_REGEX, '""')}"`).join(","),
-      )
+      .map((row) => row.map((val) => csvCell(val)).join(","))
       .join("\n");
 
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });

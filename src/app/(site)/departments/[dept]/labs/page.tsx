@@ -28,7 +28,7 @@ export async function generateMetadata({
   params: Promise<{ dept: string }>;
 }): Promise<Metadata> {
   const { dept } = await params;
-  const department = await getDepartmentByCode(dept.toUpperCase()).catch(() => null);
+  const department = await getDepartmentByCode(dept.toUpperCase());
   if (!department) return { title: "Department" };
   return {
     title: `Labs & Facilities - Department of ${department.name} - SVIT Vasad`,
@@ -39,12 +39,12 @@ export async function generateMetadata({
 
 export default async function DeptLabsPage({ params }: { params: Promise<{ dept: string }> }) {
   const { dept } = await params;
-  const department = await getDepartmentByCode(dept.toUpperCase()).catch(() => null);
+  const department = await getDepartmentByCode(dept.toUpperCase());
   if (!department) notFound();
 
   const collegeId = await getInheritedCollegeId(department.college_id).catch(() => null);
   const [labs, collegeFacilities] = await Promise.all([
-    getLabsByDepartmentId(department.id).catch(() => []),
+    getLabsByDepartmentId(department.id),
     collegeId ? getCollegeFacilities(collegeId).catch(() => []) : [],
   ]);
   const labAlbums = await getEntryAlbums([...labs, ...collegeFacilities].map((l) => l.album_id));

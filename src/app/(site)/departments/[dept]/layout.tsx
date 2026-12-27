@@ -11,7 +11,7 @@ export async function generateMetadata({
   params: Promise<{ dept: string }>;
 }): Promise<Metadata> {
   const { dept } = await params;
-  const department = await getDepartmentByCode(dept.toUpperCase()).catch(() => null);
+  const department = await getDepartmentByCode(dept.toUpperCase());
   if (!department) {
     return { title: "Department not found", robots: { index: false } };
   }
@@ -30,7 +30,7 @@ export default async function DeptLayout({
 }) {
   const { dept } = await params;
   const [department, colleges] = await Promise.all([
-    getDepartmentByCode(dept.toUpperCase()).catch(() => null),
+    getDepartmentByCode(dept.toUpperCase()),
     getCollegesGrid().catch(() => []),
   ]);
   if (!department) notFound();

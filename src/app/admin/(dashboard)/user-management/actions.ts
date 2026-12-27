@@ -248,7 +248,9 @@ export async function listPortalUsers(): Promise<PortalUser[]> {
     sectionsByUser.set(sg.user_id, list);
   }
 
-  return (authList?.users ?? []).map((u) => {
+  // Deactivated accounts keep a row with a scrambled address (see deletePortalUser).
+  const users = (authList?.users ?? []).filter((u) => !u.deleted_at);
+  return users.map((u) => {
     const profile = profileById.get(u.id);
     return {
       id: u.id,
@@ -523,15 +525,61 @@ export async function assignPortalUserRole(
   return { ok: true };
 }
 
-export async function removePortalUserRole(userRoleId: string) {
+/**
+ * Refuses a change that would leave the site without an administrator. Returns the message to
+ * show, or null. Deactivated accounts keep their role rows, so they are not counted.
+ */
+async function lastAdminError(userId: string): Promise<string | null> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const [{ data: rows, error }, { data: authList, error: authErr }] = await Promise.all([
+    supabaseAdmin
+      .from("user_roles")
+      .select("user_id, role:role_id!inner(code)")
+      .eq("role.code", "admin")
+      .eq("status", "published")
+      .is("deleted_at", null),
+    supabaseAdmin.auth.admin.listUsers({ perPage: 1000 }),
+  ]);
+  if (error || authErr) {
+    return `Nothing was changed. The list of administrators could not be checked: ${(error ?? authErr)?.message}`;
+  }
+  const active = new Set(authList.users.filter((u) => !u.deleted_at).map((u) => u.id));
+  const admins = new Set(rows.map((r) => r.user_id).filter((id) => active.has(id)));
+  return admins.has(userId) && admins.size === 1
+    ? "Nothing was changed. This is the only administrator left. Make someone else an administrator first."
+    : null;
+}
+
+export async function removePortalUserRole(
+  userRoleId: string,
+): Promise<ActionResult<{ ok: true }>> {
   const admin = await assertGlobalAdmin();
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+  const { data: grant, error: grantErr } = await supabaseAdmin
+    .from("user_roles")
+    .select("user_id, role:role_id(code)")
+    .eq("id", userRoleId)
+    .is("deleted_at", null)
+    .maybeSingle();
+  if (grantErr) return { error: grantErr.message };
+  if (!grant) return { error: "This access was already removed. Reload the page." };
+  if (grant.role?.code === "admin") {
+    if (grant.user_id === admin.id) {
+      return {
+        error:
+          "Nothing was changed. You cannot remove your own Administrator role. Ask another administrator to do it.",
+      };
+    }
+    const lastErr = await lastAdminError(grant.user_id);
+    if (lastErr) return { error: lastErr };
+  }
 
   const { error } = await supabaseAdmin
     .from("user_roles")
     .update({ deleted_at: new Date().toISOString(), deleted_by: admin.id, status: "archived" })
     .eq("id", userRoleId);
-  if (error) throw new Error(error.message);
+  if (error) return { error: error.message };
 
   return { ok: true };
 }
@@ -541,8 +589,7 @@ export async function removePortalUserRole(userRoleId: string) {
 // section grants alone still confer direct REST-API write powers), tagging
 // each row in metadata so enabling restores exactly these rows and never
 // resurrects grants an admin deliberately removed (the unique constraints on
-// both tables are inert over NULL scope ids, so removed and re-granted rows
-// can coexist).
+// both tables only cover live rows, so removed and re-granted rows can coexist).
 export async function setPortalUserAccessEnabled(
   userId: string,
   enabled: boolean,
@@ -581,12 +628,22 @@ export async function setPortalUserAccessEnabled(
             metadata: metadata as Json,
           })
           .eq("id", row.id);
-        if (updateErr) throw new Error(updateErr.message);
+        if (updateErr?.code === "23505") {
+          // They already have the same grant, so this copy stays off for good.
+          const { error: untagErr } = await supabaseAdmin
+            .from(table)
+            .update({ metadata: metadata as Json })
+            .eq("id", row.id);
+          if (untagErr) throw new Error(untagErr.message);
+        } else if (updateErr) throw new Error(updateErr.message);
       }
     }
 
     return { ok: true };
   }
+
+  const lastErr = await lastAdminError(userId);
+  if (lastErr) return { error: lastErr };
 
   const now = new Date().toISOString();
   for (const table of tables) {
@@ -677,6 +734,8 @@ export async function deletePortalUser(userId: string): Promise<ActionResult<{ o
   if (userId === admin.id) {
     return { error: "You cannot delete your own account." };
   }
+  const lastErr = await lastAdminError(userId);
+  if (lastErr) return { error: lastErr };
 
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { error } = await supabaseAdmin.auth.admin.deleteUser(userId, true);

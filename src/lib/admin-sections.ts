@@ -182,23 +182,62 @@ export const ROUTE_SECTION_MAP: Record<string, string[]> = {
   "/admin/tables/library_info_items": ["library"],
 };
 
+// Pages where a section grant limited to a department or college can save. The write policies
+// of these tables look at the row's own department or college. The other section pages edit
+// records that belong to nobody in particular, so such a grant does not open them.
+const DEPARTMENT_SECTION_ROUTES = [
+  "/admin/posts",
+  "/admin/events",
+  "/admin/academic-calendars",
+  "/admin/tables/mous",
+];
+const SECTION_ROUTES_BY_SCOPE: Record<string, readonly string[]> = {
+  department: DEPARTMENT_SECTION_ROUTES,
+  college: [
+    ...DEPARTMENT_SECTION_ROUTES,
+    "/admin/tables/committees",
+    "/admin/tables/committee_members",
+    "/admin/coe",
+    "/admin/nss-ncc",
+  ],
+};
+
+export interface SectionGrant {
+  code: string;
+  scope_type: string;
+}
+
+/** Does one of the user's section grants open this page, and let them save on it? */
+export function hasRouteSectionGrant(pathname: string, grants: readonly SectionGrant[]): boolean {
+  const prefix = routeSectionPrefix(pathname);
+  if (!prefix) return false;
+  return grants.some((grant) => {
+    if (!ROUTE_SECTION_MAP[prefix].includes(grant.code)) return false;
+    const limitedTo = SECTION_ROUTES_BY_SCOPE[grant.scope_type];
+    if (!limitedTo) return true;
+    // Events: only News & Events looks at the event's department.
+    if (prefix === "/admin/events") return grant.code === "news_events";
+    return limitedTo.includes(prefix);
+  });
+}
+
 // Longest-prefix match so a route like "/admin/tables/board_members/new"
 // still resolves to the same sections as its list page.
-export function getRouteSections(pathname: string): string[] {
+function routeSectionPrefix(pathname: string): string | null {
   let bestMatch: string | null = null;
   for (const prefix of Object.keys(ROUTE_SECTION_MAP)) {
     if (pathname === prefix || pathname.startsWith(`${prefix}/`)) {
       if (!bestMatch || prefix.length > bestMatch.length) bestMatch = prefix;
     }
   }
-  return bestMatch ? ROUTE_SECTION_MAP[bestMatch] : [];
+  return bestMatch;
 }
 
 // Combined route guard: a section grant can unlock a route that would
 // otherwise be global-only, but it never takes away access the ordinary
 // scope-tier logic already grants (e.g. a college_admin reaching a
 // scope-aware table like committees without needing an explicit grant).
-// Takes primitive scope level + section codes (not an AdminUser) so this
+// Takes the scope level + section grants (not an AdminUser) so this
 // stays importable from client components without pulling in server-only
 // auth code.
 //
@@ -209,10 +248,9 @@ export function getRouteSections(pathname: string): string[] {
 export function isRouteAllowedForUser(
   pathname: string,
   level: string,
-  sectionCodes: string[],
+  sectionGrants: readonly SectionGrant[],
 ): boolean {
-  const sections = getRouteSections(pathname);
-  if (sections.some((s) => sectionCodes.includes(s))) return true;
+  if (hasRouteSectionGrant(pathname, sectionGrants)) return true;
 
   if (level === "global") return true;
   if (level === "section") return pathname === "/admin";

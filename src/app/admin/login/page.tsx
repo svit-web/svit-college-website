@@ -119,6 +119,15 @@ function AdminLoginForm() {
 
         {/* Card */}
         <div className="rounded-2xl border border-white/10 bg-white/95 backdrop-blur-xl p-8 shadow-2xl shadow-black/20">
+          {searchParams.get("error") === "no-access" && (
+            <p
+              role="alert"
+              className="mb-5 rounded-lg border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-800"
+            >
+              This account does not have access to the admin panel, so you were signed out. Ask a
+              website administrator to give it access, or sign in with another account.
+            </p>
+          )}
           <button
             type="button"
             onClick={handleGoogleSignIn}

@@ -37,6 +37,7 @@ import {
   type Tables,
   type TablesInsert,
 } from "@/integrations/supabase/types";
+import { mustChange } from "@/lib/admin-write";
 
 type Enums = Database["public"]["Enums"];
 
@@ -431,11 +432,9 @@ function HomepageItemsManager({ userId }: { userId: string | undefined }) {
       };
 
       if (editingItem) {
-        const { error } = await supabase
-          .from("homepage_items")
-          .update(payload)
-          .eq("id", editingItem.id);
-        if (error) throw error;
+        await mustChange(
+          supabase.from("homepage_items").update(payload).eq("id", editingItem.id).select("id"),
+        );
         toast.success("Item updated!");
       } else {
         const { error } = await supabase
@@ -453,14 +452,18 @@ function HomepageItemsManager({ userId }: { userId: string | undefined }) {
 
   async function handleDelete(item: HomepageItem) {
     if (!confirm("Delete this item? It will move to the trash.")) return;
-    const { error } = await supabase
-      .from("homepage_items")
-      .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
-      .eq("id", item.id);
-    if (error) toast.error(error.message);
-    else {
-      toast.success("Deleted!");
+    try {
+      await mustChange(
+        supabase
+          .from("homepage_items")
+          .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
+          .eq("id", item.id)
+          .select("id"),
+      );
+      toast.success("Moved to trash.");
       loadItems();
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   }
 
