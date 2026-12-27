@@ -68,14 +68,44 @@ async function uploadViaClientCompression(
   };
 }
 
+// Uploads that have not finished, for the Save buttons (see useUploading).
+let running = 0;
+const listeners = new Set<() => void>();
+
+export function uploadsInProgress(): number {
+  return running;
+}
+
+export function subscribeToUploads(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+function countUpload(change: 1 | -1) {
+  running += change;
+  for (const listener of listeners) listener();
+}
+
 export async function uploadMediaFile(
   file: File,
   options: UploadMediaFileOptions,
 ): Promise<UploadMediaFileResult> {
+  countUpload(1);
+  try {
+    return await upload(file, options);
+  } finally {
+    countUpload(-1);
+  }
+}
+
+// Redrawing these on a canvas would keep one frame of a GIF and turn an SVG into pixels.
+const KEEP_AS_IS = new Set(["image/gif", "image/svg+xml"]);
+
+async function upload(file: File, options: UploadMediaFileOptions): Promise<UploadMediaFileResult> {
   const { bucketName, folderPrefix } = options;
   const fileName = buildFileName(file, folderPrefix);
 
-  if (!file.type.startsWith("image/")) {
+  if (!file.type.startsWith("image/") || KEEP_AS_IS.has(file.type)) {
     return uploadRawFile(file, bucketName, fileName);
   }
 

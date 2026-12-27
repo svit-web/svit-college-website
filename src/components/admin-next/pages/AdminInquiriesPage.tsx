@@ -25,6 +25,7 @@ import {
 } from "@/integrations/supabase/types";
 import { errorMessage } from "@/lib/errors";
 import { mustChange } from "@/lib/admin-write";
+import { EditConflictError, saveRecord } from "@/lib/save-record";
 import { fetchAll } from "@/lib/fetch-all";
 
 const WHITESPACE_REGEX = /\s+/g;
@@ -149,8 +150,11 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
     }
   }
 
+  const [savingForm, setSavingForm] = useState(false);
+
   const handleSaveForm = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSavingForm(true);
     try {
       let parsedFields: Json = [];
       try {
@@ -171,16 +175,20 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
         slug: formConfigFields.slug.trim().toLowerCase().replace(WHITESPACE_REGEX, "-"),
         fields_config: parsedFields,
         recipient_emails: emailsArray,
-        status: "published",
       };
 
       if (editingForm) {
-        await mustChange(
-          supabase.from("inquiry_forms").update(payload).eq("id", editingForm.id).select("id"),
-        );
+        // The status is left alone, so editing a draft form does not publish it.
+        await saveRecord(supabase, "inquiry_forms", {
+          id: editingForm.id,
+          loaded: editingForm,
+          edited: payload,
+        });
         toast.success("Form definition modified successfully!");
       } else {
-        const { error } = await supabase.from("inquiry_forms").insert(payload);
+        const { error } = await supabase
+          .from("inquiry_forms")
+          .insert({ ...payload, status: "published" });
         if (error) throw error;
         toast.success("New Form configuration created!");
       }
@@ -189,7 +197,10 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
       setEditingForm(null);
       loadForms();
     } catch (err) {
-      toast.error(errorMessage(err));
+      toast.error(errorMessage(err), { duration: 8000 });
+      if (err instanceof EditConflictError) loadForms();
+    } finally {
+      setSavingForm(false);
     }
   };
 
@@ -208,7 +219,7 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
 
   const handleDeleteForm = async (form: InquiryFormNode) => {
     const confirmed = window.confirm(
-      "Are you sure you want to delete this form template? All submissions received through it will be permanently deleted too.",
+      "Move this form to the trash? Visitors can no longer send it. The submissions already received are kept, and the form can be restored from Trash.",
     );
     if (!confirmed) return;
 
@@ -220,7 +231,7 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
           .eq("id", form.id)
           .select("id"),
       );
-      toast.success("Form template deleted.");
+      toast.success("Form moved to trash.");
       loadForms();
     } catch (err) {
       toast.error(errorMessage(err));
@@ -645,9 +656,10 @@ export function AdminInquiriesPage({ admin }: { admin: AdminUser }) {
                 </button>
                 <button
                   type="submit"
-                  className="rounded bg-crimson px-4 py-2 text-xs font-semibold text-white hover:bg-crimson/90"
+                  disabled={savingForm}
+                  className="rounded bg-crimson px-4 py-2 text-xs font-semibold text-white hover:bg-crimson/90 disabled:opacity-50"
                 >
-                  {editingForm ? "Save Changes" : "Create Form"}
+                  {savingForm ? "Saving..." : editingForm ? "Save Changes" : "Create Form"}
                 </button>
               </div>
             </form>

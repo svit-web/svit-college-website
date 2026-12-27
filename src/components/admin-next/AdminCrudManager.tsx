@@ -15,6 +15,10 @@ import {
 import { SearchableCombobox } from "./SearchableCombobox";
 import { EventReusePicker, type ReuseSource } from "./EventReusePicker";
 import { sendPasswordResetForUser } from "@/app/admin/actions";
+import { writeAuditLog } from "@/lib/audit-log";
+import { containsPattern } from "@/lib/like-pattern";
+import { EditConflictError, saveRecord } from "@/lib/save-record";
+import { useUploading } from "@/hooks/useUploading";
 import { useUserScope, type ScopeLevel } from "@/hooks/useUserScope";
 import { GLOBAL_ONLY_TABLE_IDS, hasRouteSectionGrant } from "@/lib/admin-sections";
 import { EVENT_TYPE_LABELS } from "@/lib/event-types";
@@ -63,7 +67,7 @@ import { toast } from "sonner";
 import { NEW_ENTRY_IMAGE_FIT } from "@/lib/entry";
 import { errorMessage, NOTHING_SAVED_MESSAGE } from "@/lib/errors";
 import { toJson } from "@/lib/json";
-import type { Database, Json, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
+import type { Database, Json, TablesUpdate } from "@/integrations/supabase/types";
 import { mustChange } from "@/lib/admin-write";
 import { chunk } from "@/lib/batch";
 import { copyAlbumPhotos, createEntryAlbum } from "@/lib/entry-album";
@@ -178,6 +182,32 @@ function inputValue(value: unknown): string | number {
 function textValue(value: unknown): string {
   if (typeof value === "string") return value;
   return typeof value === "number" && value !== 0 ? String(value) : "";
+}
+
+// What an admin would type to find a record.
+const SEARCH_COLUMNS = [
+  "name",
+  "code",
+  "slug",
+  "title",
+  "company_name",
+  "student_name",
+  "batch_year",
+  "partner_organization",
+  "organization",
+  "first_name",
+  "last_name",
+  "email",
+  "employee_code",
+  "label",
+  "phone",
+];
+
+/** The columns the search box looks in; every text column when a table has none of the usual ones. */
+function searchColumns(columns: SchemaColumn[]): string[] {
+  const text = columns.filter((c) => c.type === "text" || c.type.startsWith("character"));
+  const usual = text.filter((c) => SEARCH_COLUMNS.includes(c.name));
+  return (usual.length > 0 ? usual : text).map((c) => c.name);
 }
 
 const TRAILING_ID_REGEX = /_id$/;
@@ -749,6 +779,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
   const [schemaLoading, setSchemaLoading] = useState(true);
   const [dataLoading, setDataLoading] = useState(false);
   const [mutating, setMutating] = useState(false);
+  const uploading = useUploading();
 
   const [schema, setSchema] = useState<TableSchema | null>(null);
   const [records, setRecords] = useState<CrudRow[]>([]);
@@ -1112,14 +1143,10 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
       }
 
       if (debouncedSearch) {
-        const searchFilters: string[] = [];
-        if (cols.includes("name")) searchFilters.push(`name.ilike.%${debouncedSearch}%`);
-        if (cols.includes("code")) searchFilters.push(`code.ilike.%${debouncedSearch}%`);
-        if (cols.includes("slug")) searchFilters.push(`slug.ilike.%${debouncedSearch}%`);
-        if (cols.includes("title")) searchFilters.push(`title.ilike.%${debouncedSearch}%`);
-
-        if (searchFilters.length > 0) {
-          query = query.or(searchFilters.join(","));
+        const pattern = containsPattern(debouncedSearch);
+        const searchable = searchColumns(schema.columns);
+        if (searchable.length > 0) {
+          query = query.or(searchable.map((column) => `${column}.ilike.${pattern}`).join(","));
         }
       }
 
@@ -1299,18 +1326,16 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
     oldValues: CrudRow | null,
     newValues: CrudRow | null,
   ) => {
-    try {
-      await supabase.from("audit_logs").insert({
+    await writeAuditLog(supabase, [
+      {
         user_id: admin.id,
         action,
         table_name: tableId,
         record_id: recordId,
         old_values: toJson(oldValues || {}),
         new_values: toJson(newValues || {}),
-      } satisfies TablesInsert<"audit_logs">);
-    } catch (err) {
-      console.error("Failed to write to audit_logs:", err);
-    }
+      },
+    ]);
   };
 
   const buildPayload = (activeSchema: TableSchema): CrudRow => {
@@ -1475,21 +1500,16 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
     if (editingRecord) {
       const pkVal = String(editingRecord[activeSchema.primary_key]);
 
-      if (activeSchema.columns.some((c) => c.name === "updated_by")) {
-        payload.updated_by = admin.id;
-      }
+      const updated = await saveRecord<CrudRow>(supabase, table, {
+        id: pkVal,
+        loaded: editingRecord,
+        edited: payload,
+        stamp: activeSchema.columns.some((c) => c.name === "updated_by")
+          ? { updated_by: admin.id }
+          : {},
+      });
 
-      // payload is built from the live column list, so it is taken as the
-      // table's update type here; Postgres and RLS still check the write.
-      const [updated] = await mustChange<CrudRow>(
-        supabase
-          .from(table)
-          .update(payload as TablesUpdate<TableName>)
-          .eq(activeSchema.primary_key, pkVal)
-          .select(),
-      );
-
-      await logAuditAction("UPDATE", pkVal, editingRecord, payload);
+      await logAuditAction("UPDATE", pkVal, editingRecord, updated);
       return updated;
     }
 
@@ -1530,7 +1550,11 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
       try {
         saved = await persistRecord(schema, payload);
       } catch (err) {
-        if (newSeoId) await supabase.from("seo_metadata").delete().eq("id", newSeoId);
+        if (newSeoId) {
+          // Only a leftover row nobody points at, so the admin does not need to know.
+          const { error } = await supabase.from("seo_metadata").delete().eq("id", newSeoId);
+          if (error) console.error("Could not remove unused SEO settings:", error);
+        }
         throw err;
       }
 
@@ -1589,7 +1613,9 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
       }
     } catch (err) {
       console.error("Mutation failed:", err);
-      toast.error(`Save failed: ${errorMessage(err)}`);
+      toast.error(errorMessage(err), { duration: 8000 });
+      // Opening the record again must show what the other person saved.
+      if (err instanceof EditConflictError) loadData();
     } finally {
       setMutating(false);
     }
@@ -1732,7 +1758,8 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
     }
 
     if (changedIds.size === 0) return;
-    const { error: auditError } = await supabase.from("audit_logs").insert(
+    await writeAuditLog(
+      supabase,
       rows
         .filter((row) => changedIds.has(String(row[pk])))
         .map((row) => ({
@@ -1747,10 +1774,8 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
               : softDelete
                 ? { deleted_at: new Date().toISOString() }
                 : null,
-        })) satisfies TablesInsert<"audit_logs">[],
+        })),
     );
-    // Best effort: the change itself already succeeded, but don't hide a broken trail.
-    if (auditError) console.error("Failed to write audit log", auditError);
   };
 
   const handleResetPassword = async (record: CrudRow) => {
@@ -2705,11 +2730,13 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                 </button>
                 <button
                   type="submit"
-                  disabled={mutating}
+                  disabled={mutating || uploading}
                   className="flex items-center gap-2 rounded bg-crimson px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-crimson/20 hover:bg-crimson/90 disabled:opacity-50 transition"
                 >
-                  {mutating && <Loader2 className="h-4 w-4 animate-spin" />}
-                  <span>{editingRecord ? "Save Changes" : "Create Record"}</span>
+                  {(mutating || uploading) && <Loader2 className="h-4 w-4 animate-spin" />}
+                  <span>
+                    {uploading ? "Uploading..." : editingRecord ? "Save Changes" : "Create Record"}
+                  </span>
                 </button>
               </div>
             </form>

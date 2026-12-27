@@ -531,8 +531,9 @@ function toLabCard(
     subtitle: lab.accent_color,
     description: lab.description,
     cardPhotoUrl: album?.coverUrl ?? null,
-    hasDetailPage: lab.has_detail_page,
-    detailHref: lab.has_detail_page ? `/departments/${deptCode}/labs/${lab.slug}` : null,
+    hasDetailPage: lab.has_detail_page && !!lab.slug,
+    detailHref:
+      lab.has_detail_page && lab.slug ? `/departments/${deptCode}/labs/${lab.slug}` : null,
     album,
   };
 }

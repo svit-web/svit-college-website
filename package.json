@@ -9,6 +9,7 @@
     "build": "next build && tsx scripts/build-search-index.ts",
     "start": "next start",
     "lint": "eslint .",
+    "test": "tsx --test tests/*.test.ts",
     "format": "prettier --write .",
     "search:index": "tsx scripts/build-search-index.ts"
   },

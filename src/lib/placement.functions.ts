@@ -434,11 +434,39 @@ export async function savePlacementContent(
 ): Promise<string[]> {
   const cell = overviewFields(data);
   const recruiters = withListOrder(data.recruiters);
+  const students = changedRows(data.placedStudents, loaded.placedStudents);
+  const changedRecruiters = changedRows(recruiters, loaded.recruiters);
+
+  // Refuse to overwrite something another admin changed since this screen loaded.
+  const latest = await getPlacementContent({ includeDrafts: true });
+  const latestCell = overviewFields(latest);
+  const loadedCell = overviewFields(loaded);
+  const conflicts = [
+    ...(!sameJson(cell, loadedCell) &&
+    !sameJson(latestCell, loadedCell) &&
+    !sameJson(latestCell, cell)
+      ? ["the page texts and settings"]
+      : []),
+    ...changedElsewhere(students, loaded.placedStudents, latest.placedStudents).map(
+      (s) => s.studentName,
+    ),
+    // The position changes for many logos at once when one is moved, so it is not compared.
+    ...changedElsewhere(
+      changedRecruiters.map(withoutOrder),
+      loaded.recruiters.map(withoutOrder),
+      latest.recruiters.map(withoutOrder),
+    ).map((r) => r.companyName),
+  ];
+  if (conflicts.length > 0) {
+    throw new Error(
+      `Nothing was saved. Someone else changed ${conflicts.join(", ")} after you opened this page. Copy your text, reload the page and add your change again.`,
+    );
+  }
 
   const { data: skipped, error } = await createNextBrowserClient().rpc("save_placement_changes", {
-    p_cell: sameJson(cell, overviewFields(loaded)) ? null : toJson(cell),
-    p_students: toJson(changedRows(data.placedStudents, loaded.placedStudents)),
-    p_recruiters: toJson(changedRows(recruiters, loaded.recruiters)),
+    p_cell: sameJson(cell, loadedCell) ? null : toJson(cell),
+    p_students: toJson(students),
+    p_recruiters: toJson(changedRecruiters),
     p_removed_student_ids: removedIds(data.placedStudents, loaded.placedStudents),
     p_removed_recruiter_ids: removedIds(data.recruiters, loaded.recruiters),
   });
@@ -476,6 +504,19 @@ function withListOrder(recruiters: RecruiterItem[]): RecruiterItem[] {
 function changedRows<T extends { id: string }>(rows: T[], loaded: T[]): T[] {
   const before = new Map(loaded.map((r) => [r.id, r]));
   return rows.filter((r) => !sameJson(r, before.get(r.id)));
+}
+
+const withoutOrder = ({ sortOrder: _sortOrder, ...recruiter }: RecruiterItem) => recruiter;
+
+/** The edited rows whose stored version is no longer the one that was loaded here. */
+function changedElsewhere<T extends { id: string }>(edited: T[], loaded: T[], latest: T[]): T[] {
+  const before = new Map(loaded.map((r) => [r.id, r]));
+  const now = new Map(latest.map((r) => [r.id, r]));
+  return edited.filter((row) => {
+    const was = before.get(row.id);
+    const is = now.get(row.id);
+    return was && is && !sameJson(row, was) && !sameJson(is, was) && !sameJson(is, row);
+  });
 }
 
 function removedIds(rows: { id: string }[], loaded: { id: string }[]): string[] {

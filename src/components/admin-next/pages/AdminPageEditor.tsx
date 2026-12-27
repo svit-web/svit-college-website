@@ -25,6 +25,7 @@ import {
 } from "@/lib/page-metadata-validation";
 import type { Tables } from "@/integrations/supabase/types";
 import { errorMessage } from "@/lib/errors";
+import { useUploading } from "@/hooks/useUploading";
 import { toJson } from "@/lib/json";
 import { savePageMetadata } from "@/lib/save-page-metadata";
 
@@ -63,6 +64,7 @@ export function AdminPageEditor({
   // draft survives re-renders; save is blocked until it parses.
   const [metadata, setMetadata] = useState<JsonObject | string>({});
   const [saving, setSaving] = useState(false);
+  const uploading = useUploading();
 
   useEffect(() => {
     load();
@@ -165,7 +167,7 @@ export function AdminPageEditor({
           </span>
           <button
             onClick={handleSave}
-            disabled={saving}
+            disabled={saving || uploading}
             className="flex items-center gap-2 rounded bg-crimson px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-crimson/20 hover:bg-crimson/90 disabled:opacity-50"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}

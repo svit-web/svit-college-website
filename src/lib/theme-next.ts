@@ -2,14 +2,18 @@
 // browser with the admin's session so RLS decides who may write
 // (global admins and the Home Page section) — matches the rest of the admin panel's write pattern.
 import { createClient } from "@/app/lib/supabase/client";
+import { parseHeroAppearance } from "@/lib/theme.functions";
 import { DEFAULT_HERO_APPEARANCE, type HeroAppearance } from "@/lib/theme";
-import { toJson } from "@/lib/json";
-import { mustChange } from "@/lib/admin-write";
+import { saveSetting } from "@/lib/save-record";
 
 const HERO_APPEARANCE_KEY = "hero_appearance";
 const HEX_COLOR_REGEX = /^#[0-9a-fA-F]{6}$/;
 
-export async function setHeroAppearance(appearance: HeroAppearance): Promise<HeroAppearance> {
+export async function setHeroAppearance(
+  appearance: HeroAppearance,
+  /** What the form was opened with. */
+  loaded: HeroAppearance,
+): Promise<HeroAppearance> {
   const supabase = createClient();
   const clamp = (n: unknown, min: number, max: number, fallback: number) =>
     typeof n === "number" && Number.isFinite(n)
@@ -37,15 +41,12 @@ export async function setHeroAppearance(appearance: HeroAppearance): Promise<Her
     heroBlurPx: clamp(appearance.heroBlurPx, 0, 20, DEFAULT_HERO_APPEARANCE.heroBlurPx),
   };
 
-  // An update, not an upsert: an upsert is also checked as a new row, and only a global
-  // admin may create settings. The row exists and belongs to the Home Page section.
-  await mustChange(
-    supabase
-      .from("app_settings")
-      .update({ value: toJson(payload), updated_at: new Date().toISOString() })
-      .eq("key", HERO_APPEARANCE_KEY)
-      .select("key"),
-  );
+  await saveSetting(supabase, {
+    key: HERO_APPEARANCE_KEY,
+    loaded,
+    edited: payload,
+    parse: parseHeroAppearance,
+  });
 
   return payload;
 }

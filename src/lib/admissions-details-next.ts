@@ -3,7 +3,7 @@
 // scoped admin, or the 'admissions' section grant) — same pattern as
 // scholarships-next.ts / AdminCrudManager.
 import { createClient } from "@/app/lib/supabase/client";
-import { mustChange } from "@/lib/admin-write";
+import { saveRecord } from "@/lib/save-record";
 
 export interface AdmissionsDetailsUpdate {
   id: string;
@@ -14,14 +14,12 @@ export interface AdmissionsDetailsUpdate {
   brochure_file_url: string | null;
 }
 
-export async function updateCourseAdmissionsDetails(input: AdmissionsDetailsUpdate): Promise<void> {
+export async function updateCourseAdmissionsDetails(
+  input: AdmissionsDetailsUpdate,
+  /** The course as it was when the form was opened. */
+  opened: object,
+): Promise<void> {
   const supabase = createClient();
   const { id, ...fields } = input;
-  await mustChange(
-    supabase
-      .from("courses")
-      .update({ ...fields, updated_at: new Date().toISOString() })
-      .eq("id", id)
-      .select("id"),
-  );
+  await saveRecord(supabase, "courses", { id, loaded: opened, edited: fields });
 }

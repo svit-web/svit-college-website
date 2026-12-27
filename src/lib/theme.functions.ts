@@ -15,7 +15,7 @@ export {
 
 const HERO_APPEARANCE_KEY = "hero_appearance";
 
-function parseHeroAppearance(value: unknown): HeroAppearance {
+export function parseHeroAppearance(value: unknown): HeroAppearance {
   const v = (value ?? {}) as Partial<HeroAppearance>;
   return {
     heroImageOpacity: v.heroImageOpacity ?? DEFAULT_HERO_APPEARANCE.heroImageOpacity,

@@ -2,8 +2,7 @@
 
 Fixes the public page items under "Batch 3" in `docs/audits/2026-12-25-admin-and-site-bug-audit.md`.
 
-Migration (self-hosted production): `20261227150000_public_hide_items_of_hidden_departments.sql`, **not applied yet**.
-The code does not depend on it.
+Migration (self-hosted production): `20261227150000_public_hide_items_of_hidden_departments.sql`, applied 2026-12-28.
 
 ## Rules
 - **"Today" is the date in India**: use `todayInIndia()` (`src/lib/india-date.ts`) to compare event and expiry dates,
@@ -12,7 +11,7 @@ The code does not depend on it.
 - **Every head of department** is shown at the top of the staff page.
 - Staff with no designation show none. Under half a year of experience shows nothing.
 - Old `/Home/StaffDetails/...` links go to `/colleges`.
-- After the migration, visitors see the events, news, achievements, labs, courses, clubs, albums and staff of a
+- Visitors see the events, news, achievements, labs, courses, clubs, albums and staff of a
   department only while that department is published. Placed students and MoUs stay.
 
 ## Verify

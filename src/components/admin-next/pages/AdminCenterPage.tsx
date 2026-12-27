@@ -15,6 +15,7 @@ import {
   Trash2,
   type LucideIcon,
 } from "lucide-react";
+import { TabPanel } from "@/components/admin-next/TabPanel";
 import { EntryPhotosEditor } from "@/components/admin-next/EntryPhotosEditor";
 import { CENTER_MEMBER_GROUP_OPTIONS, CENTER_PROGRAM_TYPE_OPTIONS } from "@/lib/admin-option-sets";
 import {
@@ -158,12 +159,25 @@ export function AdminCenterPage({
             ))}
           </div>
 
-          {tab === "overview" && <OverviewTab center={center} onSaved={reload} />}
-          {tab === "highlights" && <HighlightsTab center={center} onSaved={reload} />}
-          {tab === "lab" && <LabTab center={center} onSaved={reload} />}
-          {tab === "equipment" && <EquipmentTab centerId={center.id} />}
-          {tab === "programs" && <ProgramsTab centerId={center.id} />}
-          {tab === "team" && <TeamTab centerId={center.id} />}
+          <TabPanel active={tab === "overview"}>
+            <OverviewTab center={center} onSaved={reload} />
+          </TabPanel>
+          <TabPanel active={tab === "highlights"}>
+            <HighlightsTab center={center} onSaved={reload} />
+          </TabPanel>
+          <TabPanel active={tab === "lab"}>
+            <LabTab center={center} onSaved={reload} />
+          </TabPanel>
+          <TabPanel active={tab === "equipment"}>
+            <EquipmentTab centerId={center.id} />
+          </TabPanel>
+          <TabPanel active={tab === "programs"}>
+            <ProgramsTab centerId={center.id} />
+          </TabPanel>
+          <TabPanel active={tab === "team"}>
+            <TeamTab centerId={center.id} />
+          </TabPanel>
+          {/* Every change here is saved at once, so there is nothing to lose. */}
           {(tab === "mous" || tab === "events" || tab === "achievements") && (
             <LinkTab key={tab} table={tab} centerId={center.id} title={title} />
           )}
@@ -190,7 +204,7 @@ function HealthBanner({
   async function fix() {
     setFixing(true);
     try {
-      await updateCenter(center.id, { status: "published" });
+      await updateCenter(center, { status: "published" });
       toast.success(`${title} is live again`);
       onFixed();
     } catch (e) {
@@ -227,21 +241,25 @@ function OverviewTab({ center, onSaved }: { center: CenterRow; onSaved: () => vo
   });
   const [albumId, setAlbumId] = useState(center.album_id);
   const [saving, setSaving] = useState(false);
+  // What this tab was filled from, to notice changes by someone else.
+  const [opened, setOpened] = useState(center);
 
   async function save() {
     if (!form.name.trim()) return toast.error("Name is required");
     setSaving(true);
     try {
-      await updateCenter(center.id, {
-        name: form.name.trim(),
-        subtitle: form.subtitle.trim() || null,
-        description: form.description.trim() || null,
-        status: form.status,
-      });
+      setOpened(
+        await updateCenter(opened, {
+          name: form.name.trim(),
+          subtitle: form.subtitle.trim() || null,
+          description: form.description.trim() || null,
+          status: form.status,
+        }),
+      );
       toast.success("Overview saved");
       onSaved();
     } catch (e) {
-      toast.error(errorMessage(e, "Save failed"));
+      toast.error(errorMessage(e, "Save failed"), { duration: 8000 });
     } finally {
       setSaving(false);
     }
@@ -320,6 +338,8 @@ function HighlightsTab({ center, onSaved }: { center: CenterRow; onSaved: () => 
     })),
   );
   const [saving, setSaving] = useState(false);
+  // What this tab was filled from, to notice changes by someone else.
+  const [opened, setOpened] = useState(center);
 
   const update = (i: number, patch: Partial<{ title: string; description: string }>) =>
     setItems((prev) => prev.map((it, j) => (j === i ? { ...it, ...patch } : it)));
@@ -330,11 +350,11 @@ function HighlightsTab({ center, onSaved }: { center: CenterRow; onSaved: () => 
       .filter((h) => h.title);
     setSaving(true);
     try {
-      await updateCenter(center.id, {}, { highlights: clean });
+      setOpened(await updateCenter(opened, {}, { highlights: clean }));
       toast.success("Highlights saved");
       onSaved();
     } catch (e) {
-      toast.error(errorMessage(e, "Save failed"));
+      toast.error(errorMessage(e, "Save failed"), { duration: 8000 });
     } finally {
       setSaving(false);
     }
@@ -405,6 +425,8 @@ function LabTab({ center, onSaved }: { center: CenterRow; onSaved: () => void })
     Object.fromEntries(LAB_FIELDS.map((f) => [f.key, String(center.metadata?.lab?.[f.key] ?? "")])),
   );
   const [saving, setSaving] = useState(false);
+  // What this tab was filled from, to notice changes by someone else.
+  const [opened, setOpened] = useState(center);
 
   async function save() {
     const lab = Object.fromEntries(
@@ -415,11 +437,11 @@ function LabTab({ center, onSaved }: { center: CenterRow; onSaved: () => void })
     if (Object.keys(lab).length > 0 && !lab.name) return toast.error("Lab name is required");
     setSaving(true);
     try {
-      await updateCenter(center.id, {}, { lab });
+      setOpened(await updateCenter(opened, {}, { lab }));
       toast.success("Lab details saved");
       onSaved();
     } catch (e) {
-      toast.error(errorMessage(e, "Save failed"));
+      toast.error(errorMessage(e, "Save failed"), { duration: 8000 });
     } finally {
       setSaving(false);
     }
@@ -702,12 +724,16 @@ function ListManager({
     }
     setSaving(true);
     try {
-      await upsertCenterRow(table, cleaned as ListRow);
+      await upsertCenterRow(
+        table,
+        cleaned as ListRow,
+        rows?.find((r) => r.id === editing.id),
+      );
       toast.success(editing.id ? "Saved" : "Added");
       setEditing(null);
       await load();
     } catch (e) {
-      toast.error(errorMessage(e, "Save failed"));
+      toast.error(errorMessage(e, "Save failed"), { duration: 8000 });
     } finally {
       setSaving(false);
     }

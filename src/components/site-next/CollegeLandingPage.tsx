@@ -70,10 +70,7 @@ export function CollegeLandingPage({
       <Hero college={college} appearance={appearance ?? DEFAULT_HERO_APPEARANCE} />
       <StatsStrip data={displayStats} />
       <ProgramsSection college={college} />
-      <AcademicCalendarsSection
-        college={college}
-        calendars={college.academicCalendars ?? []}
-      />
+      <AcademicCalendarsSection college={college} calendars={college.academicCalendars ?? []} />
       <VisionMissionSection college={college} />
       <TrustBand items={college.trustBadges} />
       <WhySection college={college} data={displayWhy} />
@@ -88,13 +85,7 @@ export function CollegeLandingPage({
 // Visibility, overlay tint and whole-photo Background Blur apply; several
 // photos crossfade like the homepage) with the shared paper fade down the left
 // for the text. No photo → a plain paper banner.
-function Hero({
-  college,
-  appearance,
-}: {
-  college: College;
-  appearance: HeroAppearance;
-}) {
+function Hero({ college, appearance }: { college: College; appearance: HeroAppearance }) {
   const photos = college.hero.photos;
   const fade = heroFadeStyles(appearance);
 

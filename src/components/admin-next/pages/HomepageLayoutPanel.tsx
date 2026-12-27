@@ -39,7 +39,7 @@ export function HomepageLayoutPanel({
   const save = async () => {
     setSaving(true);
     try {
-      const result = await saveHomepageLayout(layout, userId);
+      const result = await saveHomepageLayout(layout, saved, userId);
       setSaved(result);
       setLayout(result);
       toast.success("Homepage layout saved");

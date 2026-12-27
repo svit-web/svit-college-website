@@ -77,3 +77,19 @@ export const DEFAULT_CONTACT: ContactInfoSettings = {
   office_hours: { weekdays: "9:00 – 17:00", saturday: "9:00 – 13:00", sunday: "Closed" },
   social_links: {},
 };
+
+/** The saved contact details as the admin form shows them, with defaults for missing fields. */
+export function parseContactInfo(value: unknown): ContactInfoSettings {
+  const contact = (value ?? {}) as Partial<ContactInfoSettings>;
+  return {
+    phone: contact.phone ?? DEFAULT_CONTACT.phone,
+    email: contact.email ?? DEFAULT_CONTACT.email,
+    address: contact.address ?? DEFAULT_CONTACT.address,
+    full_name: contact.full_name || DEFAULT_CONTACT.full_name,
+    institute_name: contact.institute_name || DEFAULT_CONTACT.institute_name,
+    website_url: contact.website_url ?? DEFAULT_CONTACT.website_url,
+    map_iframe_url: contact.map_iframe_url ?? null,
+    office_hours: contact.office_hours ?? {},
+    social_links: contact.social_links ?? {},
+  };
+}

@@ -10,6 +10,9 @@ import { errorMessage } from "@/lib/errors";
 import { exactMatchPattern } from "@/lib/like-pattern";
 import { mustChange } from "@/lib/admin-write";
 
+/** 1 to 4 digits, a hyphen and the initials, such as 1265-NIC. Older codes start with letters: L226-LGS. */
+export const EMPLOYEE_CODE_REGEX = /^[A-Za-z]{0,3}\d{1,4}-[A-Za-z]{2,6}$/;
+
 export const FACULTY_CSV_HEADERS = [
   "first_name",
   "middle_name",
@@ -55,8 +58,8 @@ export function buildFacultyTemplateCsv(sampleDepartmentCode?: string): string {
     designation: "Assistant Professor",
     post: "",
     phone: "9876543210",
-    employee_code: "EMP1234",
-    muster_number: "0",
+    employee_code: "1265-JMD",
+    muster_number: "",
     qualification: "M.Tech",
     rank_group: "",
     gender: "",
@@ -222,11 +225,25 @@ export async function importFacultyCsv(
     try {
       const { data: existing, error: findErr } = await supabase
         .from("staff_profiles")
-        .select("id")
+        .select("id, employee_code")
         .ilike("email", exactMatchPattern(email))
         .is("deleted_at", null)
         .maybeSingle();
       if (findErr) throw findErr;
+
+      const employeeCode = (raw.employee_code || "").trim();
+      if (
+        employeeCode &&
+        employeeCode !== existing?.employee_code &&
+        !EMPLOYEE_CODE_REGEX.test(employeeCode)
+      ) {
+        summary.errors.push({
+          row: rowNum,
+          email,
+          message: `Invalid employee_code "${employeeCode}". Use a number, a hyphen and the initials, such as 1265-NIC.`,
+        });
+        continue;
+      }
 
       if (musterNumber !== null) {
         const clash = await findMusterConflict(supabase, musterNumber, [dept.id], existing?.id);

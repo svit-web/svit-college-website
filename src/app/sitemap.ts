@@ -211,7 +211,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }
   for (const l of labs) {
     const code = l.department_id && deptCodeById.get(l.department_id);
-    if (code) out.push(entry(`/departments/${code}/labs/${l.slug}`, 0.4, "monthly", l.updated_at));
+    if (code && l.slug)
+      out.push(entry(`/departments/${code}/labs/${l.slug}`, 0.4, "monthly", l.updated_at));
   }
   for (const c of centers) {
     if (CENTERS_WITH_OWN_PAGE.has(c.slug)) continue;

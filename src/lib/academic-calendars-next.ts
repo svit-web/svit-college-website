@@ -3,6 +3,7 @@
 // department, trust, institute, and section-grant write permissions.
 import { createClient } from "@/app/lib/supabase/client";
 import { uploadMediaFile } from "@/lib/upload-media-next";
+import { saveRecord } from "@/lib/save-record";
 import type { AcademicCalendar } from "@/lib/academic-calendars.functions";
 import { mustChange } from "@/lib/admin-write";
 
@@ -191,7 +192,9 @@ export async function uploadAcademicCalendarPdf(file: File): Promise<{
 
 export async function upsertAcademicCalendar(
   input: UpsertAcademicCalendarInput,
-): Promise<AcademicCalendar> {
+  /** The calendar as it was when the form was opened. */
+  opened?: AcademicCalendar,
+): Promise<void> {
   const supabase = createClient();
   const {
     data: { user },
@@ -202,29 +205,21 @@ export async function upsertAcademicCalendar(
   const table = (supabase as any).from("academic_calendars");
 
   if (id) {
-    const { data, error } = await table
-      .update({
-        ...fields,
-        updated_by: user?.id ?? null,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", id)
-      .select(ADMIN_CALENDAR_SELECT)
-      .single();
-    if (error) throw error;
-    return normalizeAdminCalendarRow(data as Record<string, unknown>);
+    await saveRecord(supabase, "academic_calendars", {
+      id,
+      loaded: opened ?? {},
+      edited: fields,
+      stamp: { updated_by: user?.id ?? null },
+    });
+    return;
   }
 
-  const { data, error } = await table
-    .insert({
-      ...fields,
-      created_by: user?.id ?? null,
-      updated_by: user?.id ?? null,
-    })
-    .select(ADMIN_CALENDAR_SELECT)
-    .single();
+  const { error } = await table.insert({
+    ...fields,
+    created_by: user?.id ?? null,
+    updated_by: user?.id ?? null,
+  });
   if (error) throw error;
-  return normalizeAdminCalendarRow(data as Record<string, unknown>);
 }
 
 export async function markAcademicCalendarAsLatest(id: string): Promise<void> {

@@ -100,9 +100,7 @@ export function PageTransition({ children }: { children: ReactNode }) {
           <motion.div
             key={pathname}
             initial={reduce ? false : { opacity: 1, x }}
-            animate={
-              !reduce && leaving ? { opacity: 0, x: -x } : { opacity: 1, x: 0 }
-            }
+            animate={!reduce && leaving ? { opacity: 0, x: -x } : { opacity: 1, x: 0 }}
             transition={reduce ? { duration: 0 } : { duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
           >
             {children}

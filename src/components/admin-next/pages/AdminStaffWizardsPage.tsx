@@ -34,6 +34,8 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Constants, type Database, type Json, type Tables } from "@/integrations/supabase/types";
 import { mustChange } from "@/lib/admin-write";
+import { saveRecord } from "@/lib/save-record";
+import { useUploading } from "@/hooks/useUploading";
 import { errorMessage } from "@/lib/errors";
 import type { AdminUser } from "@/app/lib/auth/admin";
 import {
@@ -41,6 +43,7 @@ import {
   importFacultyCsv,
   buildFacultyTemplateCsv,
   undoNewStaff,
+  EMPLOYEE_CODE_REGEX,
   type FacultyImportSummary,
 } from "@/lib/faculty-import";
 import { compareByMuster } from "@/lib/staff-order";
@@ -60,7 +63,6 @@ import {
 } from "@/lib/staff-achievements-import";
 import { normalizePhone } from "@/lib/phone";
 
-const EMPLOYEE_CODE_REGEX = /^\d{1,4}-[A-Za-z]{2,6}$/;
 const WHITESPACE_REGEX = /\s+/g;
 
 type AchievementType =
@@ -231,6 +233,11 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [generalForm, setGeneralForm] = useState<GeneralForm>({});
   const [generalSaving, setGeneralSaving] = useState(false);
+  // The profile as it was when the panel was opened, to notice changes by someone else.
+  const [openedProfile, setOpenedProfile] = useState<Tables<"staff_profiles"> | null>(null);
+  // One small form (department, achievement, tag) is being saved.
+  const [adding, setAdding] = useState(false);
+  const uploading = useUploading();
   const [assignments, setAssignments] = useState<StaffAssignment[]>([]);
   const [achievements, setAchievements] = useState<Tables<"staff_achievements">[]>([]);
   const [workExperience, setWorkExperience] = useState<Tables<"staff_work_experience">[]>([]);
@@ -425,6 +432,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       toast.error("Pick a department and designation.");
       return;
     }
+    setAdding(true);
     try {
       const { error } = await supabase.from("staff_department_assignments").insert({
         staff_id: staffId,
@@ -440,6 +448,8 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       await Promise.all([loadStaffList(), loadUnassignedStaff()]);
     } catch (err) {
       toast.error(errorMessage(err));
+    } finally {
+      setAdding(false);
     }
   }
 
@@ -462,11 +472,17 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
     }
   }
 
-  async function loadDetails(staffId: string) {
-    setDetailsLoading(true);
-    setEditingWorkExpId(null);
-    setConvertingLegacyExpId(null);
-    setNewWorkExperience(emptyWorkExperience);
+  /**
+   * Loads one person into the panel. `listsOnly` refreshes the departments, experience and
+   * achievements after one of them changed, and leaves everything typed in the panel alone.
+   */
+  async function loadDetails(staffId: string, { listsOnly = false } = {}) {
+    if (!listsOnly) {
+      setDetailsLoading(true);
+      setEditingWorkExpId(null);
+      setConvertingLegacyExpId(null);
+      setNewWorkExperience(emptyWorkExperience);
+    }
     try {
       const [
         { data: gen, error: genErr },
@@ -499,19 +515,22 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       ]);
       const firstErr = genErr || asgnErr || achvErr || workExpErr;
       if (firstErr) throw firstErr;
-      setGeneralForm(
-        gen
-          ? {
-              ...gen,
-              office_hours: parseOfficeHours(gen.office_hours),
-              social_links: parseSocialLinks(gen.social_links),
-            }
-          : {},
-      );
+      if (!listsOnly) {
+        setOpenedProfile(gen);
+        setGeneralForm(
+          gen
+            ? {
+                ...gen,
+                office_hours: parseOfficeHours(gen.office_hours),
+                social_links: parseSocialLinks(gen.social_links),
+              }
+            : {},
+        );
+        setExpertise(gen?.expertise || []);
+      }
       setAssignments(asgn || []);
       setAchievements(achv || []);
       setWorkExperience(workExp || []);
-      setExpertise(gen?.expertise || []);
     } catch (err) {
       toast.error(`Failed to load profile: ${errorMessage(err)}`);
     } finally {
@@ -757,37 +776,36 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
           return;
         }
       }
-      await mustChange(
-        supabase
-          .from("staff_profiles")
-          .update({
-            title: generalForm.title,
-            first_name: generalForm.first_name,
-            middle_name: generalForm.middle_name || null,
-            last_name: generalForm.last_name,
-            employee_code: employeeCode,
-            email: generalForm.email,
-            phone: phone.value,
-            bio: generalForm.bio,
-            qualification: generalForm.qualification || null,
-            muster_number: musterNumber,
-            photo_url: generalForm._photoUrl ?? generalForm.photo_url ?? null,
-            office_hours: (generalForm.office_hours || []).filter(
-              (oh) => oh.day.trim() && oh.time.trim(),
+      const saved = await saveRecord<Tables<"staff_profiles">>(supabase, "staff_profiles", {
+        id: selectedId,
+        loaded: openedProfile ?? {},
+        edited: {
+          title: generalForm.title,
+          first_name: generalForm.first_name,
+          middle_name: generalForm.middle_name || null,
+          last_name: generalForm.last_name,
+          employee_code: employeeCode,
+          email: generalForm.email,
+          phone: phone.value,
+          bio: generalForm.bio,
+          qualification: generalForm.qualification || null,
+          muster_number: musterNumber,
+          photo_url: generalForm._photoUrl ?? generalForm.photo_url ?? null,
+          office_hours: (generalForm.office_hours || []).filter(
+            (oh) => oh.day.trim() && oh.time.trim(),
+          ),
+          social_links: Object.fromEntries(
+            Object.entries(generalForm.social_links || {}).filter(
+              (entry): entry is [string, string] =>
+                typeof entry[1] === "string" && entry[1].trim() !== "",
             ),
-            social_links: Object.fromEntries(
-              Object.entries(generalForm.social_links || {}).filter(
-                (entry): entry is [string, string] =>
-                  typeof entry[1] === "string" && entry[1].trim() !== "",
-              ),
-            ),
-            metadata: currentMeta,
-            status: generalForm.status || "published",
-            updated_by: admin.id,
-          })
-          .eq("id", selectedId)
-          .select("id"),
-      );
+          ),
+          metadata: currentMeta,
+          status: generalForm.status || "published",
+        },
+        stamp: { updated_by: admin.id },
+      });
+      setOpenedProfile(saved);
       toast.success("Profile saved!");
       loadStaffList();
     } catch (err) {
@@ -861,6 +879,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
   async function handleAddAssignment(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedId) return;
+    setAdding(true);
     try {
       const parsedMuster = parseMusterNumber(newAssignment.muster_number);
       if (parsedMuster === undefined) {
@@ -899,7 +918,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
         is_primary: false,
         is_support_staff: false,
       });
-      loadDetails(selectedId);
+      loadDetails(selectedId, { listsOnly: true });
       loadStaffList();
     } catch (err) {
       const message = errorMessage(err);
@@ -910,6 +929,8 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
             ? "This person is already in that department."
             : message,
       );
+    } finally {
+      setAdding(false);
     }
   }
 
@@ -1028,7 +1049,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       loadStaffList();
       // Nothing left to show here once an admin has removed someone from their own department.
       if (assignments.length <= 1) closePanel();
-      else loadDetails(selectedId!);
+      else loadDetails(selectedId!, { listsOnly: true });
     } catch (err) {
       toast.error(errorMessage(err));
     }
@@ -1037,6 +1058,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
   async function handleAddAchievement(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedId || !newAchievement.title.trim()) return;
+    setAdding(true);
     try {
       const { error } = await supabase.from("staff_achievements").insert({
         staff_id: selectedId,
@@ -1048,9 +1070,11 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       if (error) throw error;
       toast.success("Achievement added!");
       setNewAchievement({ type: "award", title: "", year: "", description: "" });
-      loadDetails(selectedId);
+      loadDetails(selectedId, { listsOnly: true });
     } catch (err) {
       toast.error(errorMessage(err));
+    } finally {
+      setAdding(false);
     }
   }
 
@@ -1064,7 +1088,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
           .select("id"),
       );
       toast.success("Removed.");
-      loadDetails(selectedId!);
+      loadDetails(selectedId!, { listsOnly: true });
     } catch (err) {
       toast.error(errorMessage(err));
     }
@@ -1157,13 +1181,12 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
         description: newWorkExperience.description.trim() || null,
       };
       if (editingWorkExpId) {
-        await mustChange(
-          supabase
-            .from("staff_work_experience")
-            .update({ ...payload, updated_by: admin.id })
-            .eq("id", editingWorkExpId)
-            .select("id"),
-        );
+        await saveRecord(supabase, "staff_work_experience", {
+          id: editingWorkExpId,
+          loaded: workExperience.find((w) => w.id === editingWorkExpId) ?? {},
+          edited: payload,
+          stamp: { updated_by: admin.id },
+        });
         toast.success("Work experience updated!");
       } else {
         const { error: insertErr } = await supabase.from("staff_work_experience").insert({
@@ -1184,7 +1207,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
         toast.success("Work experience added!");
       }
       cancelEditWorkExperience();
-      await loadDetails(selectedId);
+      await loadDetails(selectedId, { listsOnly: true });
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
@@ -1203,7 +1226,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       );
       if (editingWorkExpId === id) cancelEditWorkExperience();
       toast.success("Removed.");
-      await loadDetails(selectedId!);
+      await loadDetails(selectedId!, { listsOnly: true });
     } catch (err) {
       toast.error(errorMessage(err));
     }
@@ -1218,35 +1241,37 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       return;
     }
     const updated = [...expertise, tag];
+    setAdding(true);
     try {
-      await mustChange(
-        supabase
-          .from("staff_profiles")
-          .update({ expertise: updated })
-          .eq("id", selectedId)
-          .select("id"),
-      );
+      await saveRecord(supabase, "staff_profiles", {
+        id: selectedId,
+        loaded: { expertise },
+        edited: { expertise: updated },
+      });
       setExpertise(updated);
       setNewTag("");
     } catch (err) {
       toast.error(errorMessage(err));
+    } finally {
+      setAdding(false);
     }
   }
 
   async function handleRemoveTag(tag: string) {
     if (!selectedId) return;
     const updated = expertise.filter((t) => t !== tag);
+    setAdding(true);
     try {
-      await mustChange(
-        supabase
-          .from("staff_profiles")
-          .update({ expertise: updated })
-          .eq("id", selectedId)
-          .select("id"),
-      );
+      await saveRecord(supabase, "staff_profiles", {
+        id: selectedId,
+        loaded: { expertise },
+        edited: { expertise: updated },
+      });
       setExpertise(updated);
     } catch (err) {
       toast.error(errorMessage(err));
+    } finally {
+      setAdding(false);
     }
   }
 
@@ -1527,7 +1552,8 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                       </select>
                       <button
                         type="submit"
-                        className="rounded-lg bg-crimson px-3 py-1.5 text-xs font-semibold text-white hover:bg-crimson/90 transition"
+                        disabled={adding}
+                        className="rounded-lg bg-crimson px-3 py-1.5 text-xs font-semibold text-white hover:bg-crimson/90 disabled:opacity-50 transition"
                       >
                         Save
                       </button>
@@ -1823,7 +1849,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                   <input
                     required
                     type="text"
-                    pattern="^\d{1,4}-[A-Za-z]{2,6}$"
+                    pattern={EMPLOYEE_CODE_REGEX.source}
                     title="Format: 1–4 digit number, hyphen, initials — e.g. 1265-NIC"
                     placeholder="e.g. 1265-NIC"
                     value={newStaffForm.employee_code}
@@ -2041,7 +2067,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                         <input
                           type="text"
                           required
-                          pattern="^\d{1,4}-[A-Za-z]{2,6}$"
+                          pattern={EMPLOYEE_CODE_REGEX.source}
                           title="Format: 1–4 digit number, hyphen, initials — e.g. 1265-NIC"
                           placeholder="e.g. 1265-NIC"
                           value={generalForm.employee_code || ""}
@@ -2235,7 +2261,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                       <div className="flex justify-end pt-2 border-t border-zinc-800">
                         <button
                           type="submit"
-                          disabled={generalSaving}
+                          disabled={generalSaving || uploading}
                           className="flex items-center gap-2 rounded-lg bg-crimson px-4 py-2 text-sm font-semibold text-white hover:bg-crimson/90 disabled:opacity-50 transition"
                         >
                           {generalSaving ? (
@@ -2362,7 +2388,8 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                           </div>
                           <button
                             type="submit"
-                            className="rounded-lg bg-crimson px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-crimson/90 transition"
+                            disabled={adding}
+                            className="rounded-lg bg-crimson px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-crimson/90 disabled:opacity-50 transition"
                           >
                             Add
                           </button>
@@ -2906,7 +2933,8 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                         <div className="flex justify-end">
                           <button
                             type="submit"
-                            className="rounded-lg bg-crimson px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-crimson/90 transition"
+                            disabled={adding}
+                            className="rounded-lg bg-crimson px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-crimson/90 disabled:opacity-50 transition"
                           >
                             Add
                           </button>
@@ -2970,7 +2998,8 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                         />
                         <button
                           type="submit"
-                          className="rounded-lg bg-crimson px-3.5 py-2 text-sm font-semibold text-white hover:bg-crimson/90 transition shrink-0"
+                          disabled={adding}
+                          className="rounded-lg bg-crimson px-3.5 py-2 text-sm font-semibold text-white hover:bg-crimson/90 disabled:opacity-50 transition shrink-0"
                         >
                           Add
                         </button>

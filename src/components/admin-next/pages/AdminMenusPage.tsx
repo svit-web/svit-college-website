@@ -28,6 +28,7 @@ import {
   type TablesInsert,
 } from "@/integrations/supabase/types";
 import { mustChange } from "@/lib/admin-write";
+import { EditConflictError, saveRecord } from "@/lib/save-record";
 
 const WHITESPACE_REGEX = /\s+/g;
 
@@ -162,8 +163,11 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
     return roots;
   }
 
+  const [saving, setSaving] = useState(false);
+
   const handleCreateMenu = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSaving(true);
     try {
       const { data, error } = await supabase
         .from("menus")
@@ -179,6 +183,8 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
       if (data) setSelectedMenuId(data.id);
     } catch (err) {
       toast.error(errorMessage(err));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -186,6 +192,7 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
     e.preventDefault();
     if (!selectedMenuId) return;
 
+    setSaving(true);
     try {
       // Keep any other metadata keys untouched; only group/quote are managed
       // by this form. Empty string removes the key.
@@ -200,7 +207,7 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
         title: itemFormValues.title,
         link_type: itemFormValues.link_type,
         menu_type: itemFormValues.menu_type,
-        url: itemFormValues.url || null,
+        url: itemFormValues.url.trim() || null,
         sort_order: Number(itemFormValues.sort_order),
         parent_id: itemFormValues.parent_id || null,
         metadata: nextMetadata,
@@ -208,9 +215,11 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
 
       if (editingItem) {
         // The status is left alone, so editing a draft link does not publish it.
-        await mustChange(
-          supabase.from("menu_items").update(payload).eq("id", editingItem.id).select("id"),
-        );
+        await saveRecord(supabase, "menu_items", {
+          id: editingItem.id,
+          loaded: editingItem,
+          edited: payload,
+        });
         toast.success("Menu item updated!");
       } else {
         const { error } = await supabase
@@ -224,7 +233,10 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
       setEditingItem(null);
       loadMenuItems(selectedMenuId);
     } catch (err) {
-      toast.error(errorMessage(err));
+      toast.error(errorMessage(err), { duration: 8000 });
+      if (err instanceof EditConflictError) loadMenuItems(selectedMenuId);
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -574,9 +586,10 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
                 </button>
                 <button
                   type="submit"
-                  className="rounded bg-crimson px-4 py-2 text-xs font-semibold text-white hover:bg-crimson/90"
+                  disabled={saving}
+                  className="rounded bg-crimson px-4 py-2 text-xs font-semibold text-white hover:bg-crimson/90 disabled:opacity-50"
                 >
-                  Create Menu
+                  {saving ? "Saving..." : "Create Menu"}
                 </button>
               </div>
             </form>
@@ -718,9 +731,10 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
                 </button>
                 <button
                   type="submit"
-                  className="rounded bg-crimson px-4 py-2 text-xs font-semibold text-white hover:bg-crimson/90"
+                  disabled={saving}
+                  className="rounded bg-crimson px-4 py-2 text-xs font-semibold text-white hover:bg-crimson/90 disabled:opacity-50"
                 >
-                  {editingItem ? "Save Link" : "Create Link"}
+                  {saving ? "Saving..." : editingItem ? "Save Link" : "Create Link"}
                 </button>
               </div>
             </form>

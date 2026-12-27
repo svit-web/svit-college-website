@@ -139,11 +139,7 @@ function SportsFeedGrid({
     <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {items.map((item, i) => (
         <Reveal key={item.entry.id} delay={Math.min(i, 8) * 0.03}>
-          <EntryCard
-            entry={item.entry}
-            eyebrow={item.eyebrow}
-            onOpenViewer={onOpenViewer}
-          />
+          <EntryCard entry={item.entry} eyebrow={item.eyebrow} onOpenViewer={onOpenViewer} />
         </Reveal>
       ))}
     </div>

@@ -8,6 +8,7 @@ import { createClient } from "@/app/lib/supabase/client";
 import type { AdminUser } from "@/app/lib/auth/admin";
 import { errorMessage } from "@/lib/errors";
 import { mustChange } from "@/lib/admin-write";
+import { EditConflictError, saveRecord } from "@/lib/save-record";
 
 interface CareerJobItem {
   id: string;
@@ -21,6 +22,8 @@ interface CareerJobItem {
 
 interface CareerFormState {
   id?: string;
+  /** The job as it was when the form was opened. */
+  opened?: CareerJobItem;
   title: string;
   subtitle: string;
   body: string;
@@ -78,6 +81,7 @@ export function AdminCareersPage({ admin }: { admin: AdminUser }) {
   function openEdit(job: CareerJobItem) {
     setForm({
       id: job.id,
+      opened: job,
       title: job.title ?? "",
       subtitle: job.subtitle ?? "",
       body: job.body ?? "",
@@ -111,17 +115,12 @@ export function AdminCareersPage({ admin }: { admin: AdminUser }) {
       };
 
       if (form.id) {
-        await mustChange(
-          supabase
-            .from("homepage_items")
-            .update({
-              ...payload,
-              updated_by: admin.id,
-              updated_at: new Date().toISOString(),
-            })
-            .eq("id", form.id)
-            .select("id"),
-        );
+        await saveRecord(supabase, "homepage_items", {
+          id: form.id,
+          loaded: form.opened ?? {},
+          edited: payload,
+          stamp: { updated_by: admin.id },
+        });
         toast.success("Job opening updated");
       } else {
         const { error } = await supabase.from("homepage_items").insert({
@@ -137,7 +136,8 @@ export function AdminCareersPage({ admin }: { admin: AdminUser }) {
       setForm(null);
       await loadJobs();
     } catch (err) {
-      toast.error(errorMessage(err, "Failed to save job opening"));
+      toast.error(errorMessage(err, "Failed to save job opening"), { duration: 8000 });
+      if (err instanceof EditConflictError) loadJobs();
     } finally {
       setSaving(false);
     }

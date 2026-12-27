@@ -6,7 +6,7 @@ import { ChevronDown, Loader2, RotateCcw, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/app/lib/supabase/client";
 import type { AdminUser } from "@/app/lib/auth/admin";
-import type { TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
+import type { TablesUpdate } from "@/integrations/supabase/types";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -17,6 +17,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { errorMessage } from "@/lib/errors";
+import { writeAuditLog } from "@/lib/audit-log";
 import { cn } from "@/lib/utils";
 import {
   TRASH_SECTIONS,
@@ -285,12 +286,6 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
     resetPage();
   };
 
-  const writeAudit = async (rows: TablesInsert<"audit_logs">[]) => {
-    const { error } = await supabase.from("audit_logs").insert(rows);
-    // Best effort: never undo the restore or delete, but don't hide a broken trail.
-    if (error) console.error("Failed to write audit log", error);
-  };
-
   const restore = async (targets: TrashItem[]) => {
     setConfirmRestore(null);
     const keys = targets.map((t) => t.key);
@@ -338,7 +333,8 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
         }
         restored.forEach((id) => done.add(`${table}:${id}`));
         if (restored.length > 0) {
-          await writeAudit(
+          await writeAuditLog(
+            supabase,
             restored.map((id) => ({
               user_id: admin.id,
               action: "UPDATE",
@@ -386,7 +382,7 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
       if (!data?.length) throw new Error("you don't have permission to delete it");
       setItems((prev) => prev?.filter((i) => i.key !== item.key) ?? null);
       toast.success(`Permanently deleted ${item.label}`);
-      await writeAudit([
+      await writeAuditLog(supabase, [
         {
           user_id: admin.id,
           action: "DELETE",

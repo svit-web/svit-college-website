@@ -8,6 +8,23 @@ const DUPLICATE_KEY_REGEX = /^Key \((.+)\)=\((.+)\) already exists/;
 const NULL_COLUMN_REGEX = /null value in column "([^"]+)"/;
 const COLUMN_SEPARATOR_REGEX = /_/g;
 
+// Rules the database checks, by constraint name, in the words of the form.
+const RULE_MESSAGES: Record<string, string> = {
+  event_date_check: "The end date is before the start date. Correct the dates and try again.",
+  staff_work_experience_end_after_start:
+    "The end date is before the start date. Correct the dates and try again.",
+  staff_work_experience_start_not_future:
+    "The start date is in the future. Correct it and try again.",
+  menu_item_url_check: "Add the address the link should open, such as /courses, and try again.",
+  center_parent_check: "Choose the college this centre belongs to and try again.",
+  center_members_person_check: "Choose a staff member or type a name and try again.",
+  center_equipment_quantity_check: "The quantity cannot be less than 0.",
+  slug_format:
+    "The slug can only have small letters, numbers and single hyphens between them, such as annual-day.",
+  code_format: "The code can only have letters and numbers, without spaces or hyphens.",
+};
+const CHECK_NAME_REGEX = /violates check constraint "([^"]+)"/;
+
 const words = (column: string) => column.replace(/_id$/, "").replace(COLUMN_SEPARATOR_REGEX, " ");
 
 /** Plain words for the common database errors; null when the message is already readable. */
@@ -36,7 +53,9 @@ function databaseMessage(message: string, code: unknown, details: unknown): stri
   }
   const nullColumn = NULL_COLUMN_REGEX.exec(message)?.[1];
   if (nullColumn) return `Nothing was saved. Fill in the ${words(nullColumn)} and try again.`;
-  if (message.includes("violates check constraint")) {
+  const rule = CHECK_NAME_REGEX.exec(message)?.[1];
+  if (rule) {
+    if (RULE_MESSAGES[rule]) return `Nothing was saved. ${RULE_MESSAGES[rule]}`;
     return message.includes("scope")
       ? "Nothing was saved. Choose the college or department that matches the scope type."
       : "Nothing was saved. One of the fields has a value that is not allowed here. Check the form and try again.";

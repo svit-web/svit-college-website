@@ -5,6 +5,9 @@ import { ArrowDown, ArrowUp, ExternalLink, Loader2, Plus, Save, Trash2, X } from
 import { toast } from "sonner";
 import { createClient } from "@/app/lib/supabase/client";
 import { MediaUploader } from "@/components/admin-next/MediaUploader";
+import { saveRecord } from "@/lib/save-record";
+import { useUploading } from "@/hooks/useUploading";
+import { errorMessage } from "@/lib/errors";
 import { HOMEPAGE_ROTATE_MS } from "@/lib/theme";
 import {
   COLLEGE_CONTENT_KEY,
@@ -57,7 +60,9 @@ export function CollegePagesPanel() {
   const [colleges, setColleges] = useState<CollegeRow[] | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
+  const [unsaved, setUnsaved] = useState<Record<string, Draft>>({});
   const [saving, setSaving] = useState(false);
+  const uploading = useUploading();
   const [departmentCounts, setDepartmentCounts] = useState<Record<string, number>>({});
 
   useEffect(() => {
@@ -90,51 +95,42 @@ export function CollegePagesPanel() {
   const selected = colleges?.find((c) => c.id === selectedId) ?? null;
 
   function select(c: CollegeRow) {
+    // Unsaved text of the college being left stays here for when the admin comes back to it.
+    if (selectedId && draft) setUnsaved((prev) => ({ ...prev, [selectedId]: draft }));
     setSelectedId(c.id);
-    setDraft(toDraft(c.metadata, departmentCounts[c.id] ?? 0));
+    setDraft(unsaved[c.id] ?? toDraft(c.metadata, departmentCounts[c.id] ?? 0));
   }
 
   async function save() {
     if (!selected || !draft) return;
     setSaving(true);
     try {
-      const supabase = createClient();
-      // Re-read so keys other screens own (e.g. principal details) are kept.
-      const { data: current, error: readError } = await supabase
-        .from("colleges")
-        .select("metadata")
-        .eq("id", selected.id)
-        .single();
-      if (readError) throw readError;
       const departmentCount = departmentCounts[selected.id] ?? 0;
-      const metadata: Record<string, unknown> = {
-        ...((current?.metadata as Record<string, unknown>) ?? {}),
+      const edited: Record<string, unknown> = {
+        ...((selected.metadata as Record<string, unknown>) ?? {}),
         hero_photos: draft.heroPhotos,
         vision: draft.vision.trim(),
         mission_points: draft.missionPoints.map((p) => p.trim()).filter(Boolean),
       };
       // Only an actual override is stored, so the default keeps following the
       // department count if departments are added or removed later.
-      delete metadata[COLLEGE_CONTENT_KEY];
+      delete edited[COLLEGE_CONTENT_KEY];
       if (draft.showOnDepartments !== collegeContentDefault(departmentCount)) {
-        metadata[COLLEGE_CONTENT_KEY] = draft.showOnDepartments;
+        edited[COLLEGE_CONTENT_KEY] = draft.showOnDepartments;
       }
-      const { data, error } = await supabase
-        .from("colleges")
-        .update({ metadata, updated_at: new Date().toISOString() } as never)
-        .eq("id", selected.id)
-        .select("id");
-      if (error) throw error;
-      // RLS turns a denied UPDATE into "0 rows", not an error.
-      if (!data || data.length === 0)
-        throw new Error("Not saved: you do not have permission to edit this college");
+      // Keys other screens own (e.g. principal details) are kept.
+      const { metadata } = await saveRecord<CollegeRow>(createClient(), "colleges", {
+        id: selected.id,
+        loaded: selected,
+        edited: { metadata: edited },
+      });
       setColleges((prev) =>
         (prev ?? []).map((c) => (c.id === selected.id ? { ...c, metadata } : c)),
       );
       setDraft(toDraft(metadata, departmentCount));
       toast.success(`${selected.code} page saved — live on the site now.`);
     } catch (e) {
-      toast.error((e as { message?: string })?.message || "Save failed");
+      toast.error(errorMessage(e, "Save failed"), { duration: 8000 });
     } finally {
       setSaving(false);
     }
@@ -187,7 +183,7 @@ export function CollegePagesPanel() {
         </a>
         <button
           onClick={save}
-          disabled={saving}
+          disabled={saving || uploading}
           className="flex items-center gap-2 rounded bg-crimson px-4 py-1.5 text-xs font-semibold text-white hover:bg-crimson/90 disabled:opacity-60"
         >
           {saving ? (

@@ -1,4 +1,5 @@
 import Papa from "papaparse";
+import { errorMessage } from "@/lib/errors";
 import { exactMatchPattern } from "@/lib/like-pattern";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/integrations/supabase/types";
@@ -172,7 +173,7 @@ export async function importAchievementsCsv(
       summary.errors.push({
         row: rowNum,
         email,
-        message: (err instanceof Error && err.message) || "Unknown error",
+        message: errorMessage(err),
       });
     }
   }
