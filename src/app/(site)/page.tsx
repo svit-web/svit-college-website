@@ -10,6 +10,7 @@ import { CampusLifeGrid } from "@/components/site-next/CampusLifeGrid";
 import { NewsEventsSection } from "@/components/site-next/NewsEventsSection";
 import { RecruitersMarquee } from "@/components/site-next/RecruitersMarquee";
 import { HeroNew } from "@/components/site-next/HeroNew";
+import { SectionAmbientSvg } from "@/components/site-next/SectionAmbientSvg";
 import { TrustBand as SharedTrustBand } from "@/components/site-next/TrustBand";
 import { StatsBentoGrid } from "@/components/site-next/StatsBentoGrid";
 import { WhyChooseGrid } from "@/components/site-next/WhyChooseGrid";
@@ -123,10 +124,11 @@ export default async function Home() {
             key={entry.id}
             className={
               index % 2 === 1
-                ? "border-t border-[#e2e8f0] bg-[#fffdf4] [&>section]:!bg-transparent [&>section]:!border-y-0"
-                : "border-t border-[#e2e8f0] bg-white [&>section]:!bg-transparent [&>section]:!border-y-0"
+                ? "relative overflow-x-clip border-t border-[#e2e8f0] bg-[#fffdf4] [&>section]:relative [&>section]:z-10 [&>section]:!bg-transparent [&>section]:!border-y-0"
+                : "relative overflow-x-clip border-t border-[#e2e8f0] bg-white [&>section]:relative [&>section]:z-10 [&>section]:!bg-transparent [&>section]:!border-y-0"
             }
           >
+            {entry.id !== "cta" && <SectionAmbientSvg variant={index} />}
             {sections[entry.id]}
           </div>
         ))}

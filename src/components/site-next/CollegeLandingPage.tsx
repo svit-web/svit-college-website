@@ -12,6 +12,7 @@ import {
 import { pillPrimary, sectionSpacing } from "@/components/site-next/site-styles";
 import { Reveal } from "@/components/site-next/Reveal";
 import { HeroPhotoLayer } from "@/components/site-next/HeroPhotoLayer";
+import { SectionAmbientSvg } from "@/components/site-next/SectionAmbientSvg";
 import { SectionHeading } from "@/components/site-next/SectionHeading";
 import { TrustBand } from "@/components/site-next/TrustBand";
 import { StatsBentoGrid } from "@/components/site-next/StatsBentoGrid";
@@ -68,19 +69,56 @@ export function CollegeLandingPage({
   return (
     <>
       <Hero college={college} appearance={appearance ?? DEFAULT_HERO_APPEARANCE} />
-      <StatsStrip data={displayStats} />
-      <ProgramsSection college={college} />
-      <AcademicCalendarsSection
-        college={college}
-        calendars={college.academicCalendars ?? []}
-      />
-      <VisionMissionSection college={college} />
-      <TrustBand items={college.trustBadges} />
-      <WhySection college={college} data={displayWhy} />
-      <PrincipalSection college={college} />
-      <Events />
-      <RecruitersStrip data={displayRecruiters} />
+      <AmbientBand variant={0}>
+        <StatsStrip data={displayStats} />
+      </AmbientBand>
+      <AmbientBand variant={1}>
+        <ProgramsSection college={college} />
+      </AmbientBand>
+      <AmbientBand variant={2}>
+        <AcademicCalendarsSection
+          college={college}
+          calendars={college.academicCalendars ?? []}
+        />
+      </AmbientBand>
+      <AmbientBand variant={3} className="bg-paper-deep">
+        <VisionMissionSection college={college} />
+      </AmbientBand>
+      <AmbientBand variant={0}>
+        <TrustBand items={college.trustBadges} />
+      </AmbientBand>
+      <AmbientBand variant={1}>
+        <WhySection college={college} data={displayWhy} />
+      </AmbientBand>
+      <AmbientBand variant={2}>
+        <PrincipalSection college={college} />
+      </AmbientBand>
+      <AmbientBand variant={3}>
+        <Events />
+      </AmbientBand>
+      <AmbientBand variant={0}>
+        <RecruitersStrip data={displayRecruiters} />
+      </AmbientBand>
     </>
+  );
+}
+
+function AmbientBand({
+  variant,
+  className = "",
+  children,
+}: {
+  variant: number;
+  className?: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div
+      className={`relative overflow-x-clip ${className} [&>section]:relative [&>section]:z-10 [&>section]:!bg-transparent`}
+    >
+      <SectionAmbientSvg variant={variant} />
+      {children}
+    </div>
   );
 }
 

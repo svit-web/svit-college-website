@@ -283,3 +283,98 @@
 .recruiter-marquee-wrap:focus-within .recruiter-marquee-track {
   animation-play-state: paused;
 }
+
+@keyframes ambient-dash-flow {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes ambient-dash-flow-reverse {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: 100;
+  }
+}
+
+@keyframes ambient-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -7px, 0);
+  }
+}
+
+@keyframes ambient-float-alt {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(5px, 6px, 0);
+  }
+}
+
+@keyframes ambient-node-pulse {
+  0%,
+  100% {
+    opacity: 0.35;
+    transform: scale(0.94);
+  }
+  50% {
+    opacity: 0.85;
+    transform: scale(1.08);
+  }
+}
+
+@keyframes ambient-spin-very-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ambient-dash-flow {
+  animation: ambient-dash-flow 36s linear infinite;
+}
+
+.ambient-dash-flow-reverse {
+  animation: ambient-dash-flow-reverse 44s linear infinite;
+}
+
+.ambient-float-slow {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ambient-float 10s ease-in-out infinite;
+}
+
+.ambient-float-alt {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ambient-float-alt 12s ease-in-out infinite;
+}
+
+.ambient-node-pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ambient-node-pulse 6s ease-in-out infinite;
+}
+
+.ambient-node-pulse-delay {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: ambient-node-pulse 7s ease-in-out 1.8s infinite;
+}
+
+.ambient-spin-very-slow {
+  animation: ambient-spin-very-slow 72s linear infinite;
+}

@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { Info, Users, Award, Briefcase, FlaskConical, Handshake } from "lucide-react";
 import { PageHero } from "./PageHero";
 import { SectionTabs } from "./SectionTabs";
+import { SectionAmbientSvg } from "./SectionAmbientSvg";
 import type { Department } from "@/lib/departments.functions";
 import type { CollegeRow } from "@/lib/homepage";
 
@@ -90,8 +91,9 @@ export function DepartmentLayout({ department, college: collegeRow, hasMous, chi
         </div>
       </div>
 
-      <div className="bg-paper">
-        <div className="container-nav-aligned py-10">
+      <div className="relative overflow-x-clip bg-paper">
+        <SectionAmbientSvg variant={1} />
+        <div className="container-nav-aligned relative z-10 py-10">
           <div className="container-nav-aligned-inner">
             {/* Full container width was too wide for reading once the
                 sidebar went away — cap the content column, centered. */}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/site-next/PageHero";
+import { SectionAmbientSvg } from "@/components/site-next/SectionAmbientSvg";
 import { getAboutPage } from "@/lib/pages.functions";
 import { getMainNavigation } from "@/lib/menus.functions";
 import { AboutNav } from "./AboutNav";
@@ -43,8 +44,9 @@ export default async function AboutLayout({ children }: { children: React.ReactN
         </div>
       </div>
 
-      <div className="bg-paper">
-        <div className="container-nav-aligned py-10">
+      <div className="relative overflow-x-clip bg-paper">
+        <SectionAmbientSvg variant={3} />
+        <div className="container-nav-aligned relative z-10 py-10">
           <div className="container-nav-aligned-inner">
             <div className="mx-auto max-w-[1060px]">{children}</div>
           </div>

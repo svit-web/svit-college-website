@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/site-next/PageHero";
 import { InstitutesBentoGrid } from "@/components/site-next/InstitutesBentoGrid";
+import { SectionAmbientSvg } from "@/components/site-next/SectionAmbientSvg";
 import { getAllColleges } from "@/lib/colleges.functions";
 import { getMiscSettings } from "@/lib/site-settings.functions";
 
@@ -36,9 +37,12 @@ export default async function CollegesIndex() {
         subtitle="Engineering, computer applications, nursing and architecture on one campus"
         crumbs={[{ label: "Home", to: "/" }, { label: collegesLabel }]}
       />
-      <section className="container-page py-16 md:py-20">
-        <InstitutesBentoGrid colleges={rows} />
-      </section>
+      <div className="relative overflow-x-clip bg-paper">
+        <SectionAmbientSvg variant={0} />
+        <section className="container-page relative z-10 py-16 md:py-20">
+          <InstitutesBentoGrid colleges={rows} />
+        </section>
+      </div>
     </>
   );
 }

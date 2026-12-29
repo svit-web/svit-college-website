@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Clock, Mail, MapPin, Phone } from "lucide-react";
 import { PageHero } from "@/components/site-next/PageHero";
 import { FaqItem } from "@/components/site-next/FaqItem";
+import { SectionAmbientSvg } from "@/components/site-next/SectionAmbientSvg";
 import { getDepartmentByCode } from "@/lib/departments.functions";
 import { getAdministrationStaff } from "@/lib/department-content.functions";
 import { getContactInfo } from "@/lib/site-settings.functions";
@@ -61,7 +62,9 @@ export default async function AdministrationPage() {
         crumbs={[{ label: "Home" }, { label: "Academics" }, { label: "Administration" }]}
       />
 
-      <div className="container-nav-aligned py-10 md:py-12">
+      <div className="relative overflow-x-clip">
+        <SectionAmbientSvg variant={0} />
+        <div className="container-nav-aligned relative z-10 py-10 md:py-12">
         <div className="container-nav-aligned-inner">
           <div className="mx-auto max-w-[1060px] space-y-12">
             {/* Overview & Quick Contact Info */}
@@ -223,6 +226,7 @@ export default async function AdministrationPage() {
             )}
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

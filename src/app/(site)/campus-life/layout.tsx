@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageHero } from "@/components/site-next/PageHero";
 import { CampusLifeNav } from "@/components/site-next/CampusLifeNav";
+import { SectionAmbientSvg } from "@/components/site-next/SectionAmbientSvg";
 
 export const metadata: Metadata = {
   title: "Campus Life - SVIT Vasad",
@@ -30,8 +31,9 @@ export default function CampusLifeLayout({ children }: { children: React.ReactNo
         </div>
       </div>
 
-      <div className="bg-paper">
-        <div className="container-nav-aligned py-10">
+      <div className="relative overflow-x-clip bg-paper">
+        <SectionAmbientSvg variant={2} />
+        <div className="container-nav-aligned relative z-10 py-10">
           <div className="container-nav-aligned-inner">
             <div className="mx-auto max-w-[1060px]">{children}</div>
           </div>
