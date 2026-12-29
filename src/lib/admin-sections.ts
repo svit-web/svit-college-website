@@ -52,6 +52,7 @@ export const GLOBAL_ONLY_ROUTE_PREFIXES = [
   "/admin/tables/staff_posts",
   "/admin/tables/trusts",
   "/admin/admissions-details",
+  "/admin/administration",
 ] as const;
 
 export function isGlobalOnlyRoute(pathname: string): boolean {

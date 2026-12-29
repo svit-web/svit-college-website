@@ -39,13 +39,30 @@ export function initials(name: string): string {
   return ((parts[0]?.[0] ?? "") + (parts[parts.length - 1]?.[0] ?? "")).toUpperCase();
 }
 
-function AvatarPlaceholder({ name, size = "md" }: { name: string; size?: "sm" | "md" | "lg" }) {
+function AvatarPlaceholder({
+  name,
+  src,
+  size = "md",
+}: {
+  name: string;
+  src?: string | null;
+  size?: "sm" | "md" | "lg";
+}) {
   const dim =
     size === "lg"
       ? "h-24 w-24 text-2xl"
       : size === "sm"
         ? "h-10 w-10 text-xs"
         : "h-16 w-16 text-lg";
+  const imgSizes = size === "lg" ? "96px" : size === "sm" ? "40px" : "64px";
+
+  if (src) {
+    return (
+      <div className={cn("relative shrink-0 overflow-hidden rounded-full border border-line", dim)}>
+        <NextImage src={src} alt={name} fill sizes={imgSizes} className="object-cover object-top" />
+      </div>
+    );
+  }
   return (
     <div
       className={cn(
@@ -388,7 +405,7 @@ export function DeptStaffView({ staff = [] }: Props) {
           <ul className="grid grid-cols-[minmax(0,1fr)] gap-2 sm:grid-cols-2 xl:grid-cols-3">
             {support.map((m) => (
               <li key={m.id} className="flex items-center gap-3 border border-line bg-surface p-3">
-                <AvatarPlaceholder name={m.name} size="sm" />
+                <AvatarPlaceholder name={m.name} src={m.avatarUrl} size="sm" />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium text-navy">{m.name}</div>
                   <div className="truncate text-xs text-ink-soft">{m.designation}</div>

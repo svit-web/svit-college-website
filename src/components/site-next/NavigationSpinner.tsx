@@ -116,7 +116,7 @@ export function NavigationSpinner() {
         aria-live="polite"
         className="pointer-events-none fixed inset-0 z-[100] flex items-center justify-center"
       >
-        {visible && pathname.startsWith("/admin") && (
+        {visible && (pathname === "/admin" || pathname.startsWith("/admin/")) && (
           <>
             <div className="absolute inset-0 bg-paper/70 animate-in fade-in-0 duration-200 motion-reduce:animate-none" />
             <div className="relative flex items-center gap-4 rounded-2xl border border-line bg-surface px-8 py-5 shadow-xl animate-in fade-in-0 duration-200 motion-reduce:animate-none">

@@ -126,37 +126,33 @@ export function Header({
 
   return (
     <header className="fixed inset-x-0 top-0 z-[60] lg:absolute">
-      {/* Desktop navbar — single hovering card, floats over hero */}
-      <div className="hidden lg:block">
-        <div className="relative px-[clamp(32px,6vw,96px)] pt-3">
-          <div className="mx-auto w-full max-w-[1240px]">
-            <div className="relative bg-paper">
-              <DesktopUtilityBar utilityNav={utilityNav} contactInfo={contactInfo} />
-              <div className="relative flex h-[96px] items-center gap-2 px-[clamp(12px,2vw,26px)]">
-                <Logo logoUrl={logoUrl} instituteName={contactInfo?.full_name} size="lg" />
-                <ul className="ml-auto flex h-full items-stretch">
-                  {mainNav.map((item) => {
-                    const mega = megaFor(item);
-                    return (
-                      <DesktopNavItem
-                        key={item.id}
-                        item={item}
-                        isOpen={openKey === item.id}
-                        onOpen={() => openNav(item.id)}
-                        onClose={scheduleCloseNav}
-                        onNavigate={closeNavNow}
-                      >
-                        {mega}
-                      </DesktopNavItem>
-                    );
-                  })}
-                </ul>
-                <SiteSearch
-                  className="ml-2 pl-2 text-ink-soft transition-colors hover:text-crimson"
-                  iconClassName="h-[18px] w-[18px]"
-                />
-              </div>
-            </div>
+      {/* Desktop navbar — full-width docked bar with nav-aligned content */}
+      <div className="hidden border-b border-line bg-paper/95 shadow-[0_6px_24px_-12px_rgba(17,34,58,0.12)] backdrop-blur-md lg:block">
+        <DesktopUtilityBar utilityNav={utilityNav} contactInfo={contactInfo} />
+        <div className="px-[clamp(32px,6vw,96px)]">
+          <div className="relative mx-auto flex h-[96px] w-full max-w-[1240px] items-center gap-2 px-[clamp(12px,2vw,26px)]">
+            <Logo logoUrl={logoUrl} instituteName={contactInfo?.full_name} size="lg" />
+            <ul className="ml-auto flex h-full items-stretch">
+              {mainNav.map((item) => {
+                const mega = megaFor(item);
+                return (
+                  <DesktopNavItem
+                    key={item.id}
+                    item={item}
+                    isOpen={openKey === item.id}
+                    onOpen={() => openNav(item.id)}
+                    onClose={scheduleCloseNav}
+                    onNavigate={closeNavNow}
+                  >
+                    {mega}
+                  </DesktopNavItem>
+                );
+              })}
+            </ul>
+            <SiteSearch
+              className="ml-2 pl-2 text-ink-soft transition-colors hover:text-crimson"
+              iconClassName="h-[18px] w-[18px]"
+            />
           </div>
         </div>
       </div>

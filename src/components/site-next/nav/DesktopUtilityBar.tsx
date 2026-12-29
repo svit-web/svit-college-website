@@ -30,7 +30,8 @@ export function DesktopUtilityBar({
 
   return (
     <div className="hidden border-b border-line text-ink-soft lg:block">
-      <div className="flex min-h-[38px] items-center justify-between px-[clamp(12px,2vw,26px)]">
+      <div className="px-[clamp(32px,6vw,96px)]">
+        <div className="mx-auto flex min-h-[38px] w-full max-w-[1240px] items-center justify-between px-[clamp(12px,2vw,26px)]">
         <div className="flex items-center gap-4">
           {contactInfo?.email && (
             <a
@@ -106,6 +107,7 @@ export function DesktopUtilityBar({
             </Link>
           </div>
         </div>
+      </div>
       </div>
     </div>
   );

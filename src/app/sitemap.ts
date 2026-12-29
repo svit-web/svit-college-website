@@ -30,6 +30,7 @@ const STATIC_ROUTES: Array<[path: string, priority: number, changeFrequency: Cha
   ["/about/board-of-management", 0.5, "yearly"],
   ["/about/accreditation", 0.6, "yearly"],
   ["/about/committees", 0.5, "yearly"],
+  ["/administration", 0.6, "monthly"],
   ["/admissions/intake-fees", 0.8, "monthly"],
   ["/admissions/scholarships", 0.7, "monthly"],
   ["/colleges", 0.9, "monthly"],
@@ -185,7 +186,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   for (const c of colleges) out.push(entry(`/colleges/${c.slug}`, 0.9, "monthly", c.updated_at));
 
   for (const d of departments) {
-    if (!d.code) continue;
+    if (!d.code || d.code.toUpperCase() === "ADMINISTRATOR") continue;
     const base = `/departments/${d.code}`;
     out.push(entry(base, 0.8, "monthly", d.updated_at));
     out.push(entry(`${base}/staff`, 0.6, "monthly"));

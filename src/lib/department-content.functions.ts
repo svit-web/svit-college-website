@@ -138,6 +138,95 @@ export async function getStaffByDepartmentId(departmentId: string) {
   return members.sort(compareByMuster);
 }
 
+export interface AdminOfficeStaffMember {
+  id: string;
+  name: string;
+  designation: string | null;
+  roleTitle: string | null;
+  roleDescription: string | null;
+  roles: string[];
+  email: string | null;
+  avatarUrl: string | null;
+  employeeCode: string | null;
+  musterNumber: number | null;
+}
+
+/**
+ * Staff assigned to the institute-wide Administration department, including
+ * their designation, custom role/description (assignment metadata), assigned
+ * posts, and public office email.
+ * Note: staff_profiles.phone is withheld from the anon role by column grant,
+ * so it must not be selected here.
+ */
+export async function getAdministrationStaff(
+  departmentId: string,
+): Promise<AdminOfficeStaffMember[]> {
+  const supabase = publicSupabase();
+  const [{ data, error }, { data: posts }] = await Promise.all([
+    supabase
+      .from("staff_department_assignments")
+      .select(
+        `
+        muster_number,
+        post_ids,
+        designation_override,
+        metadata,
+        designations ( title ),
+        staff_profiles ( id, title, first_name, last_name, designation, email, status, deleted_at, employee_code, muster_number, photo_url )
+      `,
+      )
+      .eq("department_id", departmentId)
+      .eq("status", "published")
+      .is("deleted_at", null)
+      .eq("designations.status", "published")
+      .is("designations.deleted_at", null),
+    supabase
+      .from("staff_posts")
+      .select(STAFF_POST_COLUMNS)
+      .eq("status", "published")
+      .is("deleted_at", null),
+  ]);
+
+  if (error) {
+    console.error("Error fetching administration staff:", error);
+    throw error;
+  }
+
+  return (data ?? [])
+    .filter((a) => a.staff_profiles?.status === "published" && !a.staff_profiles?.deleted_at)
+    .map((a): AdminOfficeStaffMember => {
+      const s = a.staff_profiles;
+      const heldPosts = postsForIds(a.post_ids, posts ?? []);
+      const designationTitle =
+        a.designation_override?.trim() || a.designations?.title || s.designation?.trim() || null;
+      const meta =
+        a.metadata && typeof a.metadata === "object" && !Array.isArray(a.metadata)
+          ? (a.metadata as Record<string, unknown>)
+          : {};
+      const roleTitle =
+        typeof meta.admin_role === "string" && meta.admin_role.trim()
+          ? meta.admin_role.trim()
+          : null;
+      const roleDescription =
+        typeof meta.admin_role_description === "string" && meta.admin_role_description.trim()
+          ? meta.admin_role_description.trim()
+          : null;
+      return {
+        id: s.id,
+        name: `${s.title ? s.title + " " : ""}${s.first_name} ${s.last_name}`.trim(),
+        designation: designationTitle,
+        roleTitle,
+        roleDescription,
+        roles: heldPosts.map((p) => p.title),
+        email: s.email ?? null,
+        avatarUrl: s.photo_url ?? null,
+        employeeCode: s.employee_code ?? null,
+        musterNumber: a.muster_number ?? s.muster_number ?? null,
+      };
+    })
+    .sort(compareByMuster);
+}
+
 export interface DeptAchievement {
   id: string;
   slug: string;

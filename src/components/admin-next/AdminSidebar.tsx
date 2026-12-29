@@ -84,6 +84,7 @@ const NAV_GROUPS: NavGroup[] = [
       { label: "Careers / Jobs", to: "/admin/careers" },
       { label: "About Page", to: "/admin/page-editors/about" },
       { label: "Admissions Page", to: "/admin/page-editors/admissions" },
+      { label: "Administration Page", to: "/admin/administration" },
       { label: "Menus / Nav", to: "/admin/menus" },
       { label: "Menu Items", to: "/admin/tables/menu_items" },
       { label: "Footer Contact Numbers", to: "/admin/tables/contact_numbers" },

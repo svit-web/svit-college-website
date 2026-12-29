@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { DepartmentLayout } from "@/components/site-next/DepartmentLayout";
 import { getDepartmentByCode } from "@/lib/departments.functions";
 import { getCollegesGrid } from "@/lib/homepage.functions";
@@ -34,6 +34,12 @@ export default async function DeptLayout({
     getCollegesGrid().catch(() => []),
   ]);
   if (!department) notFound();
+  if (
+    department.code.toUpperCase() === "ADMINISTRATOR" ||
+    department.department_type === "administrative"
+  ) {
+    redirect("/administration");
+  }
 
   const college = colleges.find((c) => c.slug === department.college_slug) ?? null;
   const hasMous = await hasDepartmentMOUs(department.id).catch(() => false);

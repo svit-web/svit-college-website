@@ -25,7 +25,10 @@ function schedulePublicRevalidation() {
 
 const revalidatingFetch: typeof fetch = async (input, init) => {
   const res = await fetch(input, init);
-  if (typeof window === "undefined" || !window.location.pathname.startsWith("/admin")) return res;
+  const isAdminPath =
+    typeof window !== "undefined" &&
+    (window.location.pathname === "/admin" || window.location.pathname.startsWith("/admin/"));
+  if (!isAdminPath) return res;
 
   const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
   const url = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;

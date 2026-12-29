@@ -3,12 +3,13 @@ import Image from "next/image";
 import { ArrowRight, CalendarDays, FileText, Quote } from "lucide-react";
 import type { AcademicCalendar } from "@/lib/academic-calendars.functions";
 import {
+  heroFadeStyles,
   heroTextVars,
   HOMEPAGE_ROTATE_MS,
   DEFAULT_HERO_APPEARANCE,
   type HeroAppearance,
 } from "@/lib/theme";
-import { sectionSpacing } from "@/components/site-next/site-styles";
+import { pillPrimary, sectionSpacing } from "@/components/site-next/site-styles";
 import { Reveal } from "@/components/site-next/Reveal";
 import { HeroPhotoLayer } from "@/components/site-next/HeroPhotoLayer";
 import { SectionHeading } from "@/components/site-next/SectionHeading";
@@ -95,10 +96,11 @@ function Hero({
   appearance: HeroAppearance;
 }) {
   const photos = college.hero.photos;
+  const fade = heroFadeStyles(appearance);
 
   return (
     <section
-      className="relative overflow-hidden border-b border-white/10 bg-[#433f5c]"
+      className="relative overflow-hidden border-b border-line bg-paper"
       style={heroTextVars(appearance)}
     >
       {photos.length > 0 && (
@@ -106,71 +108,38 @@ function Hero({
           <HeroPhotoLayer
             photos={photos}
             appearance={appearance}
-            overlay={false}
-            overlayBlur={false}
             rotateMs={appearance.heroSliderEnabled ? HOMEPAGE_ROTATE_MS : undefined}
           />
-          <div
-            aria-hidden
-            className="absolute inset-0 backdrop-blur-[2px]"
-            style={{
-              WebkitMaskImage: "linear-gradient(90deg, black 0%, black 26%, transparent 52%)",
-              maskImage: "linear-gradient(90deg, black 0%, black 26%, transparent 52%)",
-            }}
-          />
-          <div
-            aria-hidden
-            className="absolute inset-0"
-            style={{
-              background:
-                "linear-gradient(128deg, rgba(67,63,92,0.78) 0%, rgba(96,118,138,0.42) 34%, rgba(184,140,62,0.22) 64%, rgba(156,75,52,0.16) 100%)",
-            }}
-          />
-          <div
-            aria-hidden
-            className="absolute inset-0"
-            style={{
-              background:
-                "linear-gradient(90deg, rgba(45,42,62,0.68) 0%, rgba(45,42,62,0.34) 36%, rgba(45,42,62,0) 60%)",
-            }}
-          />
-          <div
-            aria-hidden
-            className="absolute inset-x-0 top-0 h-28 lg:h-36"
-            style={{
-              background:
-                "linear-gradient(180deg, rgba(67,63,92,0.42) 0%, rgba(67,63,92,0) 100%)",
-            }}
-          />
-          {/* Phones: text spans the full width, so deepen the scrim. */}
-          <div className="absolute inset-0 bg-[#433f5c]/55 md:hidden" />
+          <div className="absolute inset-0" style={fade.sideBlur} />
+          <div className="absolute inset-0" style={fade.sideGradient} />
+          <div className="absolute inset-x-0 top-0 h-32 lg:h-40" style={fade.topBlur} />
+          <div className="absolute inset-x-0 top-0 h-32 lg:h-40" style={fade.topGradient} />
+          {/* Phones: text spans the full width, so wash the whole photo. */}
+          <div className="absolute inset-0 bg-paper/75 md:hidden" />
         </div>
       )}
       <div className="container-page relative flex min-h-[560px] flex-col justify-end pb-[clamp(2.5rem,6vw,4.5rem)] pt-[clamp(112px,16vh,180px)] lg:min-h-[86vh] lg:pt-[clamp(156px,18vh,188px)]">
         <div className="max-w-[34rem]">
           {college.hero.kicker && (
-            <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-[#f3d18a]">
+            <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-crimson">
               {college.hero.kicker}
             </p>
           )}
-          <h1 className="mt-4 text-[clamp(2rem,3.9vw,3.4rem)] font-medium leading-[1.02] tracking-[-0.035em] text-white">
-            {college.name} <span className="text-[#f0c27b]">({college.shortCode})</span>
+          <h1 className="mt-4 text-[clamp(2rem,3.9vw,3.4rem)] font-medium leading-[1.02] tracking-[-0.035em] text-[var(--hero-text)]">
+            {college.name} <span className="text-crimson">({college.shortCode})</span>
           </h1>
           {college.tagline && (
-            <p className="mt-5 font-display text-xl text-white/95 md:text-2xl">
+            <p className="mt-5 font-display text-xl text-[var(--hero-text)] md:text-2xl">
               {college.tagline}
             </p>
           )}
           {college.hero.subhead && (
-            <p className="mt-4 max-w-2xl text-[clamp(1rem,1.35vw,1.18rem)] font-medium leading-[1.55] text-white/90">
+            <p className="mt-4 max-w-2xl text-[clamp(1rem,1.35vw,1.18rem)] font-medium leading-[1.55] text-[color-mix(in_oklab,var(--hero-text)_78%,var(--paper))]">
               {college.hero.subhead}
             </p>
           )}
           <div className="mt-8 flex flex-col gap-[0.7rem] sm:flex-row">
-            <a
-              href="#programmes"
-              className="group inline-flex min-h-11 items-center justify-center gap-2 border border-white bg-white px-6 py-2.5 text-sm font-semibold text-[#433f5c] transition-colors hover:bg-[#faf2ee]"
-            >
+            <a href="#programmes" className={pillPrimary}>
               Explore Programmes
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
             </a>
