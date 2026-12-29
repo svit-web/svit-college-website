@@ -5,8 +5,9 @@ import { showsCollegeContent } from "@/lib/college-content-setting";
 
 export interface Department {
   id: string;
-  college_id: string;
+  college_id: string | null;
   college_slug: string; // from joined colleges table
+  department_type?: "academic" | "administrative" | "support";
   name: string;
   code: string;
   head_of_department_id: string | null;
@@ -110,7 +111,8 @@ export async function getDepartmentByCode(code: string) {
  * The college whose own content this department's pages should also show, or
  * null when the college keeps it to its own page.
  */
-export async function getInheritedCollegeId(collegeId: string) {
+export async function getInheritedCollegeId(collegeId: string | null) {
+  if (!collegeId) return null;
   const supabase = publicSupabase();
   const [{ data: college, error }, { count, error: countError }] = await Promise.all([
     supabase.from("colleges").select("metadata").eq("id", collegeId).maybeSingle(),

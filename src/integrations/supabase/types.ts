@@ -1307,12 +1307,13 @@ export type Database = {
         Row: {
           about: string | null
           code: string
-          college_id: string
+          college_id: string | null
           created_at: string
           created_by: string | null
           degree_type: string | null
           deleted_at: string | null
           deleted_by: string | null
+          department_type: string
           established_year: number | null
           head_of_department_id: string | null
           id: string
@@ -1335,12 +1336,13 @@ export type Database = {
         Insert: {
           about?: string | null
           code: string
-          college_id: string
+          college_id?: string | null
           created_at?: string
           created_by?: string | null
           degree_type?: string | null
           deleted_at?: string | null
           deleted_by?: string | null
+          department_type?: string
           established_year?: number | null
           head_of_department_id?: string | null
           id?: string
@@ -1363,12 +1365,13 @@ export type Database = {
         Update: {
           about?: string | null
           code?: string
-          college_id?: string
+          college_id?: string | null
           created_at?: string
           created_by?: string | null
           degree_type?: string | null
           deleted_at?: string | null
           deleted_by?: string | null
+          department_type?: string
           established_year?: number | null
           head_of_department_id?: string | null
           id?: string

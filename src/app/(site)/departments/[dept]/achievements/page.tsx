@@ -49,7 +49,9 @@ export default async function DeptAchievementsPage({
   const department = await getDepartmentByCode(dept.toUpperCase()).catch(() => null);
   if (!department) notFound();
 
-  const collegeId = await getInheritedCollegeId(department.college_id).catch(() => null);
+  const collegeId = department.college_id
+    ? await getInheritedCollegeId(department.college_id).catch(() => null)
+    : null;
   const [achievements, collegeAchievements, clubs] = await Promise.all([
     getAchievementsByDepartmentId(department.id).catch(() => []),
     collegeId ? getCollegeWideAchievements(collegeId).catch(() => []) : [],

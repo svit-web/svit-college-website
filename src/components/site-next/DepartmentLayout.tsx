@@ -47,11 +47,13 @@ export function DepartmentLayout({ department, college: collegeRow, hasMous, chi
       <PageHero
         flushBottom
         title={department.name}
-        accent={college ? `${college.shortCode} · Department` : "Department"}
+        accent={college ? `${college.shortCode} · Department` : "Institute-wide · Department"}
         subtitle={`Explore programs, faculty, achievements and industry engagement at the Department of ${department.name}.`}
         crumbs={[
           { label: "Home", to: "/" },
-          ...(college ? [{ label: college.shortCode, to: college.route }] : []),
+          ...(college
+            ? [{ label: college.shortCode, to: college.route }]
+            : [{ label: "Academics", to: "/courses" }]),
           { label: department.name },
         ]}
       />

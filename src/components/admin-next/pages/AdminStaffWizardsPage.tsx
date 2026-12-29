@@ -1150,7 +1150,9 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
     }
     if (userScope.level === "college" && userScope.collegeIds.length > 0) {
       return new Set(
-        departments.filter((d) => userScope.collegeIds.includes(d.college_id)).map((d) => d.id),
+        departments
+          .filter((d) => d.college_id !== null && userScope.collegeIds.includes(d.college_id))
+          .map((d) => d.id),
       );
     }
     return null;

@@ -28,7 +28,7 @@ export interface AchievementImportSummary {
   errors: ImportRowError[];
 }
 
-type DepartmentLookup = { id: string; college_id: string };
+type DepartmentLookup = { id: string; college_id: string | null };
 
 export function buildAchievementsTemplateCsv(): string {
   const sample: AchievementCsvRow = {

@@ -42,7 +42,9 @@ export default async function DeptLabsPage({ params }: { params: Promise<{ dept:
   const department = await getDepartmentByCode(dept.toUpperCase()).catch(() => null);
   if (!department) notFound();
 
-  const collegeId = await getInheritedCollegeId(department.college_id).catch(() => null);
+  const collegeId = department.college_id
+    ? await getInheritedCollegeId(department.college_id).catch(() => null)
+    : null;
   const [labs, collegeFacilities] = await Promise.all([
     getLabsByDepartmentId(department.id).catch(() => []),
     collegeId ? getCollegeFacilities(collegeId).catch(() => []) : [],

@@ -14,7 +14,7 @@ export interface CourseAdmissionsDetails {
   duration: string | null;
   eligibility: string | null;
   brochure_file_url: string | null;
-  department: { name: string; college: { name: string } } | null;
+  department: { name: string; college: { name: string } | null } | null;
 }
 
 export async function getAllCourseAdmissionsDetails() {

@@ -28,6 +28,7 @@ import {
   LIBRARY_INFO_KIND_OPTIONS,
   CENTER_MEMBER_GROUP_OPTIONS,
   CENTER_PROGRAM_TYPE_OPTIONS,
+  DEPARTMENT_TYPE_OPTIONS,
   LIBRARY_RESOURCE_CATEGORY_OPTIONS,
   MENU_TYPE_OPTIONS,
   SPORT_CATEGORY_OPTIONS,
@@ -373,6 +374,15 @@ const TABLE_CONFIGS: Record<string, TableConfig> = {
     },
     fields: {
       code: { autoGenerateFrom: { source: "name", variant: "code" } },
+      college_id: {
+        helpText:
+          "Leave empty for institute-wide administrative or support units (shown under Academics instead of a college).",
+      },
+      department_type: {
+        options: DEPARTMENT_TYPE_OPTIONS,
+        helpText:
+          "Academic belongs to a college; Administrative and Support can be institute-wide.",
+      },
       show_in_menu: {
         lockedForNonGlobal: true,
         booleanLabel: "Show in main menu (Colleges panel)",
@@ -856,7 +866,9 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
         .select("college_id")
         .in("id", userScope.departmentIds);
       if (error) throw error;
-      return Array.from(new Set((data ?? []).map((d) => d.college_id)));
+      return Array.from(
+        new Set((data ?? []).map((d) => d.college_id).filter((id): id is string => Boolean(id))),
+      );
     }
 
     async function loadFKOptions() {

@@ -41,7 +41,7 @@ export interface FacultyImportSummary {
   errors: ImportRowError[];
 }
 
-type DepartmentLookup = { id: string; name: string; code: string; college_id: string };
+type DepartmentLookup = { id: string; name: string; code: string; college_id: string | null };
 type DesignationLookup = { id: string; title: string };
 
 export function buildFacultyTemplateCsv(sampleDepartmentCode?: string): string {

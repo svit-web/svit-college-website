@@ -76,7 +76,9 @@ export function CollegePagesPanel() {
     ]).then(([{ data, error }, { data: departments, error: departmentsError }]) => {
       if (error || departmentsError) toast.error((error ?? departmentsError)!.message);
       const counts: Record<string, number> = {};
-      for (const d of departments ?? []) counts[d.college_id] = (counts[d.college_id] ?? 0) + 1;
+      for (const d of departments ?? []) {
+        if (d.college_id) counts[d.college_id] = (counts[d.college_id] ?? 0) + 1;
+      }
       const rows = (data ?? []) as CollegeRow[];
       setDepartmentCounts(counts);
       setColleges(rows);

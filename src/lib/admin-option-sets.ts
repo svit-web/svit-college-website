@@ -99,6 +99,14 @@ export const SPORT_CATEGORY_OPTIONS: AdminOption[] = toOptions({
   combat: "Combat",
 });
 
+/** departments.department_type — CHECK constraint; distinguishes college-bound
+ *  academic departments from institute-wide administrative/support units. */
+export const DEPARTMENT_TYPE_OPTIONS: AdminOption[] = toOptions({
+  academic: "Academic (college department)",
+  administrative: "Administrative (institute-wide)",
+  support: "Support (institute-wide)",
+});
+
 /** gallery_media.media_type — CHECK constraint allows 'image' only (video was
  *  dropped, see 20261003142230 migration); any other value silently vanishes
  *  from public galleries. */
