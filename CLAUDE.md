@@ -34,7 +34,7 @@ Split hero, HeroAppearance, Navbar wordmark, Colleges mega panel…), `docs/READ
 `npm run dev` (`next dev --webpack`) · `npm run build` (`next build` then `tsx scripts/build-search-index.ts`,
 which builds the index directly from Supabase content (not a live-server crawl) into
 `public/search-index.json`) · `npm run lint` · `npm run format`.
-No test suite exists. Node 24 (`.nvmrc`). Env (no `.env` committed): `NEXT_PUBLIC_SUPABASE_URL`,
+`npm test` runs the tests in `tests/` (shared helpers only, no database). Node 24 (`.nvmrc`). Env (no `.env` committed): `NEXT_PUBLIC_SUPABASE_URL`,
 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `NEXT_PUBLIC_SUPABASE_PROJECT_ID`, `NEXT_PUBLIC_GA4_ID` (optional),
 plus a service-role key read by `src/integrations/supabase/client.server.ts`. Some pages hit Supabase at
 build time, so the build needs the public vars.
@@ -98,6 +98,17 @@ gallery/[albumId], news, downloads, grievance, alumni, etc. Dependent pages have
   generators for faculty seed SQL.
 - Styling: Tailwind v4 tokens in `src/app/globals.css` (`paper/surface/ink/line` palette + shadcn vars);
   fonts Inter + Playfair Display; animation via framer-motion, GSAP, Lenis (smooth scroll toggle).
+
+## Checklist for a new admin feature
+
+- Edit with `saveRecord()`, settings with `saveSetting()`; other updates and deletes with `mustChange()`. Never ignore
+  the result of a write (lint: `svit/no-ignored-write`). Show errors with `errorMessage()`.
+- Disable Save while saving and while `useUploading()` is true. Put tabs in `TabPanel`.
+- New table: RLS policies, anon reads only published and not trashed rows, unique indexes only over live rows, the two
+  `a0_` trash triggers, an `updated_at` trigger. Then run `supabase/checks/database-rules.sql`.
+- New check constraint: add its sentence to `RULE_MESSAGES` in `src/lib/errors.ts`.
+- Compare event and expiry dates with `todayInIndia()`.
+- Try it as a limited role too, and with a second person editing the same record.
 
 ## Known gaps / cautions
 

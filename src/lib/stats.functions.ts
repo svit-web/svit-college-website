@@ -25,7 +25,8 @@ export async function getLiveStats(): Promise<LiveStats> {
     supabase
       .from("placed_students")
       .select("id", { count: "exact", head: true })
-      .eq("status", "published"),
+      .eq("status", "published")
+      .is("deleted_at", null),
     supabase
       .from("staff_profiles")
       .select("id", { count: "exact", head: true })

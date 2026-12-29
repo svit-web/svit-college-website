@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 export default async function AccreditationPage() {
   const [aboutPage, accreditations, mous] = await Promise.all([
     getAboutPage().catch(() => null),
-    getAllAccreditations().catch(() => []),
+    getAllAccreditations(),
     getAllMOUs().catch(() => []),
   ]);
   const c = aboutPage;

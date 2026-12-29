@@ -322,8 +322,10 @@ export function StaffCard({
         >
           {member.name}
         </h3>
-        <div className="mt-1 text-sm font-medium text-crimson">{member.designation}</div>
-        {(member.industryYears || member.teachingYears) && (
+        {member.designation && (
+          <div className="mt-1 text-sm font-medium text-crimson">{member.designation}</div>
+        )}
+        {(!!member.industryYears || !!member.teachingYears) && (
           <div className="mt-2 flex flex-wrap gap-x-3 text-xs text-ink-soft">
             {!!member.industryYears && (
               <span>
@@ -363,7 +365,7 @@ export function StaffCard({
 }
 
 export function DeptStaffView({ staff = [] }: Props) {
-  const hod = staff.find((s) => s.rankGroup === "HOD");
+  const heads = staff.filter((s) => s.rankGroup === "HOD");
   const faculty = staff.filter((s) => s.rankGroup === "Faculty");
   const support = staff.filter((s) => s.rankGroup === "Support");
 
@@ -375,9 +377,11 @@ export function DeptStaffView({ staff = [] }: Props) {
         subtitle="Faculty and support staff who lead teaching, research and lab operations. Data sourced from the official employee register."
       />
 
-      {hod && (
-        <div className="mt-8 max-w-xl">
-          <StaffCard member={hod} featured />
+      {heads.length > 0 && (
+        <div className="mt-8 max-w-xl space-y-4">
+          {heads.map((m) => (
+            <StaffCard key={m.id} member={m} featured />
+          ))}
         </div>
       )}
 
@@ -544,8 +548,9 @@ function toLabCard(
     subtitle: lab.accent_color,
     description: lab.description,
     cardPhotoUrl: album?.coverUrl ?? null,
-    hasDetailPage: lab.has_detail_page,
-    detailHref: lab.has_detail_page ? `/departments/${deptCode}/labs/${lab.slug}` : null,
+    hasDetailPage: lab.has_detail_page && !!lab.slug,
+    detailHref:
+      lab.has_detail_page && lab.slug ? `/departments/${deptCode}/labs/${lab.slug}` : null,
     album,
   };
 }

@@ -55,10 +55,7 @@ export function PhotoSlider({
       aria-roledescription="carousel"
       aria-label={ariaLabel}
     >
-      <div
-        className="relative w-full overflow-hidden bg-transparent"
-        style={{ aspectRatio }}
-      >
+      <div className="relative w-full overflow-hidden bg-transparent" style={{ aspectRatio }}>
         {photos.map((photo, i) => (
           <div
             key={photo.id}

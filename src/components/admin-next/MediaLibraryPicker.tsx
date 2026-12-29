@@ -4,7 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import { ChevronRight, Folder, Loader2, Search, X } from "lucide-react";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { createClient } from "@/app/lib/supabase/client";
+import { errorMessage } from "@/lib/errors";
+import { exactMatchPattern } from "@/lib/like-pattern";
 import type { MediaFileRow, MediaFolderRow } from "./media-types";
+
+const PAGE_SIZE = 200;
 
 interface MediaLibraryPickerProps {
   open: boolean;
@@ -24,6 +28,10 @@ export function MediaLibraryPicker({ open, onClose, onSelect }: MediaLibraryPick
   const [files, setFiles] = useState<MediaFileRow[]>([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // How many images are shown, and whether there are more.
+  const [limit, setLimit] = useState(PAGE_SIZE);
+  const [hasMore, setHasMore] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -36,6 +44,7 @@ export function MediaLibraryPicker({ open, onClose, onSelect }: MediaLibraryPick
     if (!open) return;
     let cancelled = false;
     setLoading(true);
+    setError(null);
 
     const trimmed = search.trim();
 
@@ -52,8 +61,9 @@ export function MediaLibraryPicker({ open, onClose, onSelect }: MediaLibraryPick
         folderQuery = currentFolderId
           ? folderQuery.eq("parent_id", currentFolderId)
           : folderQuery.is("parent_id", null);
-        const { data } = await folderQuery.order("name", { ascending: true });
-        folderRows = data || [];
+        const { data, error: folderError } = await folderQuery.order("name", { ascending: true });
+        if (folderError) throw folderError;
+        folderRows = data;
       }
 
       let fileQuery = supabase
@@ -62,25 +72,38 @@ export function MediaLibraryPicker({ open, onClose, onSelect }: MediaLibraryPick
         .is("deleted_at", null)
         .ilike("mime_type", "image/%");
       fileQuery = trimmed
-        ? fileQuery.ilike("filename", `%${trimmed}%`)
+        ? fileQuery.ilike("filename", `%${exactMatchPattern(trimmed)}%`)
         : currentFolderId
           ? fileQuery.eq("folder_id", currentFolderId)
           : fileQuery.is("folder_id", null);
-      const { data: fileRows } = await fileQuery
+      // One more than is shown tells whether there is a next page.
+      const { data: fileRows, error: fileError } = await fileQuery
         .order("created_at", { ascending: false })
-        .limit(200);
+        .order("id", { ascending: true })
+        .range(0, limit);
+      if (fileError) throw fileError;
 
       if (cancelled) return;
       setFolders(folderRows);
-      setFiles(fileRows || []);
+      setFiles(fileRows.slice(0, limit));
+      setHasMore(fileRows.length > limit);
       setLoading(false);
     };
 
-    run();
+    run().catch((err) => {
+      if (cancelled) return;
+      setError(errorMessage(err));
+      setLoading(false);
+    });
     return () => {
       cancelled = true;
     };
-  }, [open, currentFolderId, search, supabase]);
+  }, [open, currentFolderId, search, supabase, limit]);
+
+  // A new folder or search starts at the first page again.
+  useEffect(() => {
+    setLimit(PAGE_SIZE);
+  }, [open, currentFolderId, search]);
 
   const openFolder = (folder: MediaFolderRow) => {
     setFolderPath((p) => [...p, folder]);
@@ -141,10 +164,14 @@ export function MediaLibraryPicker({ open, onClose, onSelect }: MediaLibraryPick
         )}
 
         <div className="max-h-[28rem] overflow-y-auto">
-          {loading ? (
+          {loading && files.length === 0 ? (
             <div className="flex items-center justify-center py-12">
               <Loader2 className="h-6 w-6 animate-spin text-slate-400" />
             </div>
+          ) : error ? (
+            <p className="py-12 text-center text-sm text-red-600">
+              The library could not be loaded. {error}
+            </p>
           ) : folders.length === 0 && files.length === 0 ? (
             <p className="py-12 text-center text-sm text-slate-500">
               {search ? "No images match that search." : "This folder is empty."}
@@ -182,6 +209,16 @@ export function MediaLibraryPicker({ open, onClose, onSelect }: MediaLibraryPick
                   </span>
                 </button>
               ))}
+              {hasMore && (
+                <button
+                  type="button"
+                  disabled={loading}
+                  onClick={() => setLimit((n) => n + PAGE_SIZE)}
+                  className="col-span-full rounded-lg border border-slate-200 px-3 py-2 text-sm font-semibold text-navy hover:border-crimson hover:text-crimson disabled:opacity-50"
+                >
+                  {loading ? "Loading..." : "Show more images"}
+                </button>
+              )}
             </div>
           )}
         </div>

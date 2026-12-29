@@ -25,6 +25,8 @@ import {
   type MediaFolder,
   type ScopeLevel,
 } from "@/components/admin-next/media-types";
+import { mustChange } from "@/lib/admin-write";
+import { saveRecord } from "@/lib/save-record";
 
 function formatBytes(bytes: number, decimals = 2) {
   if (!bytes) return "0 Bytes";
@@ -68,6 +70,8 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
   const [updatingFile, setUpdatingFile] = useState(false);
 
   const [uploading, setUploading] = useState(false);
+  const [dropActive, setDropActive] = useState(false);
+  const [savingFolder, setSavingFolder] = useState(false);
 
   // New folders and files take the uploader's scope. An admin with no scope
   // (never let into the dashboard) gets the same error the insert used to.
@@ -126,13 +130,16 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
     e.preventDefault();
     if (!newFolderName.trim()) return;
 
+    setSavingFolder(true);
     try {
       if (editingFolder) {
-        const { error } = await supabase
-          .from("media_folders")
-          .update({ name: newFolderName.trim(), updated_at: new Date().toISOString() })
-          .eq("id", editingFolder.id);
-        if (error) throw error;
+        await mustChange(
+          supabase
+            .from("media_folders")
+            .update({ name: newFolderName.trim(), updated_at: new Date().toISOString() })
+            .eq("id", editingFolder.id)
+            .select("id"),
+        );
         toast.success("Folder renamed successfully!");
       } else {
         const { error } = await supabase.from("media_folders").insert({
@@ -151,59 +158,105 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
       loadDirectory();
     } catch (err) {
       toast.error(`Folder error: ${errorMessage(err)}`);
+    } finally {
+      setSavingFolder(false);
     }
   };
 
   const handleDeleteFolder = async (folder: MediaFolder, e: React.MouseEvent) => {
     e.stopPropagation();
-    const confirmed = window.confirm(`Are you sure you want to delete folder "${folder.name}"?`);
-    if (!confirmed) return;
-
     try {
-      const { error } = await supabase
-        .from("media_folders")
-        .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
-        .eq("id", folder.id);
-      if (error) throw error;
-      toast.success("Folder deleted.");
+      // A deleted folder takes its files out of the library with it, so only an empty one can go.
+      const [files, subfolders] = await Promise.all([
+        supabase
+          .from("media_files")
+          .select("id", { count: "exact", head: true })
+          .eq("folder_id", folder.id)
+          .is("deleted_at", null),
+        supabase
+          .from("media_folders")
+          .select("id", { count: "exact", head: true })
+          .eq("parent_id", folder.id)
+          .is("deleted_at", null),
+      ]);
+      if (files.error || subfolders.error) throw files.error ?? subfolders.error;
+      const inside = [
+        files.count && `${files.count} ${files.count === 1 ? "file" : "files"}`,
+        subfolders.count && `${subfolders.count} ${subfolders.count === 1 ? "folder" : "folders"}`,
+      ].filter(Boolean);
+      if (inside.length > 0) {
+        toast.error(
+          `"${folder.name}" was not deleted because it still has ${inside.join(" and ")} inside. Open the folder and delete those first.`,
+        );
+        return;
+      }
+      if (!window.confirm(`Move the empty folder "${folder.name}" to the trash?`)) return;
+
+      await mustChange(
+        supabase
+          .from("media_folders")
+          .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
+          .eq("id", folder.id)
+          .select("id"),
+      );
+      toast.success("Folder moved to trash.");
       loadDirectory();
     } catch (err) {
       toast.error(`Failed to delete folder: ${errorMessage(err)}`);
     }
   };
 
-  const handleUploadFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    if (!e.target.files || e.target.files.length === 0) return;
-    const file = e.target.files[0];
-
+  const uploadFiles = async (picked: File[]) => {
+    if (picked.length === 0 || uploading) return;
     setUploading(true);
-    try {
-      const uploaded = await uploadMediaFile(file, {
-        bucketName: "media",
-        folderPrefix: "media-library/",
-      });
-
-      const payload = {
-        folder_id: currentFolderId,
-        filename: file.name,
-        file_path: uploaded.publicUrl,
-        mime_type: uploaded.mimeType || "application/octet-stream",
-        file_size: uploaded.size,
-        scope_type: requireScopeLevel(),
-        department_id: userScope.level === "department" ? userScope.departmentId : null,
-        status: "published" as const,
-      };
-
-      const { error: dbErr } = await supabase.from("media_files").insert(payload);
-      if (dbErr) throw dbErr;
-
-      toast.success("File uploaded to library successfully!");
-      loadDirectory();
-    } catch (err) {
-      toast.error(`Upload failed: ${errorMessage(err)}`);
-    } finally {
-      setUploading(false);
+    let added = 0;
+    const failed: string[] = [];
+    for (const file of picked) {
+      try {
+        const scopeType = requireScopeLevel();
+        const uploaded = await uploadMediaFile(file, {
+          bucketName: "media",
+          folderPrefix: "media-library/",
+        });
+        const { error } = await supabase.from("media_files").insert({
+          folder_id: currentFolderId,
+          filename: file.name,
+          file_path: uploaded.publicUrl,
+          mime_type: uploaded.mimeType || "application/octet-stream",
+          file_size: uploaded.size,
+          scope_type: scopeType,
+          department_id: userScope.level === "department" ? userScope.departmentId : null,
+          status: "published",
+        });
+        if (error) throw error;
+        added += 1;
+      } catch (err) {
+        failed.push(`${file.name}: ${errorMessage(err)}`);
+      }
     }
+    setUploading(false);
+    if (added > 0) {
+      toast.success(added === 1 ? "File added to the library." : `${added} files added.`);
+      loadDirectory();
+    }
+    if (failed.length > 0) toast.error(`Not uploaded. ${failed.join(" ")}`, { duration: 10000 });
+  };
+
+  const dropZone = {
+    onDragOver: (e: React.DragEvent) => {
+      if (!e.dataTransfer.types.includes("Files")) return;
+      e.preventDefault();
+      setDropActive(true);
+    },
+    onDragLeave: (e: React.DragEvent) => {
+      // Also fires when moving onto a file card inside the drop area.
+      if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropActive(false);
+    },
+    onDrop: (e: React.DragEvent) => {
+      e.preventDefault();
+      setDropActive(false);
+      uploadFiles(Array.from(e.dataTransfer.files));
+    },
   };
 
   const handleOpenFileModal = (file: MediaFile) => {
@@ -219,16 +272,11 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
 
     setUpdatingFile(true);
     try {
-      const { error } = await supabase
-        .from("media_files")
-        .update({
-          alt_text: altText.trim() || null,
-          caption: caption.trim() || null,
-          updated_at: new Date().toISOString(),
-        })
-        .eq("id", selectedFile.id);
-
-      if (error) throw error;
+      await saveRecord(supabase, "media_files", {
+        id: selectedFile.id,
+        loaded: selectedFile,
+        edited: { alt_text: altText.trim() || null, caption: caption.trim() || null },
+      });
       toast.success("File details updated!");
       setIsFileModalOpen(false);
       loadDirectory();
@@ -250,11 +298,13 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
       // so a restore from /admin/trash (media_files is already registered
       // there) gets back a working file, not a 404. Mirrors
       // handleDeleteFolder's existing pattern on this same page.
-      const { error: dbErr } = await supabase
-        .from("media_files")
-        .update({ deleted_at: new Date().toISOString(), deleted_by: userId, status: "archived" })
-        .eq("id", file.id);
-      if (dbErr) throw dbErr;
+      await mustChange(
+        supabase
+          .from("media_files")
+          .update({ deleted_at: new Date().toISOString(), deleted_by: userId, status: "archived" })
+          .eq("id", file.id)
+          .select("id"),
+      );
 
       toast.success("File moved to Trash.");
       setIsFileModalOpen(false);
@@ -295,10 +345,16 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
             ) : (
               <Upload className="h-4 w-4" />
             )}
-            <span>Upload File</span>
+            <span>{uploading ? "Uploading..." : "Upload Files"}</span>
             <input
               type="file"
-              onChange={handleUploadFile}
+              multiple
+              onChange={(e) => {
+                const picked = Array.from(e.target.files ?? []);
+                // Cleared so the same file can be picked again after an error.
+                e.target.value = "";
+                uploadFiles(picked);
+              }}
               disabled={uploading}
               className="hidden"
             />
@@ -334,7 +390,10 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
         ))}
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white font-mono/20 p-6 min-h-96 relative">
+      <div
+        {...dropZone}
+        className={`rounded-xl border bg-white font-mono/20 p-6 min-h-96 relative ${dropActive ? "border-crimson bg-crimson/5" : "border-slate-200"}`}
+      >
         {loading && (
           <div className="absolute inset-0 flex items-center justify-center bg-slate-950/60 z-10 rounded-xl">
             <Loader2 className="h-8 w-8 animate-spin text-crimson" />
@@ -462,6 +521,7 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
                 </button>
                 <button
                   type="submit"
+                  disabled={savingFolder}
                   className="rounded bg-crimson hover:bg-crimson/90 px-4 py-2 text-sm font-semibold text-white"
                 >
                   {editingFolder ? "Rename" : "Create"}
@@ -574,7 +634,7 @@ export function AdminMediaPage({ admin }: { admin: AdminUser }) {
                   className="flex items-center gap-1.5 rounded bg-red-500/10 hover:bg-red-500/20 px-3.5 py-2 text-xs font-bold text-red-400 transition"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
-                  <span>Delete Permanently</span>
+                  <span>Move to Trash</span>
                 </button>
 
                 <div className="flex gap-2">

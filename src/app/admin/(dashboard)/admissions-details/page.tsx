@@ -7,13 +7,7 @@ export default async function AdmissionsDetailsPage() {
   const admin = await requireAdmin();
   const level = getScopeLevel(admin);
 
-  if (
-    !isRouteAllowedForUser(
-      "/admin/admissions-details",
-      level,
-      admin.sections.map((s) => s.code),
-    )
-  ) {
+  if (!isRouteAllowedForUser("/admin/admissions-details", level, admin.sections)) {
     redirect("/admin");
   }
 

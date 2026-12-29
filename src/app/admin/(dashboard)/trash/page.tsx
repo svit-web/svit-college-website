@@ -7,13 +7,7 @@ export default async function TrashPage() {
   const admin = await requireAdmin();
   const level = getScopeLevel(admin);
 
-  if (
-    !isRouteAllowedForUser(
-      "/admin/trash",
-      level,
-      admin.sections.map((s) => s.code),
-    )
-  ) {
+  if (!isRouteAllowedForUser("/admin/trash", level, admin.sections)) {
     redirect("/admin");
   }
 

@@ -76,10 +76,7 @@ export function CollegeLandingPage({
         <ProgramsSection college={college} />
       </AmbientBand>
       <AmbientBand variant={2}>
-        <AcademicCalendarsSection
-          college={college}
-          calendars={college.academicCalendars ?? []}
-        />
+        <AcademicCalendarsSection college={college} calendars={college.academicCalendars ?? []} />
       </AmbientBand>
       <AmbientBand variant={3} className="bg-paper-deep">
         <VisionMissionSection college={college} />
@@ -126,13 +123,7 @@ function AmbientBand({
 // Visibility, overlay tint and whole-photo Background Blur apply; several
 // photos crossfade like the homepage) with the shared paper fade down the left
 // for the text. No photo → a plain paper banner.
-function Hero({
-  college,
-  appearance,
-}: {
-  college: College;
-  appearance: HeroAppearance;
-}) {
+function Hero({ college, appearance }: { college: College; appearance: HeroAppearance }) {
   const photos = college.hero.photos;
   const fade = heroFadeStyles(appearance);
 

@@ -610,7 +610,8 @@ function EditProfileModal({
     e.preventDefault();
     setSaving(true);
     try {
-      await updatePortalUserProfile({ userId: user.id, firstName, lastName });
+      const result = await updatePortalUserProfile({ userId: user.id, firstName, lastName });
+      if (result.error) throw new Error(result.error);
       toast.success("Profile updated.");
       onSaved();
     } catch (err) {
@@ -730,7 +731,8 @@ function ManageRolesModal({
     if (!window.confirm("Remove this section access from the user?")) return;
     setSaving(true);
     try {
-      await removePortalUserSection(userSectionGrantId);
+      const result = await removePortalUserSection(userSectionGrantId);
+      if (result.error) throw new Error(result.error);
       setCurrentSections((prev) => prev.filter((s) => s.userSectionGrantId !== userSectionGrantId));
       toast.success("Section access removed.");
       await onChanged();
@@ -776,7 +778,8 @@ function ManageRolesModal({
     if (!window.confirm("Remove this access from the user?")) return;
     setSaving(true);
     try {
-      await removePortalUserRole(userRoleId);
+      const result = await removePortalUserRole(userRoleId);
+      if (result.error) throw new Error(result.error);
       setCurrentRoles((prev) => prev.filter((r) => r.userRoleId !== userRoleId));
       toast.success("Access removed.");
       await onChanged();

@@ -4,7 +4,7 @@ import { useEffect, useState, useMemo, useRef } from "react";
 import { createClient } from "@/app/lib/supabase/client";
 import { publicSupabase } from "@/lib/supabase-public";
 import { MediaUploader } from "./MediaUploader";
-import { SeoEditor } from "./SeoEditor";
+import { SeoEditor, saveSeo, type SeoDraft } from "./SeoEditor";
 import { EntryPhotosEditor } from "./EntryPhotosEditor";
 import {
   MetadataEditor,
@@ -13,10 +13,14 @@ import {
   type JsonValue,
 } from "./MetadataEditor";
 import { SearchableCombobox } from "./SearchableCombobox";
-import { EventReusePicker } from "./EventReusePicker";
+import { EventReusePicker, type ReuseSource } from "./EventReusePicker";
 import { sendPasswordResetForUser } from "@/app/admin/actions";
+import { writeAuditLog } from "@/lib/audit-log";
+import { containsPattern } from "@/lib/like-pattern";
+import { EditConflictError, saveRecord } from "@/lib/save-record";
+import { useUploading } from "@/hooks/useUploading";
 import { useUserScope, type ScopeLevel } from "@/hooks/useUserScope";
-import { GLOBAL_ONLY_TABLE_IDS, getRouteSections } from "@/lib/admin-sections";
+import { GLOBAL_ONLY_TABLE_IDS, hasRouteSectionGrant } from "@/lib/admin-sections";
 import { EVENT_TYPE_LABELS } from "@/lib/event-types";
 import type { AdminOption } from "@/lib/admin-option-sets";
 import {
@@ -62,9 +66,12 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { NEW_ENTRY_IMAGE_FIT } from "@/lib/entry";
-import { errorMessage } from "@/lib/errors";
+import { errorMessage, NOTHING_SAVED_MESSAGE } from "@/lib/errors";
 import { toJson } from "@/lib/json";
-import type { Database, Json, TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
+import type { Database, Json, TablesUpdate } from "@/integrations/supabase/types";
+import { mustChange } from "@/lib/admin-write";
+import { chunk } from "@/lib/batch";
+import { copyAlbumPhotos, createEntryAlbum } from "@/lib/entry-album";
 
 type TableName = keyof Database["public"]["Tables"];
 
@@ -150,9 +157,22 @@ function softDeletePayload(userId: string, hasStatus: boolean): TablesUpdate<Tab
   } as TablesUpdate<TableName>;
 }
 
-function statusPayload(status: "published" | "draft", userId: string): TablesUpdate<TableName> {
-  return { status, updated_by: userId } as TablesUpdate<TableName>;
+function statusPayload(
+  status: "published" | "draft",
+  userId: string,
+  hasUpdatedBy: boolean,
+): TablesUpdate<TableName> {
+  return {
+    status,
+    ...(hasUpdatedBy ? { updated_by: userId } : {}),
+  } as TablesUpdate<TableName>;
 }
+
+const CODE_RULES: Record<"slug" | "code" | "codeStrict", string> = {
+  slug: "lowercase letters, numbers and hyphens",
+  code: "capital letters, numbers and hyphens",
+  codeStrict: "capital letters and numbers",
+};
 
 /** A text/select control's value: strings and numbers as-is, anything else empty. */
 function inputValue(value: unknown): string | number {
@@ -163,6 +183,32 @@ function inputValue(value: unknown): string | number {
 function textValue(value: unknown): string {
   if (typeof value === "string") return value;
   return typeof value === "number" && value !== 0 ? String(value) : "";
+}
+
+// What an admin would type to find a record.
+const SEARCH_COLUMNS = [
+  "name",
+  "code",
+  "slug",
+  "title",
+  "company_name",
+  "student_name",
+  "batch_year",
+  "partner_organization",
+  "organization",
+  "first_name",
+  "last_name",
+  "email",
+  "employee_code",
+  "label",
+  "phone",
+];
+
+/** The columns the search box looks in; every text column when a table has none of the usual ones. */
+function searchColumns(columns: SchemaColumn[]): string[] {
+  const text = columns.filter((c) => c.type === "text" || c.type.startsWith("character"));
+  const usual = text.filter((c) => SEARCH_COLUMNS.includes(c.name));
+  return (usual.length > 0 ? usual : text).map((c) => c.name);
 }
 
 const TRAILING_ID_REGEX = /_id$/;
@@ -567,12 +613,19 @@ const TABLE_CONFIGS: Record<string, TableConfig> = {
       ...ENTRY_PHOTO_FIELDS,
       image_fit: { defaultValue: NEW_ENTRY_IMAGE_FIT },
       slug: { autoGenerateFrom: { source: "title", variant: "slug" } },
+      scope_type: { defaultsToScopeLevel: true },
+      college_id: { renderAfter: "scope_type" },
+      department_id: { renderAfter: "scope_type" },
     },
   },
   gallery_albums: {
     fields: {
       slug: { autoGenerateFrom: { source: "title", variant: "slug" } },
     },
+  },
+  staff_department_assignments: {
+    // Kept by database triggers.
+    fields: { staff_active: { hidden: true } },
   },
   user_profiles: {
     rowActions: { resetPassword: true },
@@ -736,6 +789,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
   const [schemaLoading, setSchemaLoading] = useState(true);
   const [dataLoading, setDataLoading] = useState(false);
   const [mutating, setMutating] = useState(false);
+  const uploading = useUploading();
 
   const [schema, setSchema] = useState<TableSchema | null>(null);
   const [records, setRecords] = useState<CrudRow[]>([]);
@@ -761,6 +815,13 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
   // Column names (on a new record only) still being live-derived from their
   // `autoGenerateFrom.source` field; typing directly into one removes it here.
   const [autoFields, setAutoFields] = useState<Set<string>>(new Set());
+  // SEO edits waiting to be saved with the record; null when nothing was touched.
+  const [seoDraft, setSeoDraft] = useState<SeoDraft | null>(null);
+  const [reuseSource, setReuseSource] = useState<ReuseSource | null>(null);
+  // Linked records the pickers leave out (draft, archived, trashed), by column.
+  const [currentFkOptions, setCurrentFkOptions] = useState<
+    Record<string, { value: string; label: string }>
+  >({});
   // Keyed by primary key, see getRowId below.
   const [rowSelection, setRowSelection] = useState<Record<string, boolean>>({});
 
@@ -973,6 +1034,54 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [schema]);
 
+  // The pickers only offer live, published records. When the form already points at another
+  // one, look its name up so the field shows it instead of looking empty.
+  const missingFkValues = useMemo(() => {
+    if (!isModalOpen) return "[]";
+    const missing = (schema?.foreign_keys ?? []).flatMap((fk) => {
+      const value = formValues[fk.column];
+      const options = fkOptions[fk.foreign_table];
+      return typeof value === "string" && value && options?.every((o) => o.value !== value)
+        ? [[fk.column, fk.foreign_table, value]]
+        : [];
+    });
+    return JSON.stringify(missing);
+  }, [isModalOpen, schema, formValues, fkOptions]);
+
+  useEffect(() => {
+    const missing = JSON.parse(missingFkValues) as [string, string, string][];
+    let cancelled = false;
+    Promise.all(
+      missing.map(async ([column, foreignTable, value]) => {
+        const { data } = await supabase
+          .from(foreignTable as TableName)
+          .select("*")
+          .eq("id" as string, value)
+          .maybeSingle();
+        const row = data as CrudRow | null;
+        const name = !row
+          ? null
+          : FK_NAME_SPLIT_TABLES.has(foreignTable)
+            ? `${row.first_name || ""} ${row.last_name || ""}`.trim()
+            : stringOrNull(row[FK_LABEL_COLUMNS[foreignTable] ?? "name"]);
+        const state = row?.deleted_at ? "in the trash" : (stringOrNull(row?.status) ?? "hidden");
+        const label = name ? `${name} (${state})` : "Current value (you cannot see this record)";
+        return [column, { value, label }] as const;
+      }),
+    ).then((entries) => {
+      if (!cancelled) setCurrentFkOptions(Object.fromEntries(entries));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [missingFkValues, supabase]);
+
+  const optionsForFk = (fk: SchemaForeignKey) => {
+    const options = fkOptions[fk.foreign_table] ?? [];
+    const current = currentFkOptions[fk.column];
+    return current && current.value === formValues[fk.column] ? [current, ...options] : options;
+  };
+
   const loadData = async () => {
     if (!schema) return;
     setDataLoading(true);
@@ -1046,14 +1155,10 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
       }
 
       if (debouncedSearch) {
-        const searchFilters: string[] = [];
-        if (cols.includes("name")) searchFilters.push(`name.ilike.%${debouncedSearch}%`);
-        if (cols.includes("code")) searchFilters.push(`code.ilike.%${debouncedSearch}%`);
-        if (cols.includes("slug")) searchFilters.push(`slug.ilike.%${debouncedSearch}%`);
-        if (cols.includes("title")) searchFilters.push(`title.ilike.%${debouncedSearch}%`);
-
-        if (searchFilters.length > 0) {
-          query = query.or(searchFilters.join(","));
+        const pattern = containsPattern(debouncedSearch);
+        const searchable = searchColumns(schema.columns);
+        if (searchable.length > 0) {
+          query = query.or(searchable.map((column) => `${column}.ilike.${pattern}`).join(","));
         }
       }
 
@@ -1126,6 +1231,8 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
   const handleOpenModal = (record: CrudRow | null = null) => {
     if (!schema) return;
     setEditingRecord(record);
+    setSeoDraft(null);
+    setReuseSource(null);
     const initialValues: CrudRow = {};
 
     schema.columns.forEach((col) => {
@@ -1231,18 +1338,16 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
     oldValues: CrudRow | null,
     newValues: CrudRow | null,
   ) => {
-    try {
-      await supabase.from("audit_logs").insert({
+    await writeAuditLog(supabase, [
+      {
         user_id: admin.id,
         action,
         table_name: tableId,
         record_id: recordId,
         old_values: toJson(oldValues || {}),
         new_values: toJson(newValues || {}),
-      } satisfies TablesInsert<"audit_logs">);
-    } catch (err) {
-      console.error("Failed to write to audit_logs:", err);
-    }
+      },
+    ]);
   };
 
   const buildPayload = (activeSchema: TableSchema): CrudRow => {
@@ -1342,8 +1447,9 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
       if (payload.scope_type !== "department" && "department_id" in payload) {
         payload.department_id = null;
       }
-      if (payload.scope_type === "department" && "college_id" in payload) {
-        // Auto-derived from the chosen department by the
+      if (payload.scope_type !== "college" && "college_id" in payload) {
+        // Wider scopes (global, trust, institute) have no college. For a department it is
+        // derived from the chosen department by the
         // events_before_write/achievements_before_write DB trigger — never
         // set it here, that's exactly how a department ended up paired with
         // an unrelated college in the first place.
@@ -1379,10 +1485,11 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
         current !== "" &&
         !CODE_VALIDATORS[cfg.autoGenerateFrom.variant].test(current)
       ) {
-        const source = formValues[cfg.autoGenerateFrom.source];
-        payload[col] = CODE_GENERATORS[cfg.autoGenerateFrom.variant](
-          typeof source === "string" && source !== "" ? source : current,
-        );
+        // Keep what was typed, in the allowed format (handleSave says what was stored).
+        // Only text with nothing usable in it falls back to the name.
+        const generate = CODE_GENERATORS[cfg.autoGenerateFrom.variant];
+        payload[col] =
+          generate(current) || generate(String(formValues[cfg.autoGenerateFrom.source] ?? ""));
       }
     }
 
@@ -1397,8 +1504,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
   };
 
   // Inserts or updates depending on editingRecord, writing the audit log
-  // either way. Returns the saved row (synthesized for an update, since that
-  // path doesn't select the row back).
+  // either way. Returns the row as the database stored it.
   const persistRecord = async (
     activeSchema: TableSchema,
     payload: CrudRow,
@@ -1406,20 +1512,17 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
     if (editingRecord) {
       const pkVal = String(editingRecord[activeSchema.primary_key]);
 
-      if (activeSchema.columns.some((c) => c.name === "updated_by")) {
-        payload.updated_by = admin.id;
-      }
+      const updated = await saveRecord<CrudRow>(supabase, table, {
+        id: pkVal,
+        loaded: editingRecord,
+        edited: payload,
+        stamp: activeSchema.columns.some((c) => c.name === "updated_by")
+          ? { updated_by: admin.id }
+          : {},
+      });
 
-      // payload is built from the live column list, so it is taken as the
-      // table's update type here; Postgres and RLS still check the write.
-      const { error } = await supabase
-        .from(table)
-        .update(payload as TablesUpdate<TableName>)
-        .eq(activeSchema.primary_key, pkVal);
-      if (error) throw error;
-
-      await logAuditAction("UPDATE", pkVal, editingRecord, payload);
-      return { ...editingRecord, ...payload };
+      await logAuditAction("UPDATE", pkVal, editingRecord, updated);
+      return updated;
     }
 
     if (activeSchema.columns.some((c) => c.name === "created_by")) {
@@ -1450,28 +1553,81 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
 
     try {
       const payload = buildPayload(schema);
-      const typedSlug =
-        typeof payload.slug === "string" && payload.slug !== "" ? payload.slug : null;
-      const saved = await persistRecord(schema, payload);
+      const oldSeoId = stringOrNull(payload.seo_id);
+      // New SEO settings go first, because the record has to point at them.
+      if (seoDraft && !oldSeoId) payload.seo_id = await saveSeo(null, seoDraft);
+      const newSeoId = oldSeoId ? null : stringOrNull(payload.seo_id);
+
+      let saved: CrudRow | null;
+      try {
+        saved = await persistRecord(schema, payload);
+      } catch (err) {
+        if (newSeoId) {
+          // Only a leftover row nobody points at, so the admin does not need to know.
+          const { error } = await supabase.from("seo_metadata").delete().eq("id", newSeoId);
+          if (error) console.error("Could not remove unused SEO settings:", error);
+        }
+        throw err;
+      }
 
       setIsModalOpen(false);
+      const extraErrors: string[] = [];
+      if (seoDraft && oldSeoId) {
+        await saveSeo(oldSeoId, seoDraft).catch((err) =>
+          extraErrors.push(`The SEO settings were not saved. ${errorMessage(err)}`),
+        );
+      }
+      let copiedPhotos = 0;
+      if (saved && reuseSource?.albumId) {
+        try {
+          // Photos added before saving already gave the event its own album.
+          const albumId =
+            stringOrNull(saved.album_id) ??
+            (await createEntryAlbum(
+              supabase,
+              tableId,
+              String(saved[schema.primary_key]),
+              String(saved.title ?? ""),
+            ));
+          copiedPhotos = await copyAlbumPhotos(supabase, reuseSource.albumId, albumId);
+        } catch (err) {
+          extraErrors.push(
+            `The photos of "${reuseSource.title}" were not copied. Open the new event and add them under Photos. ${errorMessage(err)}`,
+          );
+        }
+      }
       loadData();
 
-      // The normalize_slug DB trigger silently renumbers a colliding slug
-      // (event-fest -> event-fest-2) — surface that instead of a generic
-      // success toast, so an admin who typed a specific slug (matching a
-      // flyer/QR code/shared link) finds out it changed.
-      const finalSlug = saved?.slug;
-      if (typedSlug && finalSlug && finalSlug !== typedSlug) {
-        toast.success(`Changes saved! Slug adjusted to "${finalSlug}" to avoid a collision.`, {
-          duration: 5000,
-        });
-      } else {
-        toast.success("Changes saved!", { duration: 3000 });
+      // Say so when a typed code or slug was stored differently, so an admin who
+      // put it on a flyer or QR code finds out.
+      const adjusted = Object.entries(TABLE_CONFIGS[tableId]?.fields ?? {}).flatMap(
+        ([col, cfg]) => {
+          const typed = formValues[col];
+          const stored = saved?.[col];
+          return cfg.autoGenerateFrom && typed && stored && typed !== stored
+            ? [
+                `The ${formatLabel(col).toLowerCase()} was stored as "${stored}", because it can only have ${CODE_RULES[cfg.autoGenerateFrom.variant]}.`,
+              ]
+            : [];
+        },
+      );
+      const notes = [
+        ...adjusted,
+        ...(copiedPhotos > 0
+          ? [`${copiedPhotos} ${copiedPhotos === 1 ? "photo" : "photos"} copied.`]
+          : []),
+      ];
+      toast.success(["Changes saved.", ...notes].join(" "), {
+        duration: adjusted.length > 0 ? 8000 : 3000,
+      });
+      if (extraErrors.length > 0) {
+        toast.error(`The record was saved. ${extraErrors.join(" ")}`, { duration: 10000 });
       }
     } catch (err) {
       console.error("Mutation failed:", err);
-      toast.error(`Save failed: ${errorMessage(err)}`);
+      toast.error(errorMessage(err), { duration: 8000 });
+      // Opening the record again must show what the other person saved.
+      if (err instanceof EditConflictError) loadData();
     } finally {
       setMutating(false);
     }
@@ -1518,29 +1674,120 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
     setDataLoading(true);
     try {
       if (isSoftDelete) {
-        const { error } = await supabase
-          .from(table)
-          .update(softDeletePayload(admin.id, hasStatusCol))
-          .eq(schema.primary_key, pkVal);
-
-        if (error) throw error;
+        await mustChange(
+          supabase
+            .from(table)
+            .update(softDeletePayload(admin.id, hasStatusCol))
+            .eq(schema.primary_key, pkVal)
+            .select(schema.primary_key),
+        );
 
         await logAuditAction("DELETE", pkVal, record, { deleted_at: new Date().toISOString() });
       } else {
-        const { error } = await supabase.from(table).delete().eq(schema.primary_key, pkVal);
-        if (error) throw error;
+        await mustChange(
+          supabase.from(table).delete().eq(schema.primary_key, pkVal).select(schema.primary_key),
+        );
 
         await logAuditAction("DELETE", pkVal, record, null);
       }
       loadData();
 
-      toast.success("Record deleted!", { duration: 3000 });
+      toast.success(isSoftDelete ? "Moved to trash." : "Record deleted.", { duration: 3000 });
     } catch (err) {
       console.error("Delete failed:", err);
       toast.error(`Delete failed: ${errorMessage(err)}`);
     } finally {
       setDataLoading(false);
     }
+  };
+
+  const handleBulk = async (action: "published" | "draft" | "delete") => {
+    if (!schema) return;
+    const rows = selectedRows;
+    const pk = schema.primary_key;
+    const ids = rows.map((r) => String(r[pk]));
+    if (ids.length === 0) return;
+    const has = (column: string) => schema.columns.some((c) => c.name === column);
+    const count = `${ids.length} ${ids.length === 1 ? "record" : "records"}`;
+    const softDelete = has("deleted_at");
+
+    if (action === "delete") {
+      const confirmed = window.confirm(
+        `Are you sure you want to delete ${count}? ${softDelete ? "They will move to the trash." : "This is permanent."}`,
+      );
+      if (!confirmed) return;
+    } else if (rows.every((r) => r.status === action)) {
+      toast.info(
+        `Nothing changed. The selected ${ids.length === 1 ? "record is" : "records are"} already ${action === "draft" ? "a draft" : "published"}.`,
+      );
+      return;
+    }
+
+    setDataLoading(true);
+    const changedIds = new Set<string>();
+    try {
+      // Long id lists do not fit in one request address.
+      for (const batch of chunk(ids)) {
+        const { data, error } =
+          action === "delete" && !softDelete
+            ? await supabase.from(table).delete().in(pk, batch).select()
+            : await supabase
+                .from(table)
+                .update(
+                  action === "delete"
+                    ? softDeletePayload(admin.id, has("status"))
+                    : statusPayload(action, admin.id, has("updated_by")),
+                )
+                .in(pk, batch)
+                .select();
+        if (error) throw error;
+        for (const row of (data ?? []) as CrudRow[]) changedIds.add(String(row[pk]));
+      }
+      if (changedIds.size === 0) throw new Error(NOTHING_SAVED_MESSAGE);
+      if (changedIds.size < ids.length) {
+        toast.error(
+          `Only ${changedIds.size} of ${count} were changed. You do not have permission for the others, or they were deleted in the meantime.`,
+        );
+      } else {
+        toast.success(
+          action === "published"
+            ? `Published ${count}.`
+            : action === "draft"
+              ? `Set ${count} to draft.`
+              : softDelete
+                ? `Moved ${count} to trash.`
+                : `Permanently deleted ${count}.`,
+        );
+      }
+      setRowSelection({});
+    } catch (err) {
+      const partly = changedIds.size > 0 ? ` ${changedIds.size} of ${count} were changed.` : "";
+      toast.error(
+        `${action === "delete" ? "Delete" : "Status change"} failed: ${errorMessage(err)}${partly}`,
+      );
+    } finally {
+      loadData();
+    }
+
+    if (changedIds.size === 0) return;
+    await writeAuditLog(
+      supabase,
+      rows
+        .filter((row) => changedIds.has(String(row[pk])))
+        .map((row) => ({
+          user_id: admin.id,
+          action: action === "delete" ? ("DELETE" as const) : ("UPDATE" as const),
+          table_name: tableId,
+          record_id: String(row[pk]),
+          old_values: toJson(row),
+          new_values:
+            action !== "delete"
+              ? { status: action, updated_by: admin.id }
+              : softDelete
+                ? { deleted_at: new Date().toISOString() }
+                : null,
+        })),
+    );
   };
 
   const handleResetPassword = async (record: CrudRow) => {
@@ -1576,11 +1823,8 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
     // RLS is the real backstop either way. A route can carry several codes;
     // any one matching grant unlocks it (sportsRowFilter above narrows the
     // rows themselves where RLS is row-level).
-    const routeSections = getRouteSections(routePath ?? `/admin/tables/${tableId}`);
-    const hasSectionGrant = routeSections.some((code) =>
-      admin.sections.some((s) => s.code === code),
-    );
-    if (hasSectionGrant) return { insert: true, update: true, delete: true };
+    if (hasRouteSectionGrant(routePath ?? `/admin/tables/${tableId}`, admin.sections))
+      return { insert: true, update: true, delete: true };
 
     if (GLOBAL_ONLY_TABLE_IDS.has(tableId)) return none;
 
@@ -2072,7 +2316,9 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                       ? formValues.department_id
                       : null
                   }
-                  onApply={(values) => {
+                  onApply={(values, source) => {
+                    setReuseSource(source);
+                    if (!source) return;
                     setFormValues((prev) => ({ ...prev, ...values }));
                     // Keep the reused slug instead of auto-regenerating it on title change.
                     setAutoFields((prev) => {
@@ -2122,6 +2368,8 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                   Object.values(tableFields).some((f) => f.render === "entry-photos");
                 if (usesEntryPhotos && ENTRY_PHOTOS_OWNED_COLUMNS.has(col.name)) return null;
                 if (tableFields?.[col.name]?.hidden) return null;
+                // Only a global admin may write seo_metadata.
+                if (col.name === "seo_id" && userScope.level !== "global") return null;
                 const visibleWhen = tableFields?.[col.name]?.visibleWhen;
                 if (
                   visibleWhen &&
@@ -2189,7 +2437,6 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                       key={col.name}
                       tableId={tableId}
                       recordId={editingRecord ? String(editingRecord[schema.primary_key]) : null}
-                      primaryKey={schema.primary_key}
                       values={formValues}
                       onChange={handleFieldChange}
                       hasDetailPageField={schema.columns.some((c) => c.name === "has_detail_page")}
@@ -2220,8 +2467,9 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
 
                     {col.name === "seo_id" ? (
                       <SeoEditor
-                        seoId={stringOrNull(formValues.seo_id)}
-                        onChange={(newSeoId) => handleFieldChange("seo_id", newSeoId)}
+                        key={stringOrNull(formValues.seo_id) || "new"}
+                        seoId={stringOrNull(formValues.seo_id) || null}
+                        onDraftChange={setSeoDraft}
                       />
                     ) : col.type === "boolean" ? (
                       (() => {
@@ -2303,7 +2551,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                             <SearchableCombobox
                               value={textValue(formValues[col.name])}
                               onChange={(val) => handleFieldChange(col.name, val)}
-                              options={fkOptions[fk.foreign_table] ?? []}
+                              options={optionsForFk(fk)}
                               placeholder={`-- Choose ${formatLabel(fk.foreign_table)} --`}
                               searchPlaceholder={`Search ${formatLabel(fk.foreign_table).toLowerCase()}...`}
                               allowClear={col.is_nullable && !isFieldRequired}
@@ -2321,7 +2569,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                             className="w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-crimson focus:outline-none focus:ring-1 focus:ring-crimson/50 disabled:opacity-60"
                           >
                             <option value="">-- Choose {formatLabel(fk.foreign_table)} --</option>
-                            {fkOptions[fk.foreign_table]?.map((opt) => (
+                            {optionsForFk(fk).map((opt) => (
                               <option key={opt.value} value={opt.value}>
                                 {opt.label}
                               </option>
@@ -2494,11 +2742,13 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
                 </button>
                 <button
                   type="submit"
-                  disabled={mutating}
+                  disabled={mutating || uploading}
                   className="flex items-center gap-2 rounded bg-crimson px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-crimson/20 hover:bg-crimson/90 disabled:opacity-50 transition"
                 >
-                  {mutating && <Loader2 className="h-4 w-4 animate-spin" />}
-                  <span>{editingRecord ? "Save Changes" : "Create Record"}</span>
+                  {(mutating || uploading) && <Loader2 className="h-4 w-4 animate-spin" />}
+                  <span>
+                    {uploading ? "Uploading..." : editingRecord ? "Save Changes" : "Create Record"}
+                  </span>
                 </button>
               </div>
             </form>
@@ -2520,97 +2770,13 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
             {writePermissions.update && schema.columns.some((c) => c.name === "status") && (
               <>
                 <button
-                  onClick={async () => {
-                    if (!schema) return;
-                    const selectedIds = selectedRows.map((r) => String(r[schema.primary_key]));
-                    if (selectedIds.length === 0) return;
-                    setDataLoading(true);
-                    try {
-                      const alreadyPublished = selectedRows.filter(
-                        (r) => r.status === "published",
-                      ).length;
-                      const { error } = await supabase
-                        .from(table)
-                        .update(statusPayload("published", admin.id))
-                        .in(schema.primary_key, selectedIds);
-                      if (error) throw error;
-                      if (alreadyPublished === selectedIds.length) {
-                        toast.info(
-                          `All ${selectedIds.length} selected records were already published — nothing changed.`,
-                        );
-                      } else {
-                        toast.success(`Successfully published ${selectedIds.length} records!`);
-                      }
-                      const auditRows = selectedRows.map((row) => ({
-                        user_id: admin.id,
-                        action: "UPDATE" as const,
-                        table_name: tableId,
-                        record_id: String(row[schema.primary_key]),
-                        old_values: toJson(row),
-                        new_values: { status: "published", updated_by: admin.id },
-                      })) satisfies TablesInsert<"audit_logs">[];
-                      try {
-                        await supabase.from("audit_logs").insert(auditRows);
-                      } catch (err) {
-                        // Audit logging is best-effort so it never blocks the
-                        // action, but a silent failure hides a broken audit trail.
-                        console.error("Failed to write audit log", err);
-                      }
-                      setRowSelection({});
-                      loadData();
-                    } catch (err) {
-                      toast.error(`Bulk status update failed: ${errorMessage(err)}`);
-                    } finally {
-                      setDataLoading(false);
-                    }
-                  }}
+                  onClick={() => handleBulk("published")}
                   className="rounded bg-emerald-100 px-2.5 py-1.5 text-xs font-bold text-emerald-700 border border-emerald-300 hover:bg-emerald-200 transition"
                 >
                   Publish
                 </button>
                 <button
-                  onClick={async () => {
-                    if (!schema) return;
-                    const selectedIds = selectedRows.map((r) => String(r[schema.primary_key]));
-                    if (selectedIds.length === 0) return;
-                    setDataLoading(true);
-                    try {
-                      const alreadyDraft = selectedRows.filter((r) => r.status === "draft").length;
-                      const { error } = await supabase
-                        .from(table)
-                        .update(statusPayload("draft", admin.id))
-                        .in(schema.primary_key, selectedIds);
-                      if (error) throw error;
-                      if (alreadyDraft === selectedIds.length) {
-                        toast.info(
-                          `All ${selectedIds.length} selected records were already drafts — nothing changed.`,
-                        );
-                      } else {
-                        toast.success(`Successfully set ${selectedIds.length} records to Draft!`);
-                      }
-                      const auditRows = selectedRows.map((row) => ({
-                        user_id: admin.id,
-                        action: "UPDATE" as const,
-                        table_name: tableId,
-                        record_id: String(row[schema.primary_key]),
-                        old_values: toJson(row),
-                        new_values: { status: "draft", updated_by: admin.id },
-                      })) satisfies TablesInsert<"audit_logs">[];
-                      try {
-                        await supabase.from("audit_logs").insert(auditRows);
-                      } catch (err) {
-                        // Audit logging is best-effort so it never blocks the
-                        // action, but a silent failure hides a broken audit trail.
-                        console.error("Failed to write audit log", err);
-                      }
-                      setRowSelection({});
-                      loadData();
-                    } catch (err) {
-                      toast.error(`Bulk status update failed: ${errorMessage(err)}`);
-                    } finally {
-                      setDataLoading(false);
-                    }
-                  }}
+                  onClick={() => handleBulk("draft")}
                   className="rounded bg-amber-100 px-2.5 py-1.5 text-xs font-bold text-amber-700 border border-amber-300 hover:bg-amber-200 transition"
                 >
                   Draft
@@ -2620,74 +2786,7 @@ export function AdminCrudManager({ tableId, admin, routePath }: AdminCrudManager
 
             {writePermissions.delete && (
               <button
-                onClick={async () => {
-                  if (!schema) return;
-                  const selectedIds = selectedRows.map((r) => String(r[schema.primary_key]));
-                  if (selectedIds.length === 0) return;
-                  const isSoftDelete = schema.columns.some((c) => c.name === "deleted_at");
-                  const hasStatusCol = schema.columns.some((c) => c.name === "status");
-                  const confirmed = window.confirm(
-                    `Are you sure you want to delete these ${selectedIds.length} records?${isSoftDelete ? " (They will move to the trash bin)." : " (This action is permanent)."}`,
-                  );
-                  if (!confirmed) return;
-                  setDataLoading(true);
-                  try {
-                    if (isSoftDelete) {
-                      const { error } = await supabase
-                        .from(table)
-                        .update(softDeletePayload(admin.id, hasStatusCol))
-                        .in(schema.primary_key, selectedIds);
-                      if (error) throw error;
-                      toast.success(`Successfully soft-deleted ${selectedIds.length} records!`);
-                      const deletedAt = new Date().toISOString();
-                      const auditRows = selectedRows.map((row) => ({
-                        user_id: admin.id,
-                        action: "DELETE" as const,
-                        table_name: tableId,
-                        record_id: String(row[schema.primary_key]),
-                        old_values: toJson(row),
-                        new_values: { deleted_at: deletedAt },
-                      })) satisfies TablesInsert<"audit_logs">[];
-                      try {
-                        await supabase.from("audit_logs").insert(auditRows);
-                      } catch (err) {
-                        // Audit logging is best-effort so it never blocks the
-                        // action, but a silent failure hides a broken audit trail.
-                        console.error("Failed to write audit log", err);
-                      }
-                    } else {
-                      const { error } = await supabase
-                        .from(table)
-                        .delete()
-                        .in(schema.primary_key, selectedIds);
-                      if (error) throw error;
-                      toast.success(
-                        `Successfully permanently deleted ${selectedIds.length} records!`,
-                      );
-                      const auditRows = selectedRows.map((row) => ({
-                        user_id: admin.id,
-                        action: "DELETE" as const,
-                        table_name: tableId,
-                        record_id: String(row[schema.primary_key]),
-                        old_values: toJson(row),
-                        new_values: null,
-                      })) satisfies TablesInsert<"audit_logs">[];
-                      try {
-                        await supabase.from("audit_logs").insert(auditRows);
-                      } catch (err) {
-                        // Audit logging is best-effort so it never blocks the
-                        // action, but a silent failure hides a broken audit trail.
-                        console.error("Failed to write audit log", err);
-                      }
-                    }
-                    setRowSelection({});
-                    loadData();
-                  } catch (err) {
-                    toast.error(`Bulk delete failed: ${errorMessage(err)}`);
-                  } finally {
-                    setDataLoading(false);
-                  }
-                }}
+                onClick={() => handleBulk("delete")}
                 className="rounded bg-rose-100 px-2.5 py-1.5 text-xs font-bold text-rose-700 border border-rose-300 hover:bg-rose-200 transition"
               >
                 Bulk Delete

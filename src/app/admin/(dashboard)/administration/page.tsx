@@ -7,13 +7,7 @@ export default async function AdministrationAdminRoute() {
   const admin = await requireAdmin();
   const level = getScopeLevel(admin);
 
-  if (
-    !isRouteAllowedForUser(
-      "/admin/administration",
-      level,
-      admin.sections.map((s) => s.code),
-    )
-  ) {
+  if (!isRouteAllowedForUser("/admin/administration", level, admin.sections)) {
     redirect("/admin");
   }
 

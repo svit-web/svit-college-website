@@ -14,6 +14,7 @@ import {
   Plus,
   Trash2,
 } from "lucide-react";
+import { TabPanel } from "@/components/admin-next/TabPanel";
 import { EntryPhotosEditor } from "@/components/admin-next/EntryPhotosEditor";
 import {
   LIBRARY_INFO_KIND_OPTIONS,
@@ -178,23 +179,33 @@ export function AdminLibraryPage({ canManageStaff = true }: { canManageStaff?: b
             ))}
           </div>
 
-          {tab === "overview" && <OverviewTab facility={facility} onSaved={reloadFacility} />}
-          {tab === "highlights" && <HighlightsTab facility={facility} onSaved={reloadFacility} />}
-          {tab === "collection" && <CollectionTab facility={facility} onSaved={reloadFacility} />}
-          {tab === "staff" && (
+          <TabPanel active={tab === "overview"}>
+            <OverviewTab facility={facility} onSaved={reloadFacility} />
+          </TabPanel>
+          <TabPanel active={tab === "highlights"}>
+            <HighlightsTab facility={facility} onSaved={reloadFacility} />
+          </TabPanel>
+          <TabPanel active={tab === "collection"}>
+            <CollectionTab facility={facility} onSaved={reloadFacility} />
+          </TabPanel>
+          <TabPanel active={tab === "staff"}>
             <StaffTab
               facility={facility}
               onSaved={reloadFacility}
               canManageStaff={canManageStaff}
             />
-          )}
-          {tab === "resources" && <ResourcesTab />}
+          </TabPanel>
+          <TabPanel active={tab === "resources"}>
+            <ResourcesTab />
+          </TabPanel>
           {(tab === "stat" ||
             tab === "timing" ||
             tab === "service" ||
             tab === "rule" ||
             tab === "contact") && <InfoTab key={tab} kind={tab} />}
-          {tab === "downloads" && <DownloadsTab />}
+          <TabPanel active={tab === "downloads"}>
+            <DownloadsTab />
+          </TabPanel>
         </>
       )}
     </div>
@@ -223,7 +234,7 @@ function HealthBanner({
   async function fix() {
     setFixing(true);
     try {
-      await updateLibraryFacility(facility.id, { status: "published", department_id: null });
+      await updateLibraryFacility(facility, { status: "published", department_id: null });
       toast.success("Central Library is live again");
       onFixed();
     } catch (e) {
@@ -260,21 +271,25 @@ function OverviewTab({ facility, onSaved }: { facility: LibraryFacilityRow; onSa
   });
   const [albumId, setAlbumId] = useState(facility.album_id);
   const [saving, setSaving] = useState(false);
+  // What this tab was filled from, to notice changes by someone else.
+  const [opened, setOpened] = useState(facility);
 
   async function save() {
     if (!form.name.trim()) return toast.error("Name is required");
     setSaving(true);
     try {
-      await updateLibraryFacility(facility.id, {
-        name: form.name.trim(),
-        subtitle: form.subtitle.trim() || null,
-        description: form.description.trim() || null,
-        status: form.status,
-      });
+      setOpened(
+        await updateLibraryFacility(opened, {
+          name: form.name.trim(),
+          subtitle: form.subtitle.trim() || null,
+          description: form.description.trim() || null,
+          status: form.status,
+        }),
+      );
       toast.success("Overview saved");
       onSaved();
     } catch (e) {
-      toast.error(errorMessage(e, "Save failed"));
+      toast.error(errorMessage(e, "Save failed"), { duration: 8000 });
     } finally {
       setSaving(false);
     }
@@ -332,7 +347,6 @@ function OverviewTab({ facility, onSaved }: { facility: LibraryFacilityRow; onSa
         <EntryPhotosEditor
           tableId="facilities"
           recordId={facility.id}
-          primaryKey="id"
           values={{ name: facility.name, album_id: albumId }}
           onChange={(name, value) => {
             if (name === "album_id" && typeof value === "string") setAlbumId(value);
@@ -362,6 +376,8 @@ function HighlightsTab({
     })),
   );
   const [saving, setSaving] = useState(false);
+  // What this tab was filled from, to notice changes by someone else.
+  const [opened, setOpened] = useState(facility);
 
   const update = (i: number, patch: Partial<{ title: string; description: string }>) =>
     setItems((prev) => prev.map((it, j) => (j === i ? { ...it, ...patch } : it)));
@@ -372,11 +388,11 @@ function HighlightsTab({
       .filter((h) => h.title);
     setSaving(true);
     try {
-      await updateLibraryFacility(facility.id, {}, { highlights: clean });
+      setOpened(await updateLibraryFacility(opened, {}, { highlights: clean }));
       toast.success("Highlights saved");
       onSaved();
     } catch (e) {
-      toast.error(errorMessage(e, "Save failed"));
+      toast.error(errorMessage(e, "Save failed"), { duration: 8000 });
     } finally {
       setSaving(false);
     }
@@ -451,6 +467,8 @@ function CollectionTab({
     ),
   );
   const [saving, setSaving] = useState(false);
+  // What this tab was filled from, to notice changes by someone else.
+  const [opened, setOpened] = useState(facility);
 
   useEffect(() => {
     listColleges().then(setColleges, (e) =>
@@ -466,11 +484,11 @@ function CollectionTab({
       .map(([college_id, v]) => ({ college_id, book_count: Math.round(Number(v)) }));
     setSaving(true);
     try {
-      await updateLibraryFacility(facility.id, {}, { institute_libraries: rows });
+      setOpened(await updateLibraryFacility(opened, {}, { institute_libraries: rows }));
       toast.success("Book counts saved");
       onSaved();
     } catch (e) {
-      toast.error(errorMessage(e, "Save failed"));
+      toast.error(errorMessage(e, "Save failed"), { duration: 8000 });
     } finally {
       setSaving(false);
     }
@@ -521,6 +539,8 @@ function StaffTab({
   const [departments, setDepartments] = useState<(Option & { code: string | null })[] | null>(null);
   const [deptId, setDeptId] = useState<string>(facility.metadata?.staff_department_id ?? "");
   const [saving, setSaving] = useState(false);
+  // What this tab was filled from, to notice changes by someone else.
+  const [opened, setOpened] = useState(facility);
 
   useEffect(() => {
     listDepartments().then(setDepartments, (e) =>
@@ -531,11 +551,11 @@ function StaffTab({
   async function save() {
     setSaving(true);
     try {
-      await updateLibraryFacility(facility.id, {}, { staff_department_id: deptId || null });
+      setOpened(await updateLibraryFacility(opened, {}, { staff_department_id: deptId || null }));
       toast.success("Staff source saved");
       onSaved();
     } catch (e) {
-      toast.error(errorMessage(e, "Save failed"));
+      toast.error(errorMessage(e, "Save failed"), { duration: 8000 });
     } finally {
       setSaving(false);
     }
@@ -745,12 +765,16 @@ function ListManager<T extends { id?: string; sort_order: number; status: string
     ) as T;
     setSaving(true);
     try {
-      await upsertLibraryRow(table, cleaned as unknown as LibraryResourceRow | LibraryInfoRow);
+      await upsertLibraryRow(
+        table,
+        cleaned as unknown as LibraryResourceRow | LibraryInfoRow,
+        rows?.find((r) => r.id === editing.id),
+      );
       toast.success(editing.id ? "Saved" : "Added");
       setEditing(null);
       await load();
     } catch (e) {
-      toast.error(errorMessage(e, "Save failed"));
+      toast.error(errorMessage(e, "Save failed"), { duration: 8000 });
     } finally {
       setSaving(false);
     }

@@ -3,6 +3,8 @@
 // the admin panel (savePlacementContent, AdminCrudManager, etc).
 import { createClient } from "@/app/lib/supabase/client";
 import type { Scholarship } from "@/lib/scholarships.functions";
+import { mustChange } from "@/lib/admin-write";
+import { saveRecord } from "@/lib/save-record";
 
 /**
  * Every non-deleted scholarship, drafts included. Reads with the admin's
@@ -21,18 +23,17 @@ export async function getAllScholarshipsAdmin(): Promise<Scholarship[]> {
 
 export async function upsertScholarship(
   input: Partial<Scholarship> & { name: string; type: string },
+  /** The scholarship as it was when the form was opened. */
+  opened?: Scholarship,
 ): Promise<Scholarship> {
   const supabase = createClient();
   const { id, ...fields } = input;
   if (id) {
-    const { data, error } = await supabase
-      .from("scholarships")
-      .update({ ...fields, updated_at: new Date().toISOString() })
-      .eq("id", id)
-      .select()
-      .single();
-    if (error) throw error;
-    return data as unknown as Scholarship;
+    return saveRecord<Scholarship>(supabase, "scholarships", {
+      id,
+      loaded: opened ?? {},
+      edited: fields,
+    });
   }
   const { data, error } = await supabase.from("scholarships").insert(fields).select().single();
   if (error) throw error;
@@ -44,9 +45,11 @@ export async function deleteScholarship(id: string): Promise<void> {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const { error } = await supabase
-    .from("scholarships")
-    .update({ deleted_at: new Date().toISOString(), deleted_by: user?.id ?? null })
-    .eq("id", id);
-  if (error) throw error;
+  await mustChange(
+    supabase
+      .from("scholarships")
+      .update({ deleted_at: new Date().toISOString(), deleted_by: user?.id ?? null })
+      .eq("id", id)
+      .select("id"),
+  );
 }

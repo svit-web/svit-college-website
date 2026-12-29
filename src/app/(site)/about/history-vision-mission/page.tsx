@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default async function HistoryVisionMissionPage() {
-  const c = await getAboutPage().catch(() => null);
+  const c = await getAboutPage();
 
   return (
     <section className="bg-paper-deep py-16 md:py-20">

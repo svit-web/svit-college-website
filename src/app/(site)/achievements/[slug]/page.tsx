@@ -28,7 +28,7 @@ export async function generateStaticParams() {
 
 // Per-request dedupe between generateMetadata and the page.
 const loadAchievement = cache(async (slug: string) => {
-  const item = await getAchievementDetailBySlug(slug).catch(() => null);
+  const item = await getAchievementDetailBySlug(slug);
   if (!item) return null;
   return { ...item, imageFit: await getEntryImageFit("achievements", item.id) };
 });

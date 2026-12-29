@@ -99,7 +99,7 @@ export async function getStaffByDepartmentId(departmentId: string) {
     .filter((a) => a.staff_profiles?.status === "published" && !a.staff_profiles?.deleted_at)
     .map((a): DeptStaffMember => {
       const s = a.staff_profiles;
-      const designationTitle = a.designations?.title ?? "Faculty";
+      const designationTitle = a.designations?.title ?? "";
       const heldPosts = postsForIds(a.post_ids, posts ?? []);
       // Legacy combined titles ("Professor & Head of Department") still mark the head.
       const isHead =

@@ -22,7 +22,7 @@ function groupByCategory(centers: CenterListItem[]): [string, CenterListItem[]][
 }
 
 export default async function SocietiesIndexPage() {
-  const centers = await getVisibleCenters().catch(() => []);
+  const centers = await getVisibleCenters();
   const groups = groupByCategory(centers);
 
   return (

@@ -33,12 +33,17 @@ import {
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Constants, type Database, type Json, type Tables } from "@/integrations/supabase/types";
+import { mustChange } from "@/lib/admin-write";
+import { saveRecord } from "@/lib/save-record";
+import { useUploading } from "@/hooks/useUploading";
 import { errorMessage } from "@/lib/errors";
 import type { AdminUser } from "@/app/lib/auth/admin";
 import {
   parseFacultyCsv,
   importFacultyCsv,
   buildFacultyTemplateCsv,
+  undoNewStaff,
+  EMPLOYEE_CODE_REGEX,
   type FacultyImportSummary,
 } from "@/lib/faculty-import";
 import { compareByMuster } from "@/lib/staff-order";
@@ -58,7 +63,6 @@ import {
 } from "@/lib/staff-achievements-import";
 import { normalizePhone } from "@/lib/phone";
 
-const EMPLOYEE_CODE_REGEX = /^\d{1,4}-[A-Za-z]{2,6}$/;
 const WHITESPACE_REGEX = /\s+/g;
 
 type AchievementType =
@@ -229,6 +233,11 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
   const [detailsLoading, setDetailsLoading] = useState(false);
   const [generalForm, setGeneralForm] = useState<GeneralForm>({});
   const [generalSaving, setGeneralSaving] = useState(false);
+  // The profile as it was when the panel was opened, to notice changes by someone else.
+  const [openedProfile, setOpenedProfile] = useState<Tables<"staff_profiles"> | null>(null);
+  // One small form (department, achievement, tag) is being saved.
+  const [adding, setAdding] = useState(false);
+  const uploading = useUploading();
   const [assignments, setAssignments] = useState<StaffAssignment[]>([]);
   const [achievements, setAchievements] = useState<Tables<"staff_achievements">[]>([]);
   const [workExperience, setWorkExperience] = useState<Tables<"staff_work_experience">[]>([]);
@@ -342,6 +351,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
         `,
         )
         .is("deleted_at", null)
+        .is("staff_department_assignments.deleted_at", null)
         .order("first_name");
       if (error) throw error;
       setStaffList(data || []);
@@ -422,6 +432,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       toast.error("Pick a department and designation.");
       return;
     }
+    setAdding(true);
     try {
       const { error } = await supabase.from("staff_department_assignments").insert({
         staff_id: staffId,
@@ -437,6 +448,8 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       await Promise.all([loadStaffList(), loadUnassignedStaff()]);
     } catch (err) {
       toast.error(errorMessage(err));
+    } finally {
+      setAdding(false);
     }
   }
 
@@ -459,11 +472,17 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
     }
   }
 
-  async function loadDetails(staffId: string) {
-    setDetailsLoading(true);
-    setEditingWorkExpId(null);
-    setConvertingLegacyExpId(null);
-    setNewWorkExperience(emptyWorkExperience);
+  /**
+   * Loads one person into the panel. `listsOnly` refreshes the departments, experience and
+   * achievements after one of them changed, and leaves everything typed in the panel alone.
+   */
+  async function loadDetails(staffId: string, { listsOnly = false } = {}) {
+    if (!listsOnly) {
+      setDetailsLoading(true);
+      setEditingWorkExpId(null);
+      setConvertingLegacyExpId(null);
+      setNewWorkExperience(emptyWorkExperience);
+    }
     try {
       const [
         { data: gen, error: genErr },
@@ -496,19 +515,22 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       ]);
       const firstErr = genErr || asgnErr || achvErr || workExpErr;
       if (firstErr) throw firstErr;
-      setGeneralForm(
-        gen
-          ? {
-              ...gen,
-              office_hours: parseOfficeHours(gen.office_hours),
-              social_links: parseSocialLinks(gen.social_links),
-            }
-          : {},
-      );
+      if (!listsOnly) {
+        setOpenedProfile(gen);
+        setGeneralForm(
+          gen
+            ? {
+                ...gen,
+                office_hours: parseOfficeHours(gen.office_hours),
+                social_links: parseSocialLinks(gen.social_links),
+              }
+            : {},
+        );
+        setExpertise(gen?.expertise || []);
+      }
       setAssignments(asgn || []);
       setAchievements(achv || []);
       setWorkExperience(workExp || []);
-      setExpertise(gen?.expertise || []);
     } catch (err) {
       toast.error(`Failed to load profile: ${errorMessage(err)}`);
     } finally {
@@ -621,7 +643,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       setIsNewMode(false);
       setActiveTab("general");
     } catch (err) {
-      if (createdId) await supabase.from("staff_profiles").delete().eq("id", createdId);
+      if (createdId) await undoNewStaff(supabase, createdId, err);
       throw err;
     }
   }
@@ -653,6 +675,30 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
         .getElementById(`unassigned-${staffId}`)
         ?.scrollIntoView({ behavior: "smooth", block: "center" });
     });
+  }
+
+  /** The person already works in another department: add them to the one picked in the form. */
+  async function handleAddMatchToDepartment(match: StaffIdentityMatch) {
+    setCreateLoading(true);
+    try {
+      const { error } = await supabase.from("staff_department_assignments").insert({
+        staff_id: match.id,
+        department_id: newStaffForm.department_id,
+        designation_id: newStaffForm.designation_id,
+        is_primary: false,
+        status: "published",
+      });
+      if (error) throw error;
+      const department = departments.find((d) => d.id === newStaffForm.department_id);
+      toast.success(`${match.full_name} was added to ${department?.name ?? "the department"}.`);
+      await loadStaffList();
+      setStaffMatch(null);
+      openCard(match.id);
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setCreateLoading(false);
+    }
   }
 
   async function handleRestoreMatch(match: StaffIdentityMatch) {
@@ -730,9 +776,10 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
           return;
         }
       }
-      const { error } = await supabase
-        .from("staff_profiles")
-        .update({
+      const saved = await saveRecord<Tables<"staff_profiles">>(supabase, "staff_profiles", {
+        id: selectedId,
+        loaded: openedProfile ?? {},
+        edited: {
           title: generalForm.title,
           first_name: generalForm.first_name,
           middle_name: generalForm.middle_name || null,
@@ -755,10 +802,10 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
           ),
           metadata: currentMeta,
           status: generalForm.status || "published",
-          updated_by: admin.id,
-        })
-        .eq("id", selectedId);
-      if (error) throw error;
+        },
+        stamp: { updated_by: admin.id },
+      });
+      setOpenedProfile(saved);
       toast.success("Profile saved!");
       loadStaffList();
     } catch (err) {
@@ -768,16 +815,61 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
     }
   }
 
-  async function handleSoftDelete(staffId: string) {
-    if (!confirm("Move this staff profile to trash?")) return;
+  /** Every department this person is in, including ones this admin cannot see otherwise. */
+  async function loadStaffDepartments(staffId: string) {
+    const { data, error } = await supabase.rpc("list_staff_departments", {
+      p_staff_id: staffId,
+    });
+    if (error) throw error;
+    return data;
+  }
+
+  // A global admin moves the whole profile to the trash. Anyone else only takes the person out
+  // of their own departments, unless there is no other department left. The database enforces
+  // the same rule (staff_profiles_guard_trash).
+  async function handleRemoveStaff(staff: StaffListItem) {
+    const name = `${staff.first_name || ""} ${staff.last_name || ""}`.trim() || "this person";
     try {
-      const { error } = await supabase
-        .from("staff_profiles")
-        .update({ deleted_at: new Date().toISOString(), deleted_by: admin.id })
-        .eq("id", staffId);
-      if (error) throw error;
-      toast.success("Moved to trash.");
-      if (selectedId === staffId) closePanel();
+      const staffDepartments = await loadStaffDepartments(staff.id);
+      const names = (list: typeof staffDepartments) =>
+        list.map((d) => d.department_name).join(", ");
+      const own = staffDepartments.filter((d) => d.can_write);
+      const others = staffDepartments.filter((d) => !d.can_write);
+
+      if (others.length > 0) {
+        if (own.length === 0) {
+          toast.error(`${name} belongs to ${names(others)}. Only their admins can remove them.`);
+          return;
+        }
+        if (!confirm(`Take ${name} out of ${names(own)}? They stay in ${names(others)}.`)) return;
+        await mustChange(
+          supabase
+            .from("staff_department_assignments")
+            .update({ deleted_at: new Date().toISOString(), deleted_by: admin.id })
+            .eq("staff_id", staff.id)
+            .in(
+              "department_id",
+              own.map((d) => d.department_id),
+            )
+            .is("deleted_at", null)
+            .select("id"),
+          own.length,
+        );
+        toast.success(`${name} was taken out of ${names(own)}.`);
+      } else {
+        const everywhere =
+          own.length > 1 ? ` This takes them out of all their departments: ${names(own)}.` : "";
+        if (!confirm(`Move ${name}'s whole profile to the trash?${everywhere}`)) return;
+        await mustChange(
+          supabase
+            .from("staff_profiles")
+            .update({ deleted_at: new Date().toISOString(), deleted_by: admin.id })
+            .eq("id", staff.id)
+            .select("id"),
+        );
+        toast.success("Moved to trash.");
+      }
+      if (selectedId === staff.id) closePanel();
       loadStaffList();
     } catch (err) {
       toast.error(errorMessage(err));
@@ -787,6 +879,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
   async function handleAddAssignment(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedId) return;
+    setAdding(true);
     try {
       const parsedMuster = parseMusterNumber(newAssignment.muster_number);
       if (parsedMuster === undefined) {
@@ -825,7 +918,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
         is_primary: false,
         is_support_staff: false,
       });
-      loadDetails(selectedId);
+      loadDetails(selectedId, { listsOnly: true });
       loadStaffList();
     } catch (err) {
       const message = errorMessage(err);
@@ -836,6 +929,8 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
             ? "This person is already in that department."
             : message,
       );
+    } finally {
+      setAdding(false);
     }
   }
 
@@ -858,11 +953,13 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
           return;
         }
       }
-      const { error } = await supabase
-        .from("staff_department_assignments")
-        .update({ muster_number: parsedMuster, updated_by: admin.id })
-        .eq("id", assignmentId);
-      if (error) throw error;
+      await mustChange(
+        supabase
+          .from("staff_department_assignments")
+          .update({ muster_number: parsedMuster, updated_by: admin.id })
+          .eq("id", assignmentId)
+          .select("id"),
+      );
       setAssignments((prev) =>
         prev.map((a) => (a.id === assignmentId ? { ...a, muster_number: parsedMuster } : a)),
       );
@@ -887,11 +984,13 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
   async function handleToggleAssignmentSupport(assignmentId: string, isSupport: boolean) {
     const nextRankGroup = isSupport ? "Support" : null;
     try {
-      const { error } = await supabase
-        .from("staff_department_assignments")
-        .update({ rank_group: nextRankGroup, updated_by: admin.id })
-        .eq("id", assignmentId);
-      if (error) throw error;
+      await mustChange(
+        supabase
+          .from("staff_department_assignments")
+          .update({ rank_group: nextRankGroup, updated_by: admin.id })
+          .eq("id", assignmentId)
+          .select("id"),
+      );
       setAssignments((prev) =>
         prev.map((a) => (a.id === assignmentId ? { ...a, rank_group: nextRankGroup } : a)),
       );
@@ -904,11 +1003,13 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
 
   async function handleUpdateAssignmentPosts(assignmentId: string, postIds: string[]) {
     try {
-      const { error } = await supabase
-        .from("staff_department_assignments")
-        .update({ post_ids: postIds, updated_by: admin.id })
-        .eq("id", assignmentId);
-      if (error) throw error;
+      await mustChange(
+        supabase
+          .from("staff_department_assignments")
+          .update({ post_ids: postIds, updated_by: admin.id })
+          .eq("id", assignmentId)
+          .select("id"),
+      );
       setAssignments((prev) =>
         prev.map((a) => (a.id === assignmentId ? { ...a, post_ids: postIds } : a)),
       );
@@ -920,20 +1021,35 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
   }
 
   async function handleDeleteAssignment(id: string) {
-    // loadDetails only loads live (deleted_at IS NULL) assignments.
-    if (assignments.length <= 1) {
-      toast.error(
-        "Every faculty member must have at least one department. Add another assignment before removing this one.",
-      );
-      return;
-    }
     try {
-      await supabase
-        .from("staff_department_assignments")
-        .update({ deleted_at: new Date().toISOString(), deleted_by: admin.id })
-        .eq("id", id);
+      // The panel only shows the departments this admin may see, so count all of them.
+      const all = await loadStaffDepartments(selectedId!);
+      if (all.length <= 1) {
+        toast.error(
+          "Every faculty member must have at least one department. Add another department first, or remove the person from the staff list.",
+        );
+        return;
+      }
+      const removed = assignments.find((a) => a.id === id);
+      const others = all.filter((d) => d.department_id !== removed?.department_id);
+      if (
+        !confirm(
+          `Remove them from ${removed?.department?.name ?? "this department"}? They stay in ${others.map((d) => d.department_name).join(", ")}.`,
+        )
+      )
+        return;
+      await mustChange(
+        supabase
+          .from("staff_department_assignments")
+          .update({ deleted_at: new Date().toISOString(), deleted_by: admin.id })
+          .eq("id", id)
+          .select("id"),
+      );
       toast.success("Removed.");
-      loadDetails(selectedId!);
+      loadStaffList();
+      // Nothing left to show here once an admin has removed someone from their own department.
+      if (assignments.length <= 1) closePanel();
+      else loadDetails(selectedId!, { listsOnly: true });
     } catch (err) {
       toast.error(errorMessage(err));
     }
@@ -942,6 +1058,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
   async function handleAddAchievement(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedId || !newAchievement.title.trim()) return;
+    setAdding(true);
     try {
       const { error } = await supabase.from("staff_achievements").insert({
         staff_id: selectedId,
@@ -953,20 +1070,25 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       if (error) throw error;
       toast.success("Achievement added!");
       setNewAchievement({ type: "award", title: "", year: "", description: "" });
-      loadDetails(selectedId);
+      loadDetails(selectedId, { listsOnly: true });
     } catch (err) {
       toast.error(errorMessage(err));
+    } finally {
+      setAdding(false);
     }
   }
 
   async function handleDeleteAchievement(id: string) {
     try {
-      await supabase
-        .from("staff_achievements")
-        .update({ deleted_at: new Date().toISOString(), deleted_by: admin.id })
-        .eq("id", id);
+      await mustChange(
+        supabase
+          .from("staff_achievements")
+          .update({ deleted_at: new Date().toISOString(), deleted_by: admin.id })
+          .eq("id", id)
+          .select("id"),
+      );
       toast.success("Removed.");
-      loadDetails(selectedId!);
+      loadDetails(selectedId!, { listsOnly: true });
     } catch (err) {
       toast.error(errorMessage(err));
     }
@@ -1059,11 +1181,12 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
         description: newWorkExperience.description.trim() || null,
       };
       if (editingWorkExpId) {
-        const { error: updateErr } = await supabase
-          .from("staff_work_experience")
-          .update({ ...payload, updated_by: admin.id })
-          .eq("id", editingWorkExpId);
-        if (updateErr) throw updateErr;
+        await saveRecord(supabase, "staff_work_experience", {
+          id: editingWorkExpId,
+          loaded: workExperience.find((w) => w.id === editingWorkExpId) ?? {},
+          edited: payload,
+          stamp: { updated_by: admin.id },
+        });
         toast.success("Work experience updated!");
       } else {
         const { error: insertErr } = await supabase.from("staff_work_experience").insert({
@@ -1073,18 +1196,20 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
         });
         if (insertErr) throw insertErr;
         if (convertingLegacyExpId) {
-          const { error: legacyErr } = await supabase
-            .from("staff_achievements")
-            .update({ deleted_at: new Date().toISOString(), deleted_by: admin.id })
-            .eq("id", convertingLegacyExpId);
-          if (legacyErr) throw legacyErr;
+          await mustChange(
+            supabase
+              .from("staff_achievements")
+              .update({ deleted_at: new Date().toISOString(), deleted_by: admin.id })
+              .eq("id", convertingLegacyExpId)
+              .select("id"),
+          );
         }
         toast.success("Work experience added!");
       }
       cancelEditWorkExperience();
-      await loadDetails(selectedId);
+      await loadDetails(selectedId, { listsOnly: true });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to save work experience.");
+      toast.error(errorMessage(err));
     } finally {
       setWorkExpSaving(false);
     }
@@ -1092,16 +1217,18 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
 
   async function handleDeleteWorkExperience(id: string) {
     try {
-      const { error: delErr } = await supabase
-        .from("staff_work_experience")
-        .update({ deleted_at: new Date().toISOString(), deleted_by: admin.id })
-        .eq("id", id);
-      if (delErr) throw delErr;
+      await mustChange(
+        supabase
+          .from("staff_work_experience")
+          .update({ deleted_at: new Date().toISOString(), deleted_by: admin.id })
+          .eq("id", id)
+          .select("id"),
+      );
       if (editingWorkExpId === id) cancelEditWorkExperience();
       toast.success("Removed.");
-      await loadDetails(selectedId!);
+      await loadDetails(selectedId!, { listsOnly: true });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to remove work experience.");
+      toast.error(errorMessage(err));
     }
   }
 
@@ -1114,31 +1241,37 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
       return;
     }
     const updated = [...expertise, tag];
+    setAdding(true);
     try {
-      const { error } = await supabase
-        .from("staff_profiles")
-        .update({ expertise: updated })
-        .eq("id", selectedId);
-      if (error) throw error;
+      await saveRecord(supabase, "staff_profiles", {
+        id: selectedId,
+        loaded: { expertise },
+        edited: { expertise: updated },
+      });
       setExpertise(updated);
       setNewTag("");
     } catch (err) {
       toast.error(errorMessage(err));
+    } finally {
+      setAdding(false);
     }
   }
 
   async function handleRemoveTag(tag: string) {
     if (!selectedId) return;
     const updated = expertise.filter((t) => t !== tag);
+    setAdding(true);
     try {
-      const { error } = await supabase
-        .from("staff_profiles")
-        .update({ expertise: updated })
-        .eq("id", selectedId);
-      if (error) throw error;
+      await saveRecord(supabase, "staff_profiles", {
+        id: selectedId,
+        loaded: { expertise },
+        edited: { expertise: updated },
+      });
       setExpertise(updated);
     } catch (err) {
       toast.error(errorMessage(err));
+    } finally {
+      setAdding(false);
     }
   }
 
@@ -1262,12 +1395,17 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
     <div className="space-y-5">
       <StaffMatchDialog
         match={staffMatch}
+        inScope={visibleStaffList.some((s) => s.id === staffMatch?.id)}
+        departmentName={
+          departments.find((d) => d.id === newStaffForm.department_id)?.name ?? "the department"
+        }
         busy={createLoading}
         onClose={() => setStaffMatch(null)}
         onOpenProfile={(match) => {
           setStaffMatch(null);
           openCard(match.id);
         }}
+        onAddToDepartment={handleAddMatchToDepartment}
         onAssignDepartment={(match) => startAssigning(match.id)}
         onRestore={handleRestoreMatch}
         onCreateAnyway={handleCreateAnyway}
@@ -1416,7 +1554,8 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                       </select>
                       <button
                         type="submit"
-                        className="rounded-lg bg-crimson px-3 py-1.5 text-xs font-semibold text-white hover:bg-crimson/90 transition"
+                        disabled={adding}
+                        className="rounded-lg bg-crimson px-3 py-1.5 text-xs font-semibold text-white hover:bg-crimson/90 disabled:opacity-50 transition"
                       >
                         Save
                       </button>
@@ -1606,7 +1745,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                   <button
                     onClick={(e) => {
                       e.stopPropagation();
-                      handleSoftDelete(staff.id);
+                      handleRemoveStaff(staff);
                     }}
                     className="opacity-0 group-hover:opacity-100 rounded p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-500 transition"
                   >
@@ -1712,7 +1851,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                   <input
                     required
                     type="text"
-                    pattern="^\d{1,4}-[A-Za-z]{2,6}$"
+                    pattern={EMPLOYEE_CODE_REGEX.source}
                     title="Format: 1–4 digit number, hyphen, initials — e.g. 1265-NIC"
                     placeholder="e.g. 1265-NIC"
                     value={newStaffForm.employee_code}
@@ -1930,7 +2069,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                         <input
                           type="text"
                           required
-                          pattern="^\d{1,4}-[A-Za-z]{2,6}$"
+                          pattern={EMPLOYEE_CODE_REGEX.source}
                           title="Format: 1–4 digit number, hyphen, initials — e.g. 1265-NIC"
                           placeholder="e.g. 1265-NIC"
                           value={generalForm.employee_code || ""}
@@ -2124,7 +2263,7 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                       <div className="flex justify-end pt-2 border-t border-zinc-800">
                         <button
                           type="submit"
-                          disabled={generalSaving}
+                          disabled={generalSaving || uploading}
                           className="flex items-center gap-2 rounded-lg bg-crimson px-4 py-2 text-sm font-semibold text-white hover:bg-crimson/90 disabled:opacity-50 transition"
                         >
                           {generalSaving ? (
@@ -2251,7 +2390,8 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                           </div>
                           <button
                             type="submit"
-                            className="rounded-lg bg-crimson px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-crimson/90 transition"
+                            disabled={adding}
+                            className="rounded-lg bg-crimson px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-crimson/90 disabled:opacity-50 transition"
                           >
                             Add
                           </button>
@@ -2795,7 +2935,8 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                         <div className="flex justify-end">
                           <button
                             type="submit"
-                            className="rounded-lg bg-crimson px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-crimson/90 transition"
+                            disabled={adding}
+                            className="rounded-lg bg-crimson px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-crimson/90 disabled:opacity-50 transition"
                           >
                             Add
                           </button>
@@ -2859,7 +3000,8 @@ export function AdminStaffWizardsPage({ admin }: { admin: AdminUser }) {
                         />
                         <button
                           type="submit"
-                          className="rounded-lg bg-crimson px-3.5 py-2 text-sm font-semibold text-white hover:bg-crimson/90 transition shrink-0"
+                          disabled={adding}
+                          className="rounded-lg bg-crimson px-3.5 py-2 text-sm font-semibold text-white hover:bg-crimson/90 disabled:opacity-50 transition shrink-0"
                         >
                           Add
                         </button>

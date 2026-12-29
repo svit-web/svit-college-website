@@ -7,13 +7,7 @@ export default async function AcademicCalendarsAdminRoute() {
   const admin = await requireAdmin();
   const level = getScopeLevel(admin);
 
-  if (
-    !isRouteAllowedForUser(
-      "/admin/academic-calendars",
-      level,
-      admin.sections.map((s) => s.code),
-    )
-  ) {
+  if (!isRouteAllowedForUser("/admin/academic-calendars", level, admin.sections)) {
     redirect("/admin");
   }
 

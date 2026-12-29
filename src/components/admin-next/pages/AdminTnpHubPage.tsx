@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { AdminLoadError } from "@/components/admin-next/AdminLoadError";
 import { MediaUploader } from "@/components/admin-next/MediaUploader";
+import { useUploading } from "@/hooks/useUploading";
 import { errorMessage } from "@/lib/errors";
 import {
   comparePlacedStudents,
@@ -59,6 +60,7 @@ export function AdminTnpHubPage() {
   const [colleges, setColleges] = useState<CollegeOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const uploading = useUploading();
   const [activeTab, setActiveTab] = useState<
     "toggles" | "hero" | "about" | "trend" | "students" | "recruiters" | "officer"
   >("toggles");
@@ -105,7 +107,7 @@ export function AdminTnpHubPage() {
       // saving again from this copy would add the new cards twice.
       await load();
     } catch (err) {
-      toast.error(`Save failed: ${errorMessage(err)}`);
+      toast.error(errorMessage(err), { duration: 10000 });
     } finally {
       setSaving(false);
     }
@@ -347,7 +349,7 @@ export function AdminTnpHubPage() {
           </a>
           <button
             onClick={handleSave}
-            disabled={saving}
+            disabled={saving || uploading}
             className="inline-flex items-center gap-1.5 rounded-lg bg-navy px-4 py-1.5 text-xs font-bold text-white hover:bg-navy/90 transition shadow-xs disabled:opacity-60"
           >
             <Save className="h-3.5 w-3.5 text-gold" />

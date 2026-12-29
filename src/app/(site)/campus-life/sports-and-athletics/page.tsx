@@ -22,7 +22,7 @@ function formatAchievementDate(iso: string | null): string {
 
 export default async function SportsAndAthleticsPage() {
   const [sports, sportsEvents, sportsAchievements] = await Promise.all([
-    getSports().catch(() => []),
+    getSports(),
     getSportsEvents().catch(() => []),
     getSportsAchievements().catch(() => []),
   ]);

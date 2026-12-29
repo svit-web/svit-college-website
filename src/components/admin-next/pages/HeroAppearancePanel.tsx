@@ -15,6 +15,7 @@ import { Image, Images, Layers, Loader2, Save, Sparkles, Type, X } from "lucide-
 import { toast } from "sonner";
 import campusHero from "@/assets/campus-hero.jpg";
 import { errorMessage } from "@/lib/errors";
+import { useUploading } from "@/hooks/useUploading";
 
 export function HeroAppearancePanel({ initialAppearance }: { initialAppearance: HeroAppearance }) {
   const [saving, setSaving] = useState(false);
@@ -22,11 +23,15 @@ export function HeroAppearancePanel({ initialAppearance }: { initialAppearance: 
     initialAppearance ?? DEFAULT_HERO_APPEARANCE,
   );
 
+  const [stored, setStored] = useState(settings);
+  const uploading = useUploading();
+
   async function handleSave() {
     setSaving(true);
     try {
-      const saved = await setHeroAppearance(settings);
+      const saved = await setHeroAppearance(settings, stored);
       setSettings(saved);
+      setStored(saved);
       toast.success("Hero appearance updated — live on the site now.");
     } catch (err) {
       toast.error(errorMessage(err));
@@ -83,7 +88,7 @@ export function HeroAppearancePanel({ initialAppearance }: { initialAppearance: 
           </button>
           <button
             onClick={handleSave}
-            disabled={saving}
+            disabled={saving || uploading}
             className="flex items-center gap-2 rounded bg-crimson px-4 py-2 text-sm font-semibold text-white hover:bg-crimson/90 disabled:opacity-60 transition"
           >
             {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}

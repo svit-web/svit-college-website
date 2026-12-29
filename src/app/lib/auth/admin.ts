@@ -101,6 +101,9 @@ export const getAdminUser = cache(async (): Promise<AdminUser | null> => {
       .is("deleted_at", null),
   ]);
 
+  // Without this, a database hiccup looks the same as "no access" and signs the user out.
+  if (rolesResult.error) throw rolesResult.error;
+
   const profile = profileResult.data;
   const rolesData = rolesResult.data ?? [];
   const sectionsData = sectionsResult.data ?? [];

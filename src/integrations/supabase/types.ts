@@ -3102,6 +3102,7 @@ export type Database = {
           status: string
           student_name: string
           updated_at: string
+          updated_by: string | null
         }
         Insert: {
           batch_year?: string | null
@@ -3118,6 +3119,7 @@ export type Database = {
           status?: string
           student_name?: string
           updated_at?: string
+          updated_by?: string | null
         }
         Update: {
           batch_year?: string | null
@@ -3134,8 +3136,16 @@ export type Database = {
           status?: string
           student_name?: string
           updated_at?: string
+          updated_by?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "placed_students_updated_by_fkey"
+            columns: ["updated_by"]
+            isOneToOne: false
+            referencedRelation: "user_profiles"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "placed_students_college_id_fkey"
             columns: ["college_id"]
@@ -3881,6 +3891,7 @@ export type Database = {
           muster_number: number | null
           post_ids: string[]
           rank_group: string | null
+          staff_active: boolean
           staff_id: string
           status: Database["public"]["Enums"]["content_status"]
           updated_at: string
@@ -3900,6 +3911,7 @@ export type Database = {
           muster_number?: number | null
           post_ids?: string[]
           rank_group?: string | null
+          staff_active?: boolean
           staff_id: string
           status?: Database["public"]["Enums"]["content_status"]
           updated_at?: string
@@ -3919,6 +3931,7 @@ export type Database = {
           muster_number?: number | null
           post_ids?: string[]
           rank_group?: string | null
+          staff_active?: boolean
           staff_id?: string
           status?: Database["public"]["Enums"]["content_status"]
           updated_at?: string
@@ -4692,6 +4705,14 @@ export type Database = {
       get_table_schema_info: { Args: { target_table: string }; Returns: Json }
       is_any_admin: { Args: never; Returns: boolean }
       is_global_admin: { Args: never; Returns: boolean }
+      list_staff_departments: {
+        Args: { p_staff_id: string }
+        Returns: {
+          can_write: boolean
+          department_id: string
+          department_name: string
+        }[]
+      }
       list_unassigned_staff: {
         Args: { p_include_deleted?: boolean }
         Returns: {

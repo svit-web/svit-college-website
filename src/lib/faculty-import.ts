@@ -8,6 +8,10 @@ import type { StaffPost } from "@/lib/staff-posts";
 import { normalizePhone } from "@/lib/phone";
 import { errorMessage } from "@/lib/errors";
 import { exactMatchPattern } from "@/lib/like-pattern";
+import { mustChange } from "@/lib/admin-write";
+
+/** 1 to 4 digits, a hyphen and the initials, such as 1265-NIC. Older codes start with letters: L226-LGS. */
+export const EMPLOYEE_CODE_REGEX = /^[A-Za-z]{0,3}\d{1,4}-[A-Za-z]{2,6}$/;
 
 export const FACULTY_CSV_HEADERS = [
   "first_name",
@@ -54,8 +58,8 @@ export function buildFacultyTemplateCsv(sampleDepartmentCode?: string): string {
     designation: "Assistant Professor",
     post: "",
     phone: "9876543210",
-    employee_code: "EMP1234",
-    muster_number: "0",
+    employee_code: "1265-JMD",
+    muster_number: "",
     qualification: "M.Tech",
     rank_group: "",
     gender: "",
@@ -84,6 +88,25 @@ export function parseFacultyCsv(
       error: (err) => reject(err),
     });
   });
+}
+
+/**
+ * Removes a profile that was just created because its first department could not be saved.
+ * Throws when that fails too, so the admin knows a half-saved person is left.
+ */
+export async function undoNewStaff(
+  supabase: SupabaseClient<Database>,
+  staffId: string,
+  cause: unknown,
+): Promise<void> {
+  try {
+    await mustChange(supabase.from("staff_profiles").delete().eq("id", staffId).select("id"));
+  } catch (err) {
+    console.error("Could not undo a new staff profile", staffId, err);
+    throw new Error(
+      `The profile was created without a department. Finish it under Unassigned Faculty. ${errorMessage(cause)}`,
+    );
+  }
 }
 
 export async function importFacultyCsv(
@@ -197,14 +220,30 @@ export async function importFacultyCsv(
       continue;
     }
 
+    let newStaffId: string | null = null;
+    let profileUpdated = false;
     try {
       const { data: existing, error: findErr } = await supabase
         .from("staff_profiles")
-        .select("id")
+        .select("id, employee_code")
         .ilike("email", exactMatchPattern(email))
         .is("deleted_at", null)
         .maybeSingle();
       if (findErr) throw findErr;
+
+      const employeeCode = (raw.employee_code || "").trim();
+      if (
+        employeeCode &&
+        employeeCode !== existing?.employee_code &&
+        !EMPLOYEE_CODE_REGEX.test(employeeCode)
+      ) {
+        summary.errors.push({
+          row: rowNum,
+          email,
+          message: `Invalid employee_code "${employeeCode}". Use a number, a hyphen and the initials, such as 1265-NIC.`,
+        });
+        continue;
+      }
 
       if (musterNumber !== null) {
         const clash = await findMusterConflict(supabase, musterNumber, [dept.id], existing?.id);
@@ -236,7 +275,6 @@ export async function importFacultyCsv(
         }
       }
 
-      const isNewStaff = !existing;
       let staffId: string;
 
       if (existing) {
@@ -249,16 +287,14 @@ export async function importFacultyCsv(
         if (raw.middle_name?.trim()) updatePayload.middle_name = raw.middle_name.trim();
         if (phone.value) updatePayload.phone = phone.value;
         if (raw.employee_code?.trim()) updatePayload.employee_code = raw.employee_code.trim();
-        if (musterNumber !== null) updatePayload.muster_number = musterNumber;
         if (raw.qualification?.trim()) updatePayload.qualification = raw.qualification.trim();
         if (raw.rank_group?.trim()) updatePayload.rank_group = raw.rank_group.trim();
         if (raw.gender?.trim()) updatePayload.gender = raw.gender.trim();
 
-        const { error: updateErr } = await supabase
-          .from("staff_profiles")
-          .update(updatePayload)
-          .eq("id", staffId);
-        if (updateErr) throw updateErr;
+        await mustChange(
+          supabase.from("staff_profiles").update(updatePayload).eq("id", staffId).select("id"),
+        );
+        profileUpdated = true;
       } else {
         const { data: created, error: insertErr } = await supabase
           .from("staff_profiles")
@@ -269,7 +305,6 @@ export async function importFacultyCsv(
             email,
             phone: phone.value,
             employee_code: raw.employee_code?.trim() || null,
-            muster_number: musterNumber,
             qualification: raw.qualification?.trim() || null,
             rank_group: raw.rank_group?.trim() || null,
             gender: raw.gender?.trim() || null,
@@ -280,6 +315,7 @@ export async function importFacultyCsv(
           .single();
         if (insertErr) throw insertErr;
         staffId = created.id;
+        newStaffId = created.id;
       }
 
       // Assignment is upserted manually (rather than a single onConflict upsert) so an
@@ -294,16 +330,18 @@ export async function importFacultyCsv(
       if (findAssignErr) throw findAssignErr;
 
       if (existingAssignment) {
-        const { error: updateAssignErr } = await supabase
-          .from("staff_department_assignments")
-          .update({
-            designation_id: designation.id,
-            ...(musterNumber !== null ? { muster_number: musterNumber } : {}),
-            ...(postIds.length ? { post_ids: postIds } : {}),
-            updated_by: ctx.adminId,
-          })
-          .eq("id", existingAssignment.id);
-        if (updateAssignErr) throw updateAssignErr;
+        await mustChange(
+          supabase
+            .from("staff_department_assignments")
+            .update({
+              designation_id: designation.id,
+              ...(musterNumber !== null ? { muster_number: musterNumber } : {}),
+              ...(postIds.length ? { post_ids: postIds } : {}),
+              updated_by: ctx.adminId,
+            })
+            .eq("id", existingAssignment.id)
+            .select("id"),
+        );
       } else {
         const { count, error: countErr } = await supabase
           .from("staff_department_assignments")
@@ -327,14 +365,19 @@ export async function importFacultyCsv(
         if (insertAssignErr) throw insertAssignErr;
       }
 
-      if (isNewStaff) summary.created++;
+      if (newStaffId) summary.created++;
       else summary.updated++;
-    } catch (err) {
-      summary.errors.push({
-        row: rowNum,
-        email,
-        message: errorMessage(err),
-      });
+    } catch (caught) {
+      let message = errorMessage(caught);
+      if (newStaffId) {
+        // Without a department the person would be missing from every list.
+        await undoNewStaff(supabase, newStaffId, caught).catch((err) => {
+          message = errorMessage(err);
+        });
+      } else if (profileUpdated) {
+        message = `The profile details were updated, but not the department. ${message}`;
+      }
+      summary.errors.push({ row: rowNum, email, message });
     }
   }
 

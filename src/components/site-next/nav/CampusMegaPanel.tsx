@@ -68,8 +68,7 @@ export function useCampusCategories({
         items: (facilities ?? [])
           .filter(
             (f) =>
-              f.category !== "sports" &&
-              (f.has_detail_page || f.slug === LIBRARY_FACILITY_SLUG),
+              f.category !== "sports" && (f.has_detail_page || f.slug === LIBRARY_FACILITY_SLUG),
           )
           .sort(newestFirst)
           .slice(0, MENU_RECENT_ITEMS)
@@ -122,6 +121,7 @@ export function useCampusCategories({
         allLabel: "All centre & cells",
         allTo: "/campus-life/societies",
         items: (centers ?? [])
+          .filter((c) => c.has_detail_page)
           .sort(newestFirst)
           .slice(0, MENU_RECENT_ITEMS)
           .map((c) => ({

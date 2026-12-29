@@ -40,7 +40,7 @@ function eyebrowFor(event: CampusEvent): string {
 }
 
 export default async function EventsIndex() {
-  const events = await getAllEvents().catch(() => []);
+  const events = await getAllEvents();
   const albums = await getEntryAlbums(events.map((e) => e.album_id));
 
   const items: EventBrowserItem[] = events.map((event) => {

@@ -17,6 +17,9 @@ import { SPORT_CATEGORY_OPTIONS } from "@/lib/admin-option-sets";
 import { Constants, type Enums, type Tables } from "@/integrations/supabase/types";
 import { toJson } from "@/lib/json";
 import { errorMessage } from "@/lib/errors";
+import { mustChange } from "@/lib/admin-write";
+import { EditConflictError, saveRecord } from "@/lib/save-record";
+import { useUploading } from "@/hooks/useUploading";
 
 type ContentStatus = Enums<"content_status">;
 
@@ -119,7 +122,10 @@ function SportsManager({ userId }: { userId: string | undefined }) {
   const [sports, setSports] = useState<SportRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
-  const [editing, setEditing] = useState<Pick<SportRow, "id"> | null>(null);
+  // The sport as it was when the form was opened.
+  const [editing, setEditing] = useState<SportRow | null>(null);
+  const [saving, setSaving] = useState(false);
+  const uploading = useUploading();
   const [form, setForm] = useState<SportForm>({ ...EMPTY_SPORT });
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -135,7 +141,7 @@ function SportsManager({ userId }: { userId: string | undefined }) {
       .select(SPORT_COLUMNS)
       .is("deleted_at", null)
       .order("sort_order", { ascending: true });
-    if (error) toast.error(error.message);
+    if (error) toast.error(errorMessage(error));
     else setSports(data ?? []);
     setLoading(false);
   }
@@ -183,14 +189,16 @@ function SportsManager({ userId }: { userId: string | undefined }) {
 
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
+    setSaving(true);
     try {
       const payload = buildPayload();
       if (editing) {
-        const { error } = await supabase
-          .from("sports")
-          .update({ ...payload, updated_by: userId })
-          .eq("id", editing.id);
-        if (error) throw error;
+        await saveRecord(supabase, "sports", {
+          id: editing.id,
+          loaded: editing,
+          edited: payload,
+          stamp: { updated_by: userId },
+        });
         toast.success("Sport updated!");
       } else {
         const { error } = await supabase.from("sports").insert({ ...payload, created_by: userId });
@@ -200,7 +208,10 @@ function SportsManager({ userId }: { userId: string | undefined }) {
       setModalOpen(false);
       loadSports();
     } catch (err) {
-      toast.error(errorMessage(err));
+      toast.error(errorMessage(err), { duration: 8000 });
+      if (err instanceof EditConflictError) loadSports();
+    } finally {
+      setSaving(false);
     }
   }
 
@@ -217,7 +228,7 @@ function SportsManager({ userId }: { userId: string | undefined }) {
     const { data, error } = await supabase
       .from("sports")
       .insert({ ...payload, created_by: userId })
-      .select("id")
+      .select(SPORT_COLUMNS)
       .single();
     if (error) throw error;
     setEditing(data);
@@ -227,14 +238,18 @@ function SportsManager({ userId }: { userId: string | undefined }) {
 
   async function handleDelete(s: SportRow) {
     if (!confirm(`Delete "${s.name}"?`)) return;
-    const { error } = await supabase
-      .from("sports")
-      .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
-      .eq("id", s.id);
-    if (error) toast.error(error.message);
-    else {
-      toast.success("Deleted");
+    try {
+      await mustChange(
+        supabase
+          .from("sports")
+          .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
+          .eq("id", s.id)
+          .select("id"),
+      );
+      toast.success("Moved to trash.");
       loadSports();
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   }
 
@@ -380,7 +395,6 @@ function SportsManager({ userId }: { userId: string | undefined }) {
               <EntryPhotosEditor
                 tableId="sports"
                 recordId={editing?.id ?? null}
-                primaryKey="id"
                 values={form}
                 onChange={(name, value) => {
                   if (name === "album_id" && (typeof value === "string" || value === null)) {
@@ -482,9 +496,16 @@ function SportsManager({ userId }: { userId: string | undefined }) {
                 </button>
                 <button
                   type="submit"
-                  className="rounded bg-crimson px-4 py-2 text-xs font-semibold text-white hover:bg-crimson/90"
+                  disabled={saving || uploading}
+                  className="rounded bg-crimson px-4 py-2 text-xs font-semibold text-white hover:bg-crimson/90 disabled:opacity-50"
                 >
-                  {editing ? "Save Changes" : "Add Sport"}
+                  {uploading
+                    ? "Uploading..."
+                    : saving
+                      ? "Saving..."
+                      : editing
+                        ? "Save Changes"
+                        : "Add Sport"}
                 </button>
               </div>
             </form>

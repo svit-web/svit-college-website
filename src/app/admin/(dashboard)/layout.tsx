@@ -6,7 +6,8 @@ export default async function AdminLayout({ children }: { children: React.ReactN
   const admin = await getAdminUser();
 
   if (!admin) {
-    redirect("/admin/login");
+    // Also signs out someone whose account has no access, and tells them so.
+    redirect("/admin/auth/no-access");
   }
 
   const scopeLevel = getScopeLevel(admin);

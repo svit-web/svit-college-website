@@ -6,7 +6,7 @@ import { ChevronDown, Loader2, RotateCcw, Search, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { createClient } from "@/app/lib/supabase/client";
 import type { AdminUser } from "@/app/lib/auth/admin";
-import type { TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
+import type { TablesUpdate } from "@/integrations/supabase/types";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -17,6 +17,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { errorMessage } from "@/lib/errors";
+import { writeAuditLog } from "@/lib/audit-log";
 import { cn } from "@/lib/utils";
 import {
   TRASH_SECTIONS,
@@ -42,6 +43,12 @@ const FETCH_SIZE = 1000; // PostgREST returns at most 1000 rows per request
 const ID_CHUNK = 100; // keeps the id list inside URL length limits
 const DELETIONS_PER_PAGE = 40;
 const CONFIRM_RESTORE_ABOVE = 10;
+// Tables without a published/draft status to report after a restore.
+const STATUSLESS_TABLES: Partial<Record<TrashTable, true>> = {
+  staff_achievements: true,
+  staff_work_experience: true,
+  inquiry_submissions: true,
+};
 const NOT_RECORDED = "not-recorded";
 // Other records belong to these. The database refuses to delete one permanently while any of
 // them are still live (guard_permanent_delete).
@@ -279,18 +286,13 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
     resetPage();
   };
 
-  const writeAudit = async (rows: TablesInsert<"audit_logs">[]) => {
-    const { error } = await supabase.from("audit_logs").insert(rows);
-    // Best effort: never undo the restore or delete, but don't hide a broken trail.
-    if (error) console.error("Failed to write audit log", error);
-  };
-
   const restore = async (targets: TrashItem[]) => {
     setConfirmRestore(null);
     const keys = targets.map((t) => t.key);
     setBusy((b) => new Set([...b, ...keys]));
     const done = new Set<string>();
     const errors: string[] = [];
+    let hidden = 0;
 
     for (const table of new Set(targets.map((t) => t.table))) {
       const ids = targets.filter((t) => t.table === table).map((t) => t.id);
@@ -301,9 +303,9 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
           deleted_at: null,
           deleted_by: null,
           updated_by: admin.id,
-          // Deleting always sets status to "archived", so a restore has to publish
-          // again or the item stays hidden on the public site.
-          ...(trashKind(table).publishOnRestore === false ? {} : { status: "published" }),
+          // The database puts back the status each record had when it was deleted
+          // (remember_trash_status). Access grants are the exception.
+          ...(trashKind(table).publishOnRestore ? { status: "published" } : {}),
         };
         const { data, error } = await supabase
           .from(table)
@@ -311,7 +313,7 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
           // every key exists on every trash table.
           .update(payload as TablesUpdate<TrashTable>)
           .in("id", chunk)
-          .select("id" as "*");
+          .select((table in STATUSLESS_TABLES ? "id" : "id, status") as "*");
         if (error) {
           // One item whose code or email is in use again fails the whole update, so
           // retry one by one and only report the items that really clash.
@@ -319,16 +321,20 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
             chunks.unshift(...chunk.map((id) => [id]));
             continue;
           }
-          errors.push(`${trashKind(table).many}: ${errorMessage(error)}`);
+          const label = chunk.length === 1 && targets.find((t) => t.id === chunk[0])?.label;
+          errors.push(`${label || trashKind(table).many}: ${errorMessage(error)}`);
           continue;
         }
-        const restored = (data ?? []).map((r) => r.id);
+        const rows = (data ?? []) as unknown as { id: string; status?: string }[];
+        const restored = rows.map((r) => r.id);
+        hidden += rows.filter((r) => r.status === "draft" || r.status === "archived").length;
         if (restored.length < chunk.length) {
           errors.push(`${countOf(table, chunk.length - restored.length)} could not be restored`);
         }
         restored.forEach((id) => done.add(`${table}:${id}`));
         if (restored.length > 0) {
-          await writeAudit(
+          await writeAuditLog(
+            supabase,
             restored.map((id) => ({
               user_id: admin.id,
               action: "UPDATE",
@@ -345,11 +351,17 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
     setItems((prev) => prev?.filter((i) => !done.has(i.key)) ?? null);
     setBusy((b) => new Set([...b].filter((k) => !keys.includes(k))));
     if (done.size > 0) {
-      toast.success(
+      const what =
         done.size === 1 && targets.length === 1
-          ? `Restored ${targets[0].label}`
-          : `Restored ${done.size} items`,
-      );
+          ? `Restored ${targets[0].label}.`
+          : `Restored ${done.size} items.`;
+      const note =
+        hidden === 0
+          ? ""
+          : done.size === 1
+            ? " It is not published. Open it and set the status to Published to show it on the site."
+            : ` ${hidden} of them ${hidden === 1 ? "is" : "are"} not published and will stay off the site until you publish ${hidden === 1 ? "it" : "them"}.`;
+      toast.success(what + note, { duration: note ? 8000 : 4000 });
     }
     if (errors.length > 0) toast.error(`Not everything was restored. ${errors.join(". ")}`);
   };
@@ -370,7 +382,7 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
       if (!data?.length) throw new Error("you don't have permission to delete it");
       setItems((prev) => prev?.filter((i) => i.key !== item.key) ?? null);
       toast.success(`Permanently deleted ${item.label}`);
-      await writeAudit([
+      await writeAuditLog(supabase, [
         {
           user_id: admin.id,
           action: "DELETE",
@@ -455,7 +467,9 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
           Trash
         </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Items deleted together are listed together. Restoring publishes them on the site again.
+          Items deleted together are listed together. A restored item gets back the status it had:
+          if it was a draft, it stays a draft. Older items without a recorded status come back as a
+          draft.
           {!canPurge && " Only a global admin can delete items permanently."}
         </p>
       </div>
@@ -729,8 +743,8 @@ export function AdminTrashPage({ admin }: { admin: AdminUser }) {
               Restore {confirmRestore?.length} items?
             </AlertDialogTitle>
             <AlertDialogDescription className="text-slate-600">
-              They will all be published on the site again. To bring back only some of them, open
-              the list and restore them one at a time.
+              Each gets back the status it had before it was deleted. To bring back only some of
+              them, open the list and restore them one at a time.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

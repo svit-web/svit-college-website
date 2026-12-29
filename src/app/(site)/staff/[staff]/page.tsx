@@ -80,7 +80,7 @@ export async function generateMetadata({
   params: Promise<{ staff: string }>;
 }): Promise<Metadata> {
   const { staff } = await params;
-  const profile = await getStaffByEmployeeCode(staff).catch(() => null);
+  const profile = await getStaffByEmployeeCode(staff);
   if (!profile) return { title: "Staff profile not found", robots: { index: false } };
   const role = [profile.designation, profile.department?.name].filter(Boolean).join(", ");
   return {
@@ -93,7 +93,7 @@ export async function generateMetadata({
 
 export default async function StaffProfilePage({ params }: { params: Promise<{ staff: string }> }) {
   const { staff: employeeCode } = await params;
-  const profile = await getStaffByEmployeeCode(employeeCode).catch(() => null);
+  const profile = await getStaffByEmployeeCode(employeeCode);
   if (!profile) notFound();
 
   const dept = profile.department;

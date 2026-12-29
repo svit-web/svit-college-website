@@ -9,6 +9,7 @@ import {
   type HomepageLayoutEntry,
 } from "@/lib/homepage-layout";
 import { saveHomepageLayout } from "@/lib/homepage-layout-next";
+import { errorMessage } from "@/lib/errors";
 
 const META = Object.fromEntries(HOMEPAGE_SECTIONS.map((s) => [s.id, s]));
 
@@ -38,12 +39,12 @@ export function HomepageLayoutPanel({
   const save = async () => {
     setSaving(true);
     try {
-      const result = await saveHomepageLayout(layout, userId);
+      const result = await saveHomepageLayout(layout, saved, userId);
       setSaved(result);
       setLayout(result);
       toast.success("Homepage layout saved");
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not save the layout");
+      toast.error(errorMessage(err, "Could not save the layout"));
     } finally {
       setSaving(false);
     }

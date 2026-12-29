@@ -57,7 +57,7 @@ function ScholarshipCard({ s }: { s: Scholarship }) {
 }
 
 export default async function ScholarshipsPage() {
-  const scholarships = await getAllScholarships().catch(() => []);
+  const scholarships = await getAllScholarships();
 
   const grouped = scholarships.reduce<Record<string, Scholarship[]>>((acc, s) => {
     (acc[s.type] ??= []).push(s);

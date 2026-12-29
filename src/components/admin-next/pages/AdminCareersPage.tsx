@@ -7,6 +7,8 @@ import { toast } from "sonner";
 import { createClient } from "@/app/lib/supabase/client";
 import type { AdminUser } from "@/app/lib/auth/admin";
 import { errorMessage } from "@/lib/errors";
+import { mustChange } from "@/lib/admin-write";
+import { EditConflictError, saveRecord } from "@/lib/save-record";
 
 interface CareerJobItem {
   id: string;
@@ -20,6 +22,8 @@ interface CareerJobItem {
 
 interface CareerFormState {
   id?: string;
+  /** The job as it was when the form was opened. */
+  opened?: CareerJobItem;
   title: string;
   subtitle: string;
   body: string;
@@ -77,6 +81,7 @@ export function AdminCareersPage({ admin }: { admin: AdminUser }) {
   function openEdit(job: CareerJobItem) {
     setForm({
       id: job.id,
+      opened: job,
       title: job.title ?? "",
       subtitle: job.subtitle ?? "",
       body: job.body ?? "",
@@ -99,7 +104,7 @@ export function AdminCareersPage({ admin }: { admin: AdminUser }) {
     try {
       const payload = {
         item_type: "job",
-        scope_type: "global",
+        scope_type: "global" as const,
         college_id: null,
         title: form.title.trim(),
         subtitle: form.subtitle.trim() || null,
@@ -109,20 +114,16 @@ export function AdminCareersPage({ admin }: { admin: AdminUser }) {
         status: form.status,
       };
 
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const table = (supabase as any).from("homepage_items");
       if (form.id) {
-        const { error } = await table
-          .update({
-            ...payload,
-            updated_by: admin.id,
-            updated_at: new Date().toISOString(),
-          })
-          .eq("id", form.id);
-        if (error) throw error;
+        await saveRecord(supabase, "homepage_items", {
+          id: form.id,
+          loaded: form.opened ?? {},
+          edited: payload,
+          stamp: { updated_by: admin.id },
+        });
         toast.success("Job opening updated");
       } else {
-        const { error } = await table.insert({
+        const { error } = await supabase.from("homepage_items").insert({
           ...payload,
           created_by: admin.id,
           updated_by: admin.id,
@@ -135,7 +136,8 @@ export function AdminCareersPage({ admin }: { admin: AdminUser }) {
       setForm(null);
       await loadJobs();
     } catch (err) {
-      toast.error(errorMessage(err, "Failed to save job opening"));
+      toast.error(errorMessage(err, "Failed to save job opening"), { duration: 8000 });
+      if (err instanceof EditConflictError) loadJobs();
     } finally {
       setSaving(false);
     }
@@ -143,15 +145,16 @@ export function AdminCareersPage({ admin }: { admin: AdminUser }) {
 
   async function handleDelete(id: string) {
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { error } = await (supabase as any)
-        .from("homepage_items")
-        .update({
-          deleted_at: new Date().toISOString(),
-          deleted_by: admin.id,
-        })
-        .eq("id", id);
-      if (error) throw error;
+      await mustChange(
+        supabase
+          .from("homepage_items")
+          .update({
+            deleted_at: new Date().toISOString(),
+            deleted_by: admin.id,
+          })
+          .eq("id", id)
+          .select("id"),
+      );
       toast.success("Job opening moved to trash");
       setConfirmDeleteId(null);
       await loadJobs();

@@ -30,6 +30,7 @@ import {
   type AdminCalendarCourseOption,
 } from "@/lib/academic-calendars-next";
 import { errorMessage } from "@/lib/errors";
+import { EditConflictError } from "@/lib/save-record";
 
 const HTTP_URL_REGEX = /^https?:\/\//i;
 
@@ -53,6 +54,8 @@ function buildDefaultAcademicYear(): string {
 
 interface FormState {
   id?: string;
+  /** The calendar as it was when the form was opened. */
+  opened?: AcademicCalendar;
   college_id: string;
   course_id: string; // "" represents college-wide (NULL)
   title: string;
@@ -254,6 +257,7 @@ export function AdminAcademicCalendarsPage({ admin }: { admin: AdminUser }) {
   function openEditModal(row: AcademicCalendar) {
     setForm({
       id: row.id,
+      opened: row,
       college_id: row.college_id,
       course_id: row.course_id ?? "",
       title: row.title,
@@ -362,27 +366,31 @@ export function AdminAcademicCalendarsPage({ admin }: { admin: AdminUser }) {
 
     setSaving(true);
     try {
-      await upsertAcademicCalendar({
-        id: form.id,
-        college_id: form.college_id,
-        course_id: form.course_id || null,
-        title: form.title.trim(),
-        academic_year: form.academic_year.trim(),
-        term: form.term.trim() || null,
-        effective_from: form.effective_from || null,
-        pdf_url: form.pdf_url.trim(),
-        file_name: form.file_name.trim() || null,
-        file_size: form.file_size,
-        is_latest: form.is_latest,
-        sort_order: Number(form.sort_order) || 0,
-        status: form.status,
-      });
+      await upsertAcademicCalendar(
+        {
+          id: form.id,
+          college_id: form.college_id,
+          course_id: form.course_id || null,
+          title: form.title.trim(),
+          academic_year: form.academic_year.trim(),
+          term: form.term.trim() || null,
+          effective_from: form.effective_from || null,
+          pdf_url: form.pdf_url.trim(),
+          file_name: form.file_name.trim() || null,
+          file_size: form.file_size,
+          is_latest: form.is_latest,
+          sort_order: Number(form.sort_order) || 0,
+          status: form.status,
+        },
+        form.opened,
+      );
       toast.success(form.id ? "Academic calendar updated" : "Academic calendar published");
       setFormOpen(false);
       setForm(null);
       await loadData();
     } catch (err) {
-      toast.error(errorMessage(err, "Failed to save academic calendar"));
+      toast.error(errorMessage(err, "Failed to save academic calendar"), { duration: 8000 });
+      if (err instanceof EditConflictError) loadData();
     } finally {
       setSaving(false);
     }

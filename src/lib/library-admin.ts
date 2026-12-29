@@ -5,8 +5,8 @@
 // every write (src/app/lib/supabase/client.ts).
 import { createClient } from "@/app/lib/supabase/client";
 import { LIBRARY_FACILITY_SLUG } from "@/lib/library-paths";
-import { toJson } from "@/lib/json";
-import type { TablesUpdate } from "@/integrations/supabase/types";
+import { mustChange } from "@/lib/admin-write";
+import { saveRecord } from "@/lib/save-record";
 
 export type LibraryListTable = "library_resources" | "library_info_items";
 type Status = "draft" | "published" | "archived";
@@ -59,12 +59,6 @@ export interface Option {
 }
 
 // RLS turns a denied UPDATE into "0 rows", not an error — select back to detect it.
-function assertWritten(rows: unknown[] | null) {
-  if (!rows || rows.length === 0) {
-    throw new Error("Not saved: you do not have permission to edit the Central Library");
-  }
-}
-
 export async function getLibraryFacility(): Promise<LibraryFacilityRow | null> {
   const supabase = createClient();
   const { data, error } = await supabase
@@ -78,39 +72,23 @@ export async function getLibraryFacility(): Promise<LibraryFacilityRow | null> {
 }
 
 /**
- * Updates the library facility row. `metadataPatch` keys are merged into the
- * row's current metadata (re-read first) so editing one tab never drops keys
- * another tab or the photo editor owns (gallery, highlights…).
+ * Updates the row. `metadataPatch` holds the metadata keys this tab owns; the others are kept.
+ * `opened` is the row the tab was filled from: a field someone else changed since then is refused.
+ * Returns the row as it is now stored.
  */
 export async function updateLibraryFacility(
-  id: string,
+  opened: LibraryFacilityRow,
   fields: Partial<Omit<LibraryFacilityRow, "id" | "metadata">>,
   metadataPatch?: Record<string, unknown>,
-): Promise<void> {
-  const supabase = createClient();
-  const payload: TablesUpdate<"facilities"> = {
-    ...fields,
-    updated_at: new Date().toISOString(),
-  };
-  if (metadataPatch) {
-    const { data: current, error: readError } = await supabase
-      .from("facilities")
-      .select("metadata")
-      .eq("id", id)
-      .single();
-    if (readError) throw readError;
-    payload.metadata = toJson({
-      ...((current?.metadata as Record<string, unknown>) ?? {}),
-      ...metadataPatch,
-    });
-  }
-  const { data, error } = await supabase
-    .from("facilities")
-    .update(payload)
-    .eq("id", id)
-    .select("id");
-  if (error) throw error;
-  assertWritten(data);
+): Promise<LibraryFacilityRow> {
+  return saveRecord<LibraryFacilityRow>(createClient(), "facilities", {
+    id: opened.id,
+    loaded: opened,
+    edited: {
+      ...fields,
+      ...(metadataPatch ? { metadata: { ...opened.metadata, ...metadataPatch } } : {}),
+    },
+  });
 }
 
 export async function listLibraryRows<T>(table: LibraryListTable): Promise<T[]> {
@@ -127,17 +105,13 @@ export async function listLibraryRows<T>(table: LibraryListTable): Promise<T[]> 
 export async function upsertLibraryRow(
   table: LibraryListTable,
   row: LibraryResourceRow | LibraryInfoRow,
+  /** The row as it was when the form was opened. */
+  opened?: object,
 ): Promise<void> {
   const supabase = createClient();
   const { id, ...fields } = row;
   if (id) {
-    const { data, error } = await supabase
-      .from(table)
-      .update({ ...fields, updated_at: new Date().toISOString() })
-      .eq("id", id)
-      .select("id");
-    if (error) throw error;
-    assertWritten(data);
+    await saveRecord(supabase, table, { id, loaded: opened ?? {}, edited: fields });
     return;
   }
   // Narrow the row by its own columns so each insert is checked against its table.
@@ -156,13 +130,13 @@ export async function deleteLibraryRow(table: LibraryListTable, id: string): Pro
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const { data, error } = await supabase
-    .from(table)
-    .update({ deleted_at: new Date().toISOString(), deleted_by: user?.id ?? null })
-    .eq("id", id)
-    .select("id");
-  if (error) throw error;
-  assertWritten(data);
+  await mustChange(
+    supabase
+      .from(table)
+      .update({ deleted_at: new Date().toISOString(), deleted_by: user?.id ?? null })
+      .eq("id", id)
+      .select("id"),
+  );
 }
 
 /** Rewrites sort_order as 1..n in the given order (only rows whose position changed). */
@@ -175,11 +149,9 @@ export async function reorderLibraryRows(
     .map((r, i) => ({ id: r.id, sort_order: i + 1, before: r.sort_order }))
     .filter((r) => r.sort_order !== r.before);
   for (const r of changed) {
-    const { error } = await supabase
-      .from(table)
-      .update({ sort_order: r.sort_order })
-      .eq("id", r.id);
-    if (error) throw error;
+    await mustChange(
+      supabase.from(table).update({ sort_order: r.sort_order }).eq("id", r.id).select("id"),
+    );
   }
 }
 

@@ -7,13 +7,7 @@ export default async function LabsPage() {
   const admin = await requireAdmin();
   const level = getScopeLevel(admin);
 
-  if (
-    !isRouteAllowedForUser(
-      "/admin/labs",
-      level,
-      admin.sections.map((s) => s.code),
-    )
-  ) {
+  if (!isRouteAllowedForUser("/admin/labs", level, admin.sections)) {
     redirect("/admin");
   }
 

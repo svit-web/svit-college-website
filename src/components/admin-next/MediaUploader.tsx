@@ -280,7 +280,8 @@ export function MediaUploader({
                     Drag & drop or <span className="text-crimson">browse</span>
                   </p>
                   <p className="text-xs text-slate-500 mt-1">
-                    Supports {type === "image" ? "PNG, JPG, WEBP" : "PDF, DOCX, ZIP"} up to 10MB
+                    Supports {type === "image" ? "PNG, JPG, WEBP, GIF, SVG" : "PDF, DOCX, ZIP"} up
+                    to 10MB
                   </p>
                 </>
               )}

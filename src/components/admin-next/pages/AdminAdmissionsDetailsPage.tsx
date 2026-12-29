@@ -10,6 +10,8 @@ import { MediaUploader } from "@/components/admin-next/MediaUploader";
 import { toast } from "sonner";
 import { Edit2, Loader2, GraduationCap } from "lucide-react";
 import { errorMessage } from "@/lib/errors";
+import { EditConflictError } from "@/lib/save-record";
+import { useUploading } from "@/hooks/useUploading";
 
 type EditState = {
   id: string;
@@ -36,6 +38,7 @@ export function AdminAdmissionsDetailsPage() {
   const [fetching, setFetching] = useState(true);
   const [editing, setEditing] = useState<EditState | null>(null);
   const [saving, setSaving] = useState(false);
+  const uploading = useUploading();
 
   async function load() {
     setFetching(true);
@@ -57,19 +60,23 @@ export function AdminAdmissionsDetailsPage() {
     if (!editing) return;
     setSaving(true);
     try {
-      await updateCourseAdmissionsDetails({
-        id: editing.id,
-        intake: editing.intake.trim() ? Number(editing.intake) : null,
-        fees_per_semester: editing.fees_per_semester.trim() || null,
-        duration: editing.duration.trim() || null,
-        eligibility: editing.eligibility.trim() || null,
-        brochure_file_url: editing.brochure_file_url.trim() || null,
-      });
+      await updateCourseAdmissionsDetails(
+        {
+          id: editing.id,
+          intake: editing.intake.trim() ? Number(editing.intake) : null,
+          fees_per_semester: editing.fees_per_semester.trim() || null,
+          duration: editing.duration.trim() || null,
+          eligibility: editing.eligibility.trim() || null,
+          brochure_file_url: editing.brochure_file_url.trim() || null,
+        },
+        courses.find((c) => c.id === editing.id) ?? {},
+      );
       toast.success("Admissions details updated");
       setEditing(null);
       await load();
     } catch (e) {
-      toast.error(errorMessage(e, "Save failed"));
+      toast.error(errorMessage(e, "Save failed"), { duration: 8000 });
+      if (e instanceof EditConflictError) load();
     } finally {
       setSaving(false);
     }
@@ -158,7 +165,7 @@ export function AdminAdmissionsDetailsPage() {
               </button>
               <button
                 onClick={handleSave}
-                disabled={saving}
+                disabled={saving || uploading}
                 className="flex items-center gap-2 rounded-lg bg-crimson px-4 py-2 text-sm font-semibold text-white hover:bg-crimson/90 transition disabled:opacity-60"
               >
                 {saving && <Loader2 className="h-4 w-4 animate-spin" />}

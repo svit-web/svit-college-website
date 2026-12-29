@@ -24,6 +24,7 @@ import {
   type MiscSettings,
 } from "@/lib/site-settings-types";
 import { errorMessage } from "@/lib/errors";
+import { useUploading } from "@/hooks/useUploading";
 
 export function AdminSettingsPage({
   initialContact,
@@ -34,6 +35,10 @@ export function AdminSettingsPage({
 }) {
   const [c, setC] = useState<ContactInfoSettings>(initialContact);
   const [m, setM] = useState<MiscSettings>(initialMisc);
+  // What is stored, as far as this screen knows. Saves send only what differs from it.
+  const [savedContact, setSavedContact] = useState(initialContact);
+  const [savedMisc, setSavedMisc] = useState(initialMisc);
+  const uploading = useUploading();
   const [contactSaving, setContactSaving] = useState(false);
   const [miscSaving, setMiscSaving] = useState(false);
   const [ctaLabel, setCtaLabel] = useState(initialMisc.cta_button_label);
@@ -42,10 +47,10 @@ export function AdminSettingsPage({
   const handleSaveContact = async () => {
     setContactSaving(true);
     try {
-      await saveContactInfo(c);
+      setSavedContact(await saveContactInfo(c, savedContact));
       toast.success("Contact info saved.");
     } catch (err) {
-      toast.error(`Failed: ${errorMessage(err)}`);
+      toast.error(errorMessage(err), { duration: 8000 });
     } finally {
       setContactSaving(false);
     }
@@ -54,10 +59,10 @@ export function AdminSettingsPage({
   const handleSaveMisc = async () => {
     setMiscSaving(true);
     try {
-      await saveMiscSettings(m);
+      setSavedMisc(await saveMiscSettings(m, savedMisc));
       toast.success("Site settings saved.");
     } catch (err) {
-      toast.error(`Failed: ${errorMessage(err)}`);
+      toast.error(errorMessage(err), { duration: 8000 });
     } finally {
       setMiscSaving(false);
     }
@@ -67,12 +72,13 @@ export function AdminSettingsPage({
     e.preventDefault();
     setCtaSaving(true);
     try {
-      const saved = await saveCtaButtonLabel(ctaLabel);
+      const saved = await saveCtaButtonLabel(ctaLabel, savedMisc.cta_button_label);
       setCtaLabel(saved);
       setM((prev) => ({ ...prev, cta_button_label: saved }));
+      setSavedMisc((prev) => ({ ...prev, cta_button_label: saved }));
       toast.success("Button text saved.");
     } catch (err) {
-      toast.error(`Failed: ${errorMessage(err)}`);
+      toast.error(errorMessage(err), { duration: 8000 });
     } finally {
       setCtaSaving(false);
     }
@@ -342,7 +348,11 @@ export function AdminSettingsPage({
         </Field>
 
         <div className="flex justify-end pt-2">
-          <button onClick={handleSaveMisc} disabled={miscSaving} className={saveBtnCls}>
+          <button
+            onClick={handleSaveMisc}
+            disabled={miscSaving || uploading}
+            className={saveBtnCls}
+          >
             {miscSaving ? "Saving…" : "Save General Settings"}
           </button>
         </div>

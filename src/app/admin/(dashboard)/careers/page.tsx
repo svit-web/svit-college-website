@@ -7,13 +7,7 @@ export default async function CareersAdminRoute() {
   const admin = await requireAdmin();
   const level = getScopeLevel(admin);
 
-  if (
-    !isRouteAllowedForUser(
-      "/admin/careers",
-      level,
-      admin.sections.map((s) => s.code),
-    )
-  ) {
+  if (!isRouteAllowedForUser("/admin/careers", level, admin.sections)) {
     redirect("/admin");
   }
 

@@ -37,6 +37,10 @@ import {
   type Tables,
   type TablesInsert,
 } from "@/integrations/supabase/types";
+import { mustChange } from "@/lib/admin-write";
+import { EditConflictError, saveRecord } from "@/lib/save-record";
+import { useUploading } from "@/hooks/useUploading";
+import { TabPanel } from "@/components/admin-next/TabPanel";
 
 type Enums = Database["public"]["Enums"];
 
@@ -148,16 +152,24 @@ export function AdminHomepagePage({
       </div>
 
       <div>
-        {activeTab === "items" && <HomepageItemsManager userId={admin.id} />}
-        {activeTab === "colleges" && <CollegePagesPanel />}
-        {activeTab === "appearance" && (
+        <TabPanel active={activeTab === "items"}>
+          <HomepageItemsManager userId={admin.id} />
+        </TabPanel>
+        <TabPanel active={activeTab === "colleges"}>
+          <CollegePagesPanel />
+        </TabPanel>
+        <TabPanel active={activeTab === "appearance"}>
           <HeroAppearancePanel initialAppearance={initialAppearance} />
+        </TabPanel>
+        {initialLayout && (
+          <TabPanel active={activeTab === "layout"}>
+            <HomepageLayoutPanel initialLayout={initialLayout} userId={admin.id} />
+          </TabPanel>
         )}
-        {activeTab === "layout" && initialLayout && (
-          <HomepageLayoutPanel initialLayout={initialLayout} userId={admin.id} />
-        )}
-        {activeTab === "popup" && initialPopup && (
-          <HomePopupPanel initialPopup={initialPopup} userId={admin.id} />
+        {initialPopup && (
+          <TabPanel active={activeTab === "popup"}>
+            <HomePopupPanel initialPopup={initialPopup} userId={admin.id} />
+          </TabPanel>
         )}
       </div>
     </div>
@@ -256,6 +268,8 @@ function metadataSlot(item: HomepageItem | null): unknown {
 
 function HomepageItemsManager({ userId }: { userId: string | undefined }) {
   const supabase = useMemo(() => createClient(), []);
+  const [saving, setSaving] = useState(false);
+  const uploading = useUploading();
   const [colleges, setColleges] = useState<{ id: string; name: string; code: string }[]>([]);
   const [selectedScope, setSelectedScope] = useState<"global" | string>("global");
   const [items, setItems] = useState<HomepageItem[]>([]);
@@ -411,6 +425,7 @@ function HomepageItemsManager({ userId }: { userId: string | undefined }) {
       toast.error(INVALID_JSON_MESSAGE);
       return;
     }
+    setSaving(true);
     try {
       const isTile = form.item_type === "campus_life_tile";
       const linkEntityType = isTile ? form.link_entity_type : null;
@@ -431,11 +446,12 @@ function HomepageItemsManager({ userId }: { userId: string | undefined }) {
       };
 
       if (editingItem) {
-        const { error } = await supabase
-          .from("homepage_items")
-          .update(payload)
-          .eq("id", editingItem.id);
-        if (error) throw error;
+        await saveRecord(supabase, "homepage_items", {
+          id: editingItem.id,
+          loaded: editingItem,
+          edited: payload,
+          stamp: { updated_by: userId },
+        });
         toast.success("Item updated!");
       } else {
         const { error } = await supabase
@@ -447,20 +463,27 @@ function HomepageItemsManager({ userId }: { userId: string | undefined }) {
       setIsModalOpen(false);
       loadItems();
     } catch (err) {
-      toast.error(`Save failed: ${errorMessage(err)}`);
+      toast.error(errorMessage(err), { duration: 8000 });
+      if (err instanceof EditConflictError) loadItems();
+    } finally {
+      setSaving(false);
     }
   }
 
   async function handleDelete(item: HomepageItem) {
     if (!confirm("Delete this item? It will move to the trash.")) return;
-    const { error } = await supabase
-      .from("homepage_items")
-      .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
-      .eq("id", item.id);
-    if (error) toast.error(error.message);
-    else {
-      toast.success("Deleted!");
+    try {
+      await mustChange(
+        supabase
+          .from("homepage_items")
+          .update({ deleted_at: new Date().toISOString(), deleted_by: userId })
+          .eq("id", item.id)
+          .select("id"),
+      );
+      toast.success("Moved to trash.");
       loadItems();
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   }
 
@@ -917,9 +940,16 @@ function HomepageItemsManager({ userId }: { userId: string | undefined }) {
                 </button>
                 <button
                   type="submit"
-                  className="rounded bg-crimson px-4 py-2 text-xs font-semibold text-white hover:bg-crimson/90"
+                  disabled={saving || uploading}
+                  className="rounded bg-crimson px-4 py-2 text-xs font-semibold text-white hover:bg-crimson/90 disabled:opacity-50"
                 >
-                  {editingItem ? "Save Changes" : "Add Item"}
+                  {uploading
+                    ? "Uploading..."
+                    : saving
+                      ? "Saving..."
+                      : editingItem
+                        ? "Save Changes"
+                        : "Add Item"}
                 </button>
               </div>
             </form>

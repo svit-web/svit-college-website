@@ -30,7 +30,7 @@ export async function generateMetadata({
   params: Promise<{ program: string }>;
 }): Promise<Metadata> {
   const { program } = await params;
-  const course = await getCourseWithDept(program).catch(() => null);
+  const course = await getCourseWithDept(program);
   if (!course) return { title: "Program", robots: { index: false } };
   const level = course.degree_level ? DEGREE_LABEL[course.degree_level] : null;
   return {
@@ -46,7 +46,7 @@ export async function generateMetadata({
 
 export default async function ProgramPage({ params }: { params: Promise<{ program: string }> }) {
   const { program } = await params;
-  const course = await getCourseWithDept(program).catch(() => null);
+  const course = await getCourseWithDept(program);
   if (!course) notFound();
 
   const { dept } = course;

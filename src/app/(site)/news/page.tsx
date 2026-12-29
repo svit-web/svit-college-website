@@ -25,7 +25,7 @@ function toNewsCard(post: Post): EntryCardData {
 }
 
 export default async function News() {
-  const posts = await getAllPosts().catch(() => []);
+  const posts = await getAllPosts();
 
   return (
     <>

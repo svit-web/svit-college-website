@@ -5,8 +5,9 @@
 // browser client revalidates the public site after every write
 // (src/app/lib/supabase/client.ts).
 import { createClient } from "@/app/lib/supabase/client";
-import { toJson } from "@/lib/json";
-import type { TablesInsert, TablesUpdate } from "@/integrations/supabase/types";
+import type { TablesInsert } from "@/integrations/supabase/types";
+import { mustChange } from "@/lib/admin-write";
+import { saveRecord } from "@/lib/save-record";
 
 export type CenterListTable = "center_equipment" | "center_programs" | "center_members";
 /** Existing tables a centre page pulls rows from by center_id. */
@@ -45,12 +46,6 @@ export interface Option {
 }
 
 // RLS turns a denied UPDATE into "0 rows", not an error — select back to detect it.
-function assertWritten(rows: unknown[] | null) {
-  if (!rows || rows.length === 0) {
-    throw new Error("Not saved: you do not have permission to edit this page");
-  }
-}
-
 export async function getCenter(slug: string): Promise<CenterRow | null> {
   const supabase = createClient();
   const { data, error } = await supabase
@@ -64,32 +59,23 @@ export async function getCenter(slug: string): Promise<CenterRow | null> {
 }
 
 /**
- * Updates the centre row. `metadataPatch` keys are merged into the row's
- * current metadata (re-read first) so editing one tab never drops keys another
- * tab or the photo editor owns (gallery, highlights, lab…).
+ * Updates the row. `metadataPatch` holds the metadata keys this tab owns; the others are kept.
+ * `opened` is the row the tab was filled from: a field someone else changed since then is refused.
+ * Returns the row as it is now stored.
  */
 export async function updateCenter(
-  id: string,
+  opened: CenterRow,
   fields: Partial<Omit<CenterRow, "id" | "slug" | "metadata">>,
   metadataPatch?: Record<string, unknown>,
-): Promise<void> {
-  const supabase = createClient();
-  const payload: TablesUpdate<"centers"> = { ...fields, updated_at: new Date().toISOString() };
-  if (metadataPatch) {
-    const { data: current, error: readError } = await supabase
-      .from("centers")
-      .select("metadata")
-      .eq("id", id)
-      .single();
-    if (readError) throw readError;
-    payload.metadata = toJson({
-      ...((current?.metadata as Record<string, unknown>) ?? {}),
-      ...metadataPatch,
-    });
-  }
-  const { data, error } = await supabase.from("centers").update(payload).eq("id", id).select("id");
-  if (error) throw error;
-  assertWritten(data);
+): Promise<CenterRow> {
+  return saveRecord<CenterRow>(createClient(), "centers", {
+    id: opened.id,
+    loaded: opened,
+    edited: {
+      ...fields,
+      ...(metadataPatch ? { metadata: { ...opened.metadata, ...metadataPatch } } : {}),
+    },
+  });
 }
 
 export async function listCenterRows<T>(table: CenterListTable, centerId: string): Promise<T[]> {
@@ -107,6 +93,8 @@ export async function listCenterRows<T>(table: CenterListTable, centerId: string
 export async function upsertCenterRow(
   table: CenterListTable,
   row: Record<string, unknown> & { id?: string },
+  /** The row as it was when the form was opened. */
+  opened?: object,
 ): Promise<void> {
   const supabase = createClient();
   const { id, ...fields } = row;
@@ -114,16 +102,7 @@ export async function upsertCenterRow(
   // columns are only known at runtime. This is the one place they are taken
   // as the table's row type; Postgres and RLS still check every write.
   if (id) {
-    const { data, error } = await supabase
-      .from(table)
-      .update({
-        ...(fields as TablesUpdate<CenterListTable>),
-        updated_at: new Date().toISOString(),
-      })
-      .eq("id", id)
-      .select("id");
-    if (error) throw error;
-    assertWritten(data);
+    await saveRecord(supabase, table, { id, loaded: opened ?? {}, edited: fields });
     return;
   }
   const { error } =
@@ -141,13 +120,13 @@ export async function deleteCenterRow(table: CenterListTable, id: string): Promi
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const { data, error } = await supabase
-    .from(table)
-    .update({ deleted_at: new Date().toISOString(), deleted_by: user?.id ?? null })
-    .eq("id", id)
-    .select("id");
-  if (error) throw error;
-  assertWritten(data);
+  await mustChange(
+    supabase
+      .from(table)
+      .update({ deleted_at: new Date().toISOString(), deleted_by: user?.id ?? null })
+      .eq("id", id)
+      .select("id"),
+  );
 }
 
 /** Rewrites sort_order as 1..n in the given order (only rows whose position changed). */
@@ -160,11 +139,9 @@ export async function reorderCenterRows(
     .map((r, i) => ({ id: r.id, sort_order: i + 1, before: r.sort_order }))
     .filter((r) => r.sort_order !== r.before);
   for (const r of changed) {
-    const { error } = await supabase
-      .from(table)
-      .update({ sort_order: r.sort_order })
-      .eq("id", r.id);
-    if (error) throw error;
+    await mustChange(
+      supabase.from(table).update({ sort_order: r.sort_order }).eq("id", r.id).select("id"),
+    );
   }
 }
 
@@ -227,13 +204,9 @@ export async function setRowCenter(
   centerId: string | null,
 ): Promise<void> {
   const supabase = createClient();
-  const { data, error } = await supabase
-    .from(table)
-    .update({ center_id: centerId })
-    .eq("id", rowId)
-    .select("id");
-  if (error) throw error;
-  assertWritten(data);
+  await mustChange(
+    supabase.from(table).update({ center_id: centerId }).eq("id", rowId).select("id"),
+  );
 }
 
 export async function listStaffOptions(): Promise<Option[]> {

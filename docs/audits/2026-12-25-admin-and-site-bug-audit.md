@@ -3,8 +3,9 @@
 Read-only audit: four agents by area, plus a pass over the production database rules. Line numbers are
 as of commit `89b68d5`.
 
-**Status:** batch 1 (#1 to #14) fixed 2026-12-25, see `change_log/2026-12-25-27-audit-batch1.md`. The placement
-half of #39 is fixed too. Batches 2 and 3 are open.
+**Status:** batch 1 (#1 to #14) fixed 2026-12-25, see `change_log/2026-12-25-27-audit-batch1.md`. #39 is
+fixed too. Batch 2 (#15 to #45) fixed 2026-12-27, see `change_log/2026-12-27-29-audit-batch2.md`. Batch 3 fixed 2026-12-27 and 28, see change
+log 30 (public pages) and 31 (admin, media, prevention). Still open: the findings marked "open" near the end.
 
 - **C** = confirmed in a second check, against the code, production data, or both.
 - **R** = reported by one reviewer with exact steps, not yet checked a second time. Check before fixing.
@@ -63,32 +64,68 @@ Paths: `pages/` is `src/components/admin-next/pages/`, `CRUD` is `src/components
 | 41 | The same slug in two departments breaks both pages for posts, achievements and albums (none today) | `posts`, `achievements`, `gallery` functions | Unique live slugs for these three | C |
 | 42 | Anything with a photo album (events, posts, achievements, sports, clubs, facilities, centres) cannot be deleted permanently: "tuple to be deleted was already modified". Nothing is lost | `cascade_entry_hard_delete_to_album` runs before the delete | Run it after the delete | C |
 | 43 | `inquiry_forms.recipient_emails` is readable with the public key (3 forms) | anon grant on `inquiry_forms` | Grant the public columns only | C |
+| 44 | "Reuse from existing event" says the photo album is linked, but the new event has no photos: the form never sends `album_id` since batch 1. Linking the same album would be worse, as trashing one event would hide the other's photos (none share one today) | `EventReusePicker.tsx`, `CRUD:1291` | Give the new event its own album with copies of the photo rows | C |
+| 45 | Deactivated accounts stay in User Management under a scrambled address (3 today) | `user-management/actions.ts:162` | Leave out users with `deleted_at` | C |
 
 ## Batch 3: confusing
 
-- **C** "Faculty" is printed for people with no designation, now possible (`department-content.functions.ts:102`).
-- **C** The homepage placed-students count ignores `deleted_at` (none affected today).
-- **C** `/Home/StaffDetails/:id` redirects to `/staff`, which does not exist.
-- **R** Links to clubs and centres that have no detail page (1 club today).
-- **R** Items under a trashed or draft department still appear publicly (no events affected today).
-- **R** A second head of department disappears from the staff list.
-- **R** News posts vanish at 05:30 on their expiry date; "today" is the UTC date, so past events linger until 05:30.
-- **R** A stray "0" on staff cards with under a year of teaching.
-- **R** Table search does nothing on recruiters, placed students and contact numbers.
-- **R** Raw database text for end date before start date, menu links with no URL, centres with no college.
-- **R** No busy state on several Save buttons, so a double click creates two.
-- **R** Save is allowed while a file is still uploading.
-- **R** Unsaved input is dropped when switching tabs or adding an achievement.
-- **R** Two admins editing the same record: the last save silently wins.
-- **R** GIFs lose animation and SVG logos are converted on upload.
-- **R** CSV template uses an employee code format the form rejects.
-- **R** Achievement import shows "Unknown error" for database errors.
-- **R** User management errors on section grants and profile edits are masked in production.
-- **R** Audit log write failures are never reported.
-- **R** Media: drag and drop does nothing, "Delete Permanently" only moves to Trash, picker shows 200 files.
-- **R** Labs: a hyphen cannot be typed in the slug; `college_admin` sees no departments.
+- **Fixed 2026-12-27.** **C** "Faculty" is printed for people with no designation, now possible (`department-content.functions.ts:102`).
+- **Fixed 2026-12-27.** **C** The homepage placed-students count ignores `deleted_at` (none affected today).
+- **Fixed 2026-12-27.** **C** `/Home/StaffDetails/:id` redirects to `/staff`, which does not exist. Now goes to `/colleges`.
+- **Fixed 2026-12-27.** Confirmed. Links to clubs and centres that have no detail page (1 club today): site search, the
+  Centre & Cells menu, the tabs on centre pages. The events page of such a club was also reachable.
+- **Fixed 2026-12-28.** Confirmed. Items under a trashed or draft department still appear
+  publicly (nothing affected today), and department events then link to a 404.
+  `20261227150000_public_hide_items_of_hidden_departments.sql`
+- **Fixed 2026-12-27.** Confirmed (no department has two today). A second head of department disappears from the staff list.
+- **Fixed 2026-12-27.** Confirmed. News posts vanish at 05:30 on their expiry date; "today" is the UTC date, so past events linger until 05:30.
+- **Fixed 2026-12-27.** Confirmed. A stray "0" on staff cards with under a year of teaching.
+- **Fixed 2026-12-28.** Confirmed. Table search does nothing on recruiters, placed students and contact numbers.
+- **Fixed 2026-12-28.** Confirmed. Raw database text for end date before start date, menu links with no URL, centres with no college.
+- **Fixed 2026-12-28.** Confirmed. No busy state on several Save buttons, so a double click creates two.
+- **Fixed 2026-12-28.** Confirmed. Save is allowed while a file is still uploading.
+- **Fixed 2026-12-28.** Confirmed. Unsaved input is dropped when switching tabs or adding an achievement.
+- **Fixed 2026-12-28.** Confirmed. Two admins editing the same record: the last save silently wins.
+- **Fixed 2026-12-28.** Confirmed. GIFs lose animation and SVG logos are converted on upload.
+- **Fixed 2026-12-28.** Confirmed. CSV template uses an employee code format the form rejects.
+- **Fixed 2026-12-28.** Confirmed. Achievement import shows "Unknown error" for database errors.
+- **Fixed 2026-12-28.** Confirmed. User management errors on section grants and profile edits are masked in production.
+- **Fixed 2026-12-28.** Confirmed. Audit log write failures are never reported.
+- **Fixed 2026-12-28.** Confirmed. Media: drag and drop does nothing, "Delete Permanently" only moves to Trash, picker shows 200 files.
+- **Fixed 2026-12-28.** Confirmed. Labs: a hyphen cannot be typed in the slug; `college_admin` sees no departments.
+
+Found while fixing batch 2:
+
+- **Fixed 2026-12-28.** **C** Saving an inquiry form always sets it to published, so editing a draft form publishes it
+  (`pages/AdminInquiriesPage.tsx`, `handleSaveForm`).
+- **Fixed 2026-12-28.** **C** The confirmation for deleting an inquiry form says its submissions are deleted permanently. The form only
+  moves to the trash (same file, `handleDeleteForm`).
+- **C** Open. A college page shows no departments when that query fails, and is cached that way
+  (`src/lib/colleges.functions.ts`, two `return []`).
+
+Found while fixing batch 3, group 1:
+
+- **C** Open. An expired news post stays readable at its own address and in the sitemap; only the lists drop it
+  (`getPostBySlug` in `src/lib/posts.functions.ts`, `src/app/sitemap.ts`). The comment on the function says otherwise.
+- **C** Open. Photo albums do not record the department of their event or achievement, so an album of a hidden department
+  that is also shown in the Gallery stays there.
+- **R** Open. Dates are shown in the visitor's time zone. In the Americas an event may show
+  the day before (`formatDate` in `NewsEventsSection.tsx`, `src/lib/event-types.ts`).
+
+Found while fixing batch 3, groups 2 to 4:
+
+- **Fixed 2026-12-28.** **C** The staff form refused 61 existing employee codes that start with letters (`L226-LGS`), so
+  the profiles of those people, 7 of them public, could not be saved.
+- **Fixed 2026-12-28.** **C** A lab with its own page but no slug was linked as `/labs/null` (1 today, in `CSD`).
+- **C** Open. Only the table screens, page editors and trash write to the audit log. Changes made in the staff wizard,
+  labs, sports, menus, library, centre, placement and settings screens are not recorded.
+- **C** Open. A new event needs a number in Sort Order, although 0 means "not set" (`AdminCrudManager`).
 
 ## Preventing a repeat
+
+Done 2026-12-28: 1, 2 and 4, and tests for the shared helpers (`npm test`). Not done: the database tests of point 3 and
+running any of this in CI. Proposal in `docs/plans/audit-batches-2-and-3-handoff.md`.
+
 
 1. One shared write helper for the admin panel: checks the error, treats 0 rows as a failure, turns database
    errors into plain messages. A lint rule rejects writes whose result is ignored.

@@ -15,7 +15,7 @@ export const metadata: Metadata = {
 };
 
 export default async function GalleryIndex() {
-  const albums = await getAllGalleryAlbums().catch(() => []);
+  const albums = await getAllGalleryAlbums();
 
   return (
     <div>

@@ -114,13 +114,11 @@ export default async function AdminDashboardHome() {
             .limit(8)
         ).data ?? [])
       : [];
-
-  const sectionCodes = admin.sections.map((s) => s.code);
   const visiblePrimaryCards = PRIMARY_CARDS.filter((c) =>
-    isRouteAllowedForUser(c.link, level, sectionCodes),
+    isRouteAllowedForUser(c.link, level, admin.sections),
   );
   const visibleSecondaryCards = SECONDARY_CARDS.filter((c) =>
-    isRouteAllowedForUser(c.link, level, sectionCodes),
+    isRouteAllowedForUser(c.link, level, admin.sections),
   );
   const visibleQuickLinks = [
     { label: "T&P Master Hub (All Placements)", link: "/admin/tnp-hub" },
@@ -129,7 +127,7 @@ export default async function AdminDashboardHome() {
     { label: "Homepage Layout", link: "/admin/homepage" },
     { label: "Trash & Recovery", link: "/admin/trash" },
     { label: "Media Library", link: "/admin/media" },
-  ].filter((l) => isRouteAllowedForUser(l.link, level, sectionCodes));
+  ].filter((l) => isRouteAllowedForUser(l.link, level, admin.sections));
 
   return (
     <div className="space-y-6 max-w-6xl">

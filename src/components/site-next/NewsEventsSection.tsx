@@ -9,6 +9,7 @@ import { CurtainImage } from "./CurtainImage";
 import { SplitHeading } from "./SplitHeading";
 import type { EventRow, PostRow } from "@/lib/homepage";
 import { eventHref } from "@/lib/event-links";
+import { todayInIndia } from "@/lib/india-date";
 import { cn } from "@/lib/utils";
 
 function BentoActionPill({ isPrimary }: { isPrimary: boolean }) {
@@ -158,7 +159,7 @@ export function NewsEventsSection({
   upcomingEvents?: EventRow[];
   posts: PostRow[];
 }) {
-  const todayISO = new Date().toISOString().slice(0, 10);
+  const todayISO = todayInIndia();
 
   // Separate strictly by event date: past events -> Latest Events (5),
   // today/future events -> Upcoming Events (up to 4).

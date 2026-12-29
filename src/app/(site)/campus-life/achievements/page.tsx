@@ -39,7 +39,7 @@ function eyebrowFor(achievement: CampusAchievement): string {
 }
 
 export default async function CampusAchievementsPage() {
-  const achievements = await getCampusAchievements().catch(() => []);
+  const achievements = await getCampusAchievements();
   const albums = await getEntryAlbums(achievements.map((a) => a.albumId));
 
   const items: AchievementBrowserItem[] = achievements.map((achievement) => {

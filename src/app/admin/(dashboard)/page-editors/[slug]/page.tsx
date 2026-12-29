@@ -69,13 +69,7 @@ export default async function PageEditorRoute({ params }: { params: Promise<{ sl
   const admin = await requireAdmin();
   const level = getScopeLevel(admin);
 
-  if (
-    !isRouteAllowedForUser(
-      `/admin/page-editors/${slug}`,
-      level,
-      admin.sections.map((s) => s.code),
-    )
-  ) {
+  if (!isRouteAllowedForUser(`/admin/page-editors/${slug}`, level, admin.sections)) {
     redirect("/admin");
   }
 

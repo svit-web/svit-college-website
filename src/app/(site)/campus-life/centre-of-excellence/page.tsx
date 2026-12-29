@@ -13,7 +13,7 @@ export const revalidate = 300; // seconds
 // The CoE has its own dedicated route (Campus Life tab + mega menu), so it
 // renders regardless of has_detail_page. Content: the 'coe' centers row +
 // center_* tables and the MoUs / events / achievements tagged to it.
-const loadCoe = cache(() => getCenterPage(COE_SLUG).catch(() => null));
+const loadCoe = cache(() => getCenterPage(COE_SLUG));
 
 export async function generateMetadata(): Promise<Metadata> {
   const data = await loadCoe();

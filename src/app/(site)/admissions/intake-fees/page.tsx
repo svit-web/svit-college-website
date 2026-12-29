@@ -51,7 +51,7 @@ function groupByCollege(courses: CourseWithCollegeInfo[]) {
 
 export default async function IntakeFeesPage() {
   const [courses, misc] = await Promise.all([
-    getAllCoursesWithIntakeFees().catch(() => []),
+    getAllCoursesWithIntakeFees(),
     getMiscSettings().catch(() => null),
   ]);
   const groups = groupByCollege(courses);

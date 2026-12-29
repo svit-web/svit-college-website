@@ -27,6 +27,7 @@ import {
 import { saveHomePopup } from "@/lib/home-popup-next";
 import campusHero from "@/assets/campus-hero.jpg";
 import { errorMessage } from "@/lib/errors";
+import { useUploading } from "@/hooks/useUploading";
 
 const INPUT =
   "w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-crimson focus:outline-none";
@@ -63,6 +64,8 @@ export function HomePopupPanel({
   userId: string;
 }) {
   const [popup, setPopup] = useState<HomePopup>(initialPopup);
+  const [stored, setStored] = useState(initialPopup);
+  const uploading = useUploading();
   const [saving, setSaving] = useState(false);
   const problems = homePopupProblems(popup);
   const s = status(popup);
@@ -74,8 +77,9 @@ export function HomePopupPanel({
   async function handleSave() {
     setSaving(true);
     try {
-      const saved = await saveHomePopup(popup, userId);
+      const saved = await saveHomePopup(popup, stored, userId);
       setPopup(saved);
+      setStored(saved);
       toast.success(
         saved.enabled ? "Popup saved — live on the homepage now." : "Popup saved (switched off).",
       );
@@ -105,7 +109,7 @@ export function HomePopupPanel({
         </div>
         <button
           onClick={handleSave}
-          disabled={saving || (popup.enabled && problems.length > 0)}
+          disabled={saving || uploading || (popup.enabled && problems.length > 0)}
           className="flex shrink-0 items-center gap-2 self-start rounded bg-crimson px-4 py-2 text-sm font-semibold text-white transition hover:bg-crimson/90 disabled:opacity-60"
         >
           {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}

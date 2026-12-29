@@ -8,9 +8,10 @@ import { MetadataEditor, type MetadataEditorGroup } from "@/components/admin-nex
 import type { AdminUser } from "@/app/lib/auth/admin";
 import { validateAboutPageMetadata } from "@/lib/page-metadata-validation";
 import { RELATED_DOC_LABEL_KEY, getMappedRelatedDocLabel } from "@/lib/accreditation-anchors";
-import type { Json } from "@/integrations/supabase/types";
 import { savePageMetadata } from "@/lib/save-page-metadata";
 import { errorMessage } from "@/lib/errors";
+import { saveRecord } from "@/lib/save-record";
+import { useUploading } from "@/hooks/useUploading";
 
 const DISCLOSURES_GROUPS: MetadataEditorGroup[] = [
   {
@@ -62,6 +63,7 @@ export function AccreditationDisclosuresEditor({ admin }: { admin: AdminUser }) 
   const [accRows, setAccRows] = useState<AccreditationRow[]>([]);
   const [docLinks, setDocLinks] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const uploading = useUploading();
   const [savingLinks, setSavingLinks] = useState(false);
 
   useEffect(() => {
@@ -77,6 +79,7 @@ export function AccreditationDisclosuresEditor({ admin }: { admin: AdminUser }) 
           .from("pages")
           .select("id, slug, status, metadata")
           .eq("slug", "about")
+          .is("deleted_at", null)
           .maybeSingle(),
         supabase
           .from("accreditations")
@@ -130,11 +133,12 @@ export function AccreditationDisclosuresEditor({ admin }: { admin: AdminUser }) 
           delete nextMeta[RELATED_DOC_LABEL_KEY];
         }
 
-        const { error } = await supabase
-          .from("accreditations")
-          .update({ metadata: nextMeta as Json, updated_by: admin.id })
-          .eq("id", r.id);
-        if (error) throw error;
+        await saveRecord(supabase, "accreditations", {
+          id: r.id,
+          loaded: r,
+          edited: { metadata: nextMeta },
+          stamp: { updated_by: admin.id },
+        });
       }
 
       toast.success("Recognition document links saved!");
@@ -209,7 +213,7 @@ export function AccreditationDisclosuresEditor({ admin }: { admin: AdminUser }) 
             <button
               type="button"
               onClick={handleSave}
-              disabled={saving}
+              disabled={saving || uploading}
               className="flex items-center gap-2 rounded bg-crimson px-4 py-2 text-sm font-semibold text-white shadow-sm shadow-crimson/20 hover:bg-crimson/90 disabled:opacity-50"
             >
               {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
@@ -304,9 +308,7 @@ export function AccreditationDisclosuresEditor({ admin }: { admin: AdminUser }) 
                   </div>
                   <select
                     value={current}
-                    onChange={(e) =>
-                      setDocLinks((prev) => ({ ...prev, [r.id]: e.target.value }))
-                    }
+                    onChange={(e) => setDocLinks((prev) => ({ ...prev, [r.id]: e.target.value }))}
                     className="w-full max-w-xs rounded border border-slate-200 bg-white px-2.5 py-1.5 text-sm text-navy focus:border-crimson focus:outline-none focus:ring-1 focus:ring-crimson/40"
                   >
                     <option value="">— No link —</option>

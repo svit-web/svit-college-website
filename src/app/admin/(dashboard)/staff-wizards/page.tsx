@@ -7,13 +7,7 @@ export default async function StaffWizardsPage() {
   const admin = await requireAdmin();
   const level = getScopeLevel(admin);
 
-  if (
-    !isRouteAllowedForUser(
-      "/admin/staff-wizards",
-      level,
-      admin.sections.map((s) => s.code),
-    )
-  ) {
+  if (!isRouteAllowedForUser("/admin/staff-wizards", level, admin.sections)) {
     redirect("/admin");
   }
 

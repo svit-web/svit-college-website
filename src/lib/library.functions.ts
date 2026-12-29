@@ -117,7 +117,7 @@ export async function getLibraryDownloads() {
  * one failing query hides a section instead of the whole page.
  */
 export async function getLibraryPage(): Promise<LibraryPageData | null> {
-  const facility = await getFacilityBySlug(LIBRARY_FACILITY_SLUG).catch(() => null);
+  const facility = await getFacilityBySlug(LIBRARY_FACILITY_SLUG);
   if (!facility) return null;
 
   // Staff come from the department picked in /admin/library

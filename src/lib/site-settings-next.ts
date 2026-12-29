@@ -2,44 +2,48 @@
 // the browser with the admin's session so RLS enforces global-admin-only
 // write access — matches the rest of the admin panel's write pattern.
 import { createClient } from "@/app/lib/supabase/client";
-import { MISC_KEYS, type ContactInfoSettings, type MiscSettings } from "@/lib/site-settings-types";
-import { toJson } from "@/lib/json";
+import {
+  MISC_KEYS,
+  parseContactInfo,
+  type ContactInfoSettings,
+  type MiscSettings,
+} from "@/lib/site-settings-types";
+import { saveSetting } from "@/lib/save-record";
 
-export async function saveContactInfo(data: ContactInfoSettings): Promise<ContactInfoSettings> {
-  const supabase = createClient();
-  const { error } = await supabase.from("app_settings").upsert({
+/** `loaded` is what the form was opened with. A field someone else changed since then is refused. */
+export async function saveContactInfo(
+  data: ContactInfoSettings,
+  loaded: ContactInfoSettings,
+): Promise<ContactInfoSettings> {
+  await saveSetting(createClient(), {
     key: "contact_info",
-    value: toJson(data),
-    updated_at: new Date().toISOString(),
+    loaded,
+    edited: data,
+    parse: parseContactInfo,
   });
-  if (error) throw new Error(error.message);
   return data;
 }
 
-export async function saveMiscSettings(data: MiscSettings): Promise<MiscSettings> {
+/** Each setting is its own row, so only the ones changed here are written. */
+export async function saveMiscSettings(
+  data: MiscSettings,
+  loaded: MiscSettings,
+): Promise<MiscSettings> {
   const supabase = createClient();
-  const rows = MISC_KEYS.map((key) => ({
-    key,
-    value: toJson(data[key]),
-    updated_at: new Date().toISOString(),
-  }));
-  const { error } = await supabase.from("app_settings").upsert(rows);
-  if (error) throw new Error(error.message);
+  for (const key of MISC_KEYS) {
+    if (data[key] !== loaded[key]) {
+      await saveSetting(supabase, { key, loaded: loaded[key], edited: data[key] });
+    }
+  }
   return data;
 }
 
 // Single site-wide label for the enquiry CTA button (homepage banner, college
 // hero, course sidebar). Saved on its own so the Settings "Call to action"
 // card doesn't also commit unsaved General Settings edits.
-export async function saveCtaButtonLabel(label: string): Promise<string> {
+export async function saveCtaButtonLabel(label: string, loaded: string): Promise<string> {
   const value = label.trim();
   if (!value) throw new Error("Button text is required.");
-  const supabase = createClient();
-  const { error } = await supabase.from("app_settings").upsert({
-    key: "cta_button_label",
-    value,
-    updated_at: new Date().toISOString(),
-  });
-  if (error) throw new Error(error.message);
+  await saveSetting(createClient(), { key: "cta_button_label", loaded, edited: value });
   return value;
 }

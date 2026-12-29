@@ -10,6 +10,7 @@ import {
 import { toast } from "sonner";
 import { Plus, Edit2, Trash2, Loader2, GraduationCap } from "lucide-react";
 import { errorMessage } from "@/lib/errors";
+import { EditConflictError } from "@/lib/save-record";
 
 const TYPE_OPTIONS = [
   { value: "merit", label: "Merit" },
@@ -63,12 +64,16 @@ export function AdminScholarshipsPage() {
     }
     setSaving(true);
     try {
-      await upsertScholarship(editing);
+      await upsertScholarship(
+        editing,
+        scholarships.find((s) => s.id === editing.id),
+      );
       toast.success(editing.id ? "Scholarship updated" : "Scholarship added");
       setEditing(null);
       await load();
     } catch (e) {
-      toast.error(errorMessage(e, "Save failed"));
+      toast.error(errorMessage(e, "Save failed"), { duration: 8000 });
+      if (e instanceof EditConflictError) load();
     } finally {
       setSaving(false);
     }

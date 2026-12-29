@@ -121,7 +121,10 @@ function matchesProgrammeRule(
     row.metadata && typeof row.metadata === "object" && !Array.isArray(row.metadata)
       ? (row.metadata as Record<string, unknown>)
       : null;
-  if (typeof meta?.programme_code === "string" && meta.programme_code.toLowerCase() === normalizedSlug) {
+  if (
+    typeof meta?.programme_code === "string" &&
+    meta.programme_code.toLowerCase() === normalizedSlug
+  ) {
     return true;
   }
 
@@ -139,7 +142,9 @@ function matchesProgrammeRule(
 /**
  * Fetch department-scoped branch courses belonging to a top-level programme.
  */
-export async function getBranchesByProgrammeCode(programmeCode: string): Promise<ProgrammeBranch[]> {
+export async function getBranchesByProgrammeCode(
+  programmeCode: string,
+): Promise<ProgrammeBranch[]> {
   const supabase = publicSupabase();
   const { data, error } = await supabase
     .from("courses")

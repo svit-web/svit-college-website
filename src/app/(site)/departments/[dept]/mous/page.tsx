@@ -18,7 +18,7 @@ export async function generateMetadata({
   params: Promise<{ dept: string }>;
 }): Promise<Metadata> {
   const { dept } = await params;
-  const department = await getDepartmentByCode(dept.toUpperCase()).catch(() => null);
+  const department = await getDepartmentByCode(dept.toUpperCase());
   if (!department) return { title: "Department" };
   return {
     title: `MoUs - Department of ${department.name} - SVIT Vasad`,
@@ -29,10 +29,10 @@ export async function generateMetadata({
 
 export default async function DeptMousPage({ params }: { params: Promise<{ dept: string }> }) {
   const { dept } = await params;
-  const department = await getDepartmentByCode(dept.toUpperCase()).catch(() => null);
+  const department = await getDepartmentByCode(dept.toUpperCase());
   if (!department) notFound();
 
-  const mous = await getDepartmentMOUs(department.id).catch(() => []);
+  const mous = await getDepartmentMOUs(department.id);
   // The tab only exists when there are MoUs, so this is a stale or typed URL.
   if (mous.length === 0) redirect(`/departments/${department.code}`);
 

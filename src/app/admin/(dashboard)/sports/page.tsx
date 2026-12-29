@@ -7,13 +7,7 @@ export default async function SportsPage() {
   const admin = await requireAdmin();
   const level = getScopeLevel(admin);
 
-  if (
-    !isRouteAllowedForUser(
-      "/admin/sports",
-      level,
-      admin.sections.map((s) => s.code),
-    )
-  ) {
+  if (!isRouteAllowedForUser("/admin/sports", level, admin.sections)) {
     redirect("/admin");
   }
 

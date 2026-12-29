@@ -5,6 +5,7 @@ import next from "@next/eslint-plugin-next";
 import jsxA11y from "eslint-plugin-jsx-a11y";
 import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
+import noIgnoredWrite from "./eslint-rules/no-ignored-write.mjs";
 
 export default tseslint.config(
   // ESLint's flat config does not read .gitignore, so every generated or
@@ -43,11 +44,13 @@ export default tseslint.config(
       // each comment was itself reported as an unknown-rule error.
       "@next/next": next,
       "jsx-a11y": jsxA11y,
+      svit: { rules: { "no-ignored-write": noIgnoredWrite } },
     },
     rules: {
       ...reactHooks.configs.recommended.rules,
       ...next.configs.recommended.rules,
       ...next.configs["core-web-vitals"].rules,
+      "svit/no-ignored-write": "error",
       // Deliberate autoFocus (the gallery lightbox) is opted out inline; this
       // keeps the rule on so new occurrences still get flagged.
       "jsx-a11y/no-autofocus": "warn",

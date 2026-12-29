@@ -1,11 +1,22 @@
 // Admin write for the homepage popup banner. Runs in the browser with the
 // admin's session; app_settings' RLS only lets global admins write a row with
-// no admin_section_id, which is what this upsert creates.
+// no admin_section_id, which is what this one is.
 import { createClient } from "@/app/lib/supabase/client";
-import { HOME_POPUP_KEY, homePopupProblems, type HomePopup } from "@/lib/home-popup";
-import { toJson } from "@/lib/json";
+import {
+  HOME_POPUP_KEY,
+  homePopupProblems,
+  parseHomePopup,
+  type HomePopup,
+} from "@/lib/home-popup";
+import { saveSetting } from "@/lib/save-record";
+import { DEFAULT_MISC } from "@/lib/site-settings-types";
 
-export async function saveHomePopup(popup: HomePopup, userId: string): Promise<HomePopup> {
+export async function saveHomePopup(
+  popup: HomePopup,
+  /** What the form was opened with. */
+  loaded: HomePopup,
+  userId: string,
+): Promise<HomePopup> {
   const trim = (s: string) => s.trim();
   const payload: HomePopup = {
     ...popup,
@@ -25,18 +36,12 @@ export async function saveHomePopup(popup: HomePopup, userId: string): Promise<H
     if (problems.length) throw new Error(problems.join(" "));
   }
 
-  const supabase = createClient();
-  const { data, error } = await supabase
-    .from("app_settings")
-    .upsert({
-      key: HOME_POPUP_KEY,
-      value: toJson(payload),
-      updated_at: new Date().toISOString(),
-      updated_by: userId,
-    })
-    .select("key");
-  if (error) throw new Error(error.message);
-  // RLS rejects a non-global-admin upsert by returning no rows rather than an error.
-  if (!data?.length) throw new Error("Only global admins can change the homepage popup.");
+  await saveSetting(createClient(), {
+    key: HOME_POPUP_KEY,
+    loaded,
+    edited: payload,
+    parse: (value) => parseHomePopup(value, DEFAULT_MISC.admission_year),
+    userId,
+  });
   return payload;
 }

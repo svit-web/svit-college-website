@@ -22,7 +22,7 @@ export async function generateStaticParams() {
 
 async function loadClubEvents(slug: string) {
   const club = await getStudentClubBySlug(slug);
-  if (!club) return null;
+  if (!club || !club.has_detail_page) return null;
   const events = await getAllClubEvents(club.id);
   const albums = await getEntryAlbums(events.map((e) => e.albumId));
   return { club, events, albums };

@@ -10,6 +10,10 @@ import type { AdminUser } from "@/app/lib/auth/admin";
 import { Constants, type Enums } from "@/integrations/supabase/types";
 import { errorMessage } from "@/lib/errors";
 import { toJson } from "@/lib/json";
+import { mustChange } from "@/lib/admin-write";
+import { EditConflictError, saveRecord } from "@/lib/save-record";
+import { useUploading } from "@/hooks/useUploading";
+import { useUserScope } from "@/hooks/useUserScope";
 
 type ContentStatus = Enums<"content_status">;
 
@@ -49,20 +53,28 @@ function slugify(s: string) {
     .replace(LEADING_TRAILING_HYPHEN_REGEX, "");
 }
 
+/** Like slugify, but keeps a hyphen at the end: the next letter has not been typed yet. */
+function slugWhileTyping(s: string) {
+  return s.toLowerCase().replace(NON_ALPHANUMERIC_REGEX, "-").replace(/^-/, "");
+}
+
 export function AdminLabsPage({ admin }: { admin: AdminUser }) {
   const supabase = useMemo(() => createClient(), []);
-  const isGlobal = admin.roles.some((r) => r.code === "admin" || r.code === "editor");
-  const deptAdminRole = admin.roles.find((r) => r.code === "department_admin" && r.department_id);
-  const lockedDeptId: string | null = isGlobal ? null : (deptAdminRole?.department_id ?? null);
-
+  const userScope = useUserScope(admin.roles);
   const [departments, setDepartments] = useState<{ id: string; name: string; code: string }[]>([]);
-  const [selectedDeptId, setSelectedDeptId] = useState<string>(lockedDeptId ?? "");
+  const [selectedDeptId, setSelectedDeptId] = useState<string>("");
+  // Someone with a single department has nothing to choose.
+  const lockedDeptId =
+    userScope.level !== "global" && departments.length === 1 ? departments[0].id : null;
   const [labs, setLabs] = useState<Lab[]>([]);
   const [listLoading, setListLoading] = useState(false);
   const [search, setSearch] = useState("");
 
   const [panelOpen, setPanelOpen] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  // The lab as it was when the form was opened, to notice changes by someone else.
+  const [openedLab, setOpenedLab] = useState<Lab | null>(null);
+  const uploading = useUploading();
   const formRef = useRef<HTMLFormElement>(null);
   const [saving, setSaving] = useState(false);
 
@@ -81,7 +93,7 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
   }>({
     name: "",
     slug: "",
-    department_id: lockedDeptId ?? "",
+    department_id: "",
     subtitle: "",
     accent: "",
     description: "",
@@ -92,23 +104,21 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
     status: "published",
   });
 
+  // The database already returns only departments this admin may read. A college or department
+  // admin also gets published ones through some section grants, so those are left out here.
   useEffect(() => {
-    if (isGlobal) {
-      supabase
-        .from("departments")
-        .select("id, name, code")
-        .is("deleted_at", null)
-        .order("name")
-        .then(({ data }) => setDepartments(data ?? []));
-    } else if (deptAdminRole?.department_id) {
-      supabase
-        .from("departments")
-        .select("id, name, code")
-        .eq("id", deptAdminRole.department_id)
-        .then(({ data }) => setDepartments(data ?? []));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isGlobal, deptAdminRole?.department_id]);
+    let query = supabase.from("departments").select("id, name, code").is("deleted_at", null);
+    if (userScope.level === "college") query = query.in("college_id", userScope.collegeIds);
+    if (userScope.level === "department") query = query.in("id", userScope.departmentIds);
+    query.order("name").then(({ data, error }) => {
+      if (error) {
+        toast.error(`Could not load the departments. ${errorMessage(error)}`);
+        return;
+      }
+      setDepartments(data);
+      if (userScope.level !== "global" && data.length === 1) setSelectedDeptId(data[0].id);
+    });
+  }, [supabase, userScope]);
 
   useEffect(() => {
     if (selectedDeptId) fetchLabs(selectedDeptId);
@@ -127,13 +137,14 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
       .eq("facility_type", "laboratory")
       .is("deleted_at", null)
       .order("name");
-    if (error) toast.error(error.message);
+    if (error) toast.error(errorMessage(error));
     else setLabs((data ?? []) as unknown as Lab[]);
     setListLoading(false);
   }
 
   function openNew() {
     setEditingId(null);
+    setOpenedLab(null);
     setForm({
       name: "",
       slug: "",
@@ -152,6 +163,7 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
 
   function openEdit(lab: Lab) {
     setEditingId(lab.id);
+    setOpenedLab(lab);
     setForm({
       name: lab.name,
       slug: lab.slug,
@@ -198,11 +210,10 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
   // there (see docs/audits/2026-09-23-entry-model-drift.md). `images`/
   // `imageUrl` are dead now that lab photos live in the Entry album.
   function buildPayload() {
-    const editingLab = editingId ? labs.find((l) => l.id === editingId) : null;
-    const { images: _images, imageUrl: _imageUrl, ...restMetadata } = editingLab?.metadata ?? {};
+    const { images: _images, imageUrl: _imageUrl, ...restMetadata } = openedLab?.metadata ?? {};
     return {
       name: form.name.trim(),
-      slug: form.slug.trim() || slugify(form.name),
+      slug: slugify(form.slug) || slugify(form.name),
       department_id: form.department_id,
       facility_type: "laboratory" as const,
       status: form.status,
@@ -231,8 +242,13 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
       const payload = buildPayload();
 
       if (editingId) {
-        const { error } = await supabase.from("facilities").update(payload).eq("id", editingId);
-        if (error) throw error;
+        const { updated_by, ...edited } = payload;
+        await saveRecord(supabase, "facilities", {
+          id: editingId,
+          loaded: openedLab ?? {},
+          edited,
+          stamp: { updated_by },
+        });
         toast.success("Lab updated!");
       } else {
         const { error } = await supabase
@@ -244,7 +260,8 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
       closePanel();
       if (form.department_id) fetchLabs(form.department_id);
     } catch (err) {
-      toast.error(errorMessage(err));
+      toast.error(errorMessage(err), { duration: 8000 });
+      if (err instanceof EditConflictError) fetchLabs(form.department_id);
     } finally {
       setSaving(false);
     }
@@ -262,24 +279,29 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
     const { data, error } = await supabase
       .from("facilities")
       .insert({ ...payload, created_by: admin.id })
-      .select("id")
+      .select("*")
       .single();
     if (error) throw error;
     setEditingId(data.id);
+    setOpenedLab(data as unknown as Lab);
     if (form.department_id) fetchLabs(form.department_id);
     return data.id;
   }
 
   async function handleDelete(lab: Lab) {
     if (!confirm(`Move "${lab.name}" to trash?`)) return;
-    const { error } = await supabase
-      .from("facilities")
-      .update({ deleted_at: new Date().toISOString(), deleted_by: admin.id })
-      .eq("id", lab.id);
-    if (error) toast.error(error.message);
-    else {
+    try {
+      await mustChange(
+        supabase
+          .from("facilities")
+          .update({ deleted_at: new Date().toISOString(), deleted_by: admin.id })
+          .eq("id", lab.id)
+          .select("id"),
+      );
       toast.success("Moved to trash.");
       fetchLabs(selectedDeptId);
+    } catch (err) {
+      toast.error(errorMessage(err));
     }
   }
 
@@ -312,7 +334,7 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
         </button>
       </div>
 
-      {isGlobal && (
+      {!lockedDeptId && (
         <div className="flex items-center gap-3">
           <label className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
             Department
@@ -332,7 +354,7 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
         </div>
       )}
 
-      {!isGlobal && departments.length > 0 && (
+      {lockedDeptId && (
         <div className="text-sm font-semibold text-navy">{departments[0]?.name}</div>
       )}
 
@@ -436,7 +458,7 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
               onSubmit={handleSave}
               className="flex-1 overflow-y-auto p-5 space-y-4 admin-scroll"
             >
-              {isGlobal ? (
+              {!lockedDeptId ? (
                 <div className="space-y-1">
                   <label className="field-label">Department</label>
                   <select
@@ -505,7 +527,7 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
                 <input
                   type="text"
                   value={form.slug}
-                  onChange={(e) => setField("slug", slugify(e.target.value))}
+                  onChange={(e) => setField("slug", slugWhileTyping(e.target.value))}
                   className="field-input"
                 />
               </div>
@@ -534,7 +556,6 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
               <EntryPhotosEditor
                 tableId="facilities"
                 recordId={editingId}
-                primaryKey="id"
                 values={form}
                 onChange={(name, value) => setForm((p) => ({ ...p, [name]: value }))}
                 hasDetailPageField
@@ -591,7 +612,7 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
               <div className="flex justify-end pt-2 border-t border-zinc-800">
                 <button
                   type="submit"
-                  disabled={saving}
+                  disabled={saving || uploading}
                   className="flex items-center gap-2 rounded-lg bg-crimson px-4 py-2 text-sm font-semibold text-white hover:bg-crimson/90 disabled:opacity-50 transition"
                 >
                   {saving ? (
@@ -599,7 +620,7 @@ export function AdminLabsPage({ admin }: { admin: AdminUser }) {
                   ) : (
                     <Save className="h-4 w-4" />
                   )}
-                  {editingId ? "Save Changes" : "Create Lab"}
+                  {uploading ? "Uploading..." : editingId ? "Save Changes" : "Create Lab"}
                 </button>
               </div>
             </form>

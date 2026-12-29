@@ -451,7 +451,8 @@ async function buildContentEntries(): Promise<SearchEntry[]> {
       description: a.description ?? "",
     });
   }
-  for (const c of clubs) {
+  // Clubs, events and centres without a detail page have no URL to land on.
+  for (const c of clubs.filter((cl) => cl.has_detail_page)) {
     entries.push({
       url: `/campus-life/clubs/${c.slug}`,
       type: "Club",
@@ -460,7 +461,6 @@ async function buildContentEntries(): Promise<SearchEntry[]> {
       description: c.description ?? "",
     });
   }
-  // Events without a detail page have no URL to land on.
   for (const e of events.filter((ev) => ev.has_detail_page)) {
     entries.push({
       url: eventHref(e.slug, e.department?.code),
@@ -480,7 +480,9 @@ async function buildContentEntries(): Promise<SearchEntry[]> {
     });
   }
   // CoE and NSS / NCC have their own Campus Life pages (static entries above).
-  for (const c of centers.filter((ce) => !CENTERS_WITH_OWN_PAGE.has(ce.slug))) {
+  for (const c of centers.filter(
+    (ce) => ce.has_detail_page && !CENTERS_WITH_OWN_PAGE.has(ce.slug),
+  )) {
     entries.push({
       url: `/student-corner/${c.slug}`,
       type: "Centre",

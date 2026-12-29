@@ -27,6 +27,8 @@ import {
   type Tables,
   type TablesInsert,
 } from "@/integrations/supabase/types";
+import { mustChange } from "@/lib/admin-write";
+import { EditConflictError, saveRecord } from "@/lib/save-record";
 
 const WHITESPACE_REGEX = /\s+/g;
 
@@ -161,8 +163,11 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
     return roots;
   }
 
+  const [saving, setSaving] = useState(false);
+
   const handleCreateMenu = async (e: React.FormEvent) => {
     e.preventDefault();
+    setSaving(true);
     try {
       const { data, error } = await supabase
         .from("menus")
@@ -178,6 +183,8 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
       if (data) setSelectedMenuId(data.id);
     } catch (err) {
       toast.error(errorMessage(err));
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -185,6 +192,7 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
     e.preventDefault();
     if (!selectedMenuId) return;
 
+    setSaving(true);
     try {
       // Keep any other metadata keys untouched; only group/quote are managed
       // by this form. Empty string removes the key.
@@ -199,22 +207,24 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
         title: itemFormValues.title,
         link_type: itemFormValues.link_type,
         menu_type: itemFormValues.menu_type,
-        url: itemFormValues.url || null,
+        url: itemFormValues.url.trim() || null,
         sort_order: Number(itemFormValues.sort_order),
         parent_id: itemFormValues.parent_id || null,
-        status: "published",
         metadata: nextMetadata,
       };
 
       if (editingItem) {
-        const { error } = await supabase
-          .from("menu_items")
-          .update(payload)
-          .eq("id", editingItem.id);
-        if (error) throw error;
+        // The status is left alone, so editing a draft link does not publish it.
+        await saveRecord(supabase, "menu_items", {
+          id: editingItem.id,
+          loaded: editingItem,
+          edited: payload,
+        });
         toast.success("Menu item updated!");
       } else {
-        const { error } = await supabase.from("menu_items").insert(payload);
+        const { error } = await supabase
+          .from("menu_items")
+          .insert({ ...payload, status: "published" });
         if (error) throw error;
         toast.success("Menu item added to tree!");
       }
@@ -223,18 +233,36 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
       setEditingItem(null);
       loadMenuItems(selectedMenuId);
     } catch (err) {
-      toast.error(errorMessage(err));
+      toast.error(errorMessage(err), { duration: 8000 });
+      if (err instanceof EditConflictError) loadMenuItems(selectedMenuId);
+    } finally {
+      setSaving(false);
     }
+  };
+
+  /** The links on the same level under this parent, in display order. */
+  const siblingsOf = (parentId: string | null): MenuItemNode[] => {
+    if (!parentId) return menuItems;
+    const find = (nodes: MenuItemNode[]): MenuItemNode[] | null => {
+      for (const n of nodes) {
+        if (n.id === parentId) return n.children ?? [];
+        const found = find(n.children ?? []);
+        if (found) return found;
+      }
+      return null;
+    };
+    return find(menuItems) ?? [];
   };
 
   const handleOpenAddItem = (parentId: string | null = null) => {
     setEditingItem(null);
+    const lastOrder = Math.max(0, ...siblingsOf(parentId).map((s) => s.sort_order));
     setItemFormValues({
       title: "",
       url: "",
       link_type: "external",
       menu_type: "simple",
-      sort_order: menuItems.length * 10,
+      sort_order: lastOrder + 10,
       parent_id: parentId,
       group: "",
       quote: "",
@@ -278,19 +306,11 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
     const descendantIds = hasChildren && node.children ? collectIds(node.children) : [];
 
     try {
-      const { error: parentErr } = await supabase
-        .from("menu_items")
-        .update(softDeletePayload)
-        .eq("id", node.id);
-      if (parentErr) throw parentErr;
-
-      if (descendantIds.length > 0) {
-        const { error: childErr } = await supabase
-          .from("menu_items")
-          .update(softDeletePayload)
-          .in("id", descendantIds);
-        if (childErr) throw childErr;
-      }
+      const ids = [node.id, ...descendantIds];
+      await mustChange(
+        supabase.from("menu_items").update(softDeletePayload).in("id", ids).select("id"),
+        ids.length,
+      );
 
       toast.success("Menu item removed successfully.");
       loadMenuItems(selectedMenuId);
@@ -300,44 +320,32 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
   };
 
   const handleShiftSort = async (item: MenuItemNode, direction: "up" | "down") => {
-    let siblings: MenuItemNode[] = [];
-    if (item.parent_id) {
-      const findSiblings = (nodes: MenuItemNode[]): MenuItemNode[] => {
-        for (const n of nodes) {
-          if (n.id === item.parent_id) return n.children || [];
-          if (n.children) {
-            const res = findSiblings(n.children);
-            if (res.length > 0) return res;
-          }
-        }
-        return [];
-      };
-      siblings = findSiblings(menuItems);
-    } else {
-      siblings = menuItems;
-    }
-
+    const siblings = siblingsOf(item.parent_id);
     const idx = siblings.findIndex((s) => s.id === item.id);
-    if (idx === -1) return;
-
     const targetIdx = direction === "up" ? idx - 1 : idx + 1;
-    if (targetIdx < 0 || targetIdx >= siblings.length) return;
+    if (idx === -1 || targetIdx < 0 || targetIdx >= siblings.length) return;
 
-    const targetItem = siblings[targetIdx];
+    // Renumber the whole level: links with the same number cannot trade places.
+    const reordered = [...siblings];
+    [reordered[idx], reordered[targetIdx]] = [reordered[targetIdx], reordered[idx]];
+    const changed = reordered
+      .map((s, i) => ({ id: s.id, from: s.sort_order, to: (i + 1) * 10 }))
+      .filter((s) => s.from !== s.to);
 
     try {
-      const [r1, r2] = await Promise.all([
-        supabase.from("menu_items").update({ sort_order: targetItem.sort_order }).eq("id", item.id),
-        supabase.from("menu_items").update({ sort_order: item.sort_order }).eq("id", targetItem.id),
-      ]);
-      if (r1.error) throw r1.error;
-      if (r2.error) throw r2.error;
-
+      await Promise.all(
+        changed.map((s) =>
+          mustChange(
+            supabase.from("menu_items").update({ sort_order: s.to }).eq("id", s.id).select("id"),
+          ),
+        ),
+      );
       toast.success("Order rearranged.");
-      loadMenuItems(selectedMenuId);
     } catch (err) {
       toast.error(errorMessage(err));
     }
+    // Also after an error: some of the links may have moved.
+    loadMenuItems(selectedMenuId);
   };
 
   const toggleExpand = (id: string) => {
@@ -578,9 +586,10 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
                 </button>
                 <button
                   type="submit"
-                  className="rounded bg-crimson px-4 py-2 text-xs font-semibold text-white hover:bg-crimson/90"
+                  disabled={saving}
+                  className="rounded bg-crimson px-4 py-2 text-xs font-semibold text-white hover:bg-crimson/90 disabled:opacity-50"
                 >
-                  Create Menu
+                  {saving ? "Saving..." : "Create Menu"}
                 </button>
               </div>
             </form>
@@ -722,9 +731,10 @@ export function AdminMenusPage({ admin }: { admin: AdminUser }) {
                 </button>
                 <button
                   type="submit"
-                  className="rounded bg-crimson px-4 py-2 text-xs font-semibold text-white hover:bg-crimson/90"
+                  disabled={saving}
+                  className="rounded bg-crimson px-4 py-2 text-xs font-semibold text-white hover:bg-crimson/90 disabled:opacity-50"
                 >
-                  {editingItem ? "Save Link" : "Create Link"}
+                  {saving ? "Saving..." : editingItem ? "Save Link" : "Create Link"}
                 </button>
               </div>
             </form>

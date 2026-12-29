@@ -103,7 +103,9 @@ export default async function Home() {
     campus_life: <CampusLifeSection tiles={campusLifeTiles} tileLinks={campusLifeTileLinks} />,
     why: <WhySection items={items} />,
     trust: <TrustBand items={items} />,
-    news_events: <NewsEventsSection events={events} upcomingEvents={upcomingEvents} posts={posts} />,
+    news_events: (
+      <NewsEventsSection events={events} upcomingEvents={upcomingEvents} posts={posts} />
+    ),
     recruiters: <RecruitersSection recruiters={recruiters} />,
     cta: <CTABannerSection items={items} misc={misc} />,
   };

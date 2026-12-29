@@ -7,15 +7,9 @@ export default async function AdminPostsPage() {
   const admin = await requireAdmin();
   const level = getScopeLevel(admin);
 
-  if (
-    !isRouteAllowedForUser(
-      "/admin/posts",
-      level,
-      admin.sections.map((s) => s.code),
-    )
-  ) {
+  if (!isRouteAllowedForUser("/admin/posts", level, admin.sections)) {
     redirect("/admin");
   }
 
-  return <AdminCrudManager tableId="posts" admin={admin} />;
+  return <AdminCrudManager tableId="posts" admin={admin} routePath="/admin/posts" />;
 }

@@ -25,22 +25,31 @@ function sharedDetails(match: StaffIdentityMatch): string {
 
 /**
  * Shown when a new profile's employee code or email already belongs to someone.
+ * Someone from outside the admin's departments can be added to theirs.
  * A live profile always blocks the new one; a trashed profile can be restored or
  * left in the trash while a separate profile is created.
  */
 export function StaffMatchDialog({
   match,
+  inScope,
+  departmentName,
   busy,
   onClose,
   onOpenProfile,
+  onAddToDepartment,
   onAssignDepartment,
   onRestore,
   onCreateAnyway,
 }: {
   match: StaffIdentityMatch | null;
+  /** The person is in this admin's own staff list, so the profile can be opened. */
+  inScope: boolean;
+  /** Department picked in the new staff form. */
+  departmentName: string;
   busy: boolean;
   onClose: () => void;
   onOpenProfile: (match: StaffIdentityMatch) => void;
+  onAddToDepartment: (match: StaffIdentityMatch) => void;
   onAssignDepartment: (match: StaffIdentityMatch) => void;
   onRestore: (match: StaffIdentityMatch) => void;
   onCreateAnyway: () => void;
@@ -50,7 +59,9 @@ export function StaffMatchDialog({
     : match.is_trashed
       ? { label: "Restore profile", run: () => onRestore(match) }
       : match.has_department
-        ? { label: "Open profile", run: () => onOpenProfile(match) }
+        ? inScope
+          ? { label: "Open profile", run: () => onOpenProfile(match) }
+          : { label: `Add to ${departmentName}`, run: () => onAddToDepartment(match) }
         : { label: "Assign a department", run: () => onAssignDepartment(match) };
 
   return (
@@ -70,7 +81,9 @@ export function StaffMatchDialog({
                 {match.is_trashed
                   ? "Restore the old profile to keep its photo, experience and achievements. If this is a different person, create a new profile."
                   : match.has_department
-                    ? "Open the profile to edit it or add another department."
+                    ? inScope
+                      ? "Open the profile to edit it or add another department."
+                      : `They work in another department. You can add them to ${departmentName} too, with the designation you picked.`
                     : "The profile isn't linked to a department yet, so it isn't in the main list."}
               </>
             )}
