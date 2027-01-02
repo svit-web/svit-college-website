@@ -534,6 +534,17 @@ function HomepageItemsManager({ userId }: { userId: string | undefined }) {
         </button>
       </div>
 
+      {selectedScope !== "global" &&
+        !loading &&
+        !items.some((it) => it.item_type === "why_choose") && (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+            No college-specific <strong>Why Choose Us</strong> cards saved for{" "}
+            <strong>{colleges.find((c) => c.id === selectedScope)?.code ?? "this college"}</strong>{" "}
+            yet — the public page currently inherits the global SVIT cards unless disabled in{" "}
+            <strong>College Pages</strong>.
+          </div>
+        )}
+
       {loading ? (
         <div className="flex h-48 items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-crimson" />
@@ -727,7 +738,7 @@ function HomepageItemsManager({ userId }: { userId: string | undefined }) {
                   <input
                     value={form.icon_name}
                     onChange={(e) => f("icon_name", e.target.value)}
-                    placeholder="e.g. BadgeCheck, GraduationCap, Briefcase, Building2"
+                    placeholder="e.g. BadgeCheck, GraduationCap, HeartPulse, Stethoscope, Compass, Laptop"
                     className="w-full rounded border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 focus:border-crimson focus:outline-none"
                   />
                 </div>

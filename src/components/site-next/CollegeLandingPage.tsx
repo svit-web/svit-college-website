@@ -40,6 +40,7 @@ export interface College {
   visionMission: { vision: string; missionPoints: string[] } | null;
   stats: { value: string; label: string }[] | null;
   whyChoose: { title: string; desc: string; icon: string }[] | null;
+  whyMeta?: { title?: string | null; subtitle?: string | null } | null;
   trustBadges: { label: string; icon: string }[];
   principal: { name: string; title: string; message: string; photoUrl: string | null } | null;
   recruiters: RecruiterRow[];
@@ -84,9 +85,11 @@ export function CollegeLandingPage({
       <AmbientBand variant={0}>
         <TrustBand items={college.trustBadges} />
       </AmbientBand>
-      <AmbientBand variant={1}>
-        <WhySection college={college} data={displayWhy} />
-      </AmbientBand>
+      {displayWhy.length > 0 && (
+        <AmbientBand variant={1}>
+          <WhySection college={college} data={displayWhy} />
+        </AmbientBand>
+      )}
       <AmbientBand variant={2}>
         <PrincipalSection college={college} />
       </AmbientBand>
@@ -285,8 +288,11 @@ function WhySection({
     <WhyChooseGrid
       items={data}
       eyebrow={`Why ${college.shortCode}`}
-      title="A Place to Grow, Not Just Study"
-      subtitle={`Faculty, infrastructure, research and industry links at ${college.shortCode}`}
+      title={college.whyMeta?.title?.trim() || "A Place to Grow, Not Just Study"}
+      subtitle={
+        college.whyMeta?.subtitle?.trim() ||
+        `Faculty, infrastructure, research and industry links at ${college.shortCode}`
+      }
     />
   );
 }

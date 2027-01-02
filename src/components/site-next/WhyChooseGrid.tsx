@@ -2,11 +2,19 @@ import type { LucideIcon } from "lucide-react";
 import {
   Award,
   BadgeCheck,
+  BookOpen,
   Briefcase,
   Building2,
+  Code2,
+  Compass,
   GraduationCap,
+  HeartPulse,
+  Hospital,
+  Laptop,
   Lightbulb,
+  Ruler,
   ShieldCheck,
+  Stethoscope,
   Trees,
   Users,
 } from "lucide-react";
@@ -31,6 +39,14 @@ const iconMap: Record<string, LucideIcon> = {
   Award,
   Trees,
   ShieldCheck,
+  HeartPulse,
+  Stethoscope,
+  Hospital,
+  Compass,
+  Ruler,
+  Laptop,
+  Code2,
+  BookOpen,
 };
 
 /**

@@ -191,7 +191,7 @@ export async function getCourseWithDept(id: string) {
   const { data, error } = await supabase
     .from("courses")
     .select(
-      "id, name, code, degree_level, metadata, department_id, short_name, year_started, duration_years, intake, departments(id, name, code)",
+      "id, name, code, degree_level, metadata, department_id, short_name, year_started, duration_years, duration, intake, fees_per_semester, description, eligibility, brochure_file_url, tagline, departments(id, name, code)",
     )
     .eq("id", id)
     .eq("status", "published")
@@ -211,7 +211,13 @@ export async function getCourseWithDept(id: string) {
     short_name: data.short_name,
     year_started: data.year_started,
     duration_years: data.duration_years,
+    duration: data.duration,
     intake: data.intake,
+    fees_per_semester: data.fees_per_semester,
+    description: data.description,
+    eligibility: data.eligibility,
+    brochure_file_url: data.brochure_file_url,
+    tagline: data.tagline,
     dept: dept ? { name: dept.name, code: dept.code } : null,
   };
 }

@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { ArrowLeft, Check } from "lucide-react";
+import { ArrowLeft, Check, FileText } from "lucide-react";
 import { PageHero } from "@/components/site-next/PageHero";
 import { SectionHeading } from "@/components/site-next/SectionHeading";
 import { getCourseWithDept } from "@/lib/departments.functions";
+import { metaDescription } from "@/lib/seo";
 
 // NOTE: `revalidate` alone does nothing on a dynamic-segment page — verified
 // empirically (Cache-Control came back `no-store` without a matching
@@ -35,13 +36,22 @@ export async function generateMetadata({
   const level = course.degree_level ? DEGREE_LABEL[course.degree_level] : null;
   return {
     title: `${course.name} - SVIT Group`,
-    description: [
-      `${course.name}${level ? ` - ${level}` : ""}`,
-      course.dept ? ` offered by the Department of ${course.dept.name}` : "",
-      " at SVIT Vasad.",
-    ].join(""),
+    description:
+      metaDescription(course.description) ??
+      [
+        `${course.name}${level ? ` - ${level}` : ""}`,
+        course.dept ? ` offered by the Department of ${course.dept.name}` : "",
+        " at SVIT Vasad.",
+      ].join(""),
     alternates: { canonical: `/programs/${course.id}` },
   };
+}
+
+function formatFees(raw: string | null): string | null {
+  const trimmed = raw?.trim();
+  if (!trimmed) return null;
+  if (trimmed.startsWith("₹") || /^rs\.?\s/i.test(trimmed)) return trimmed;
+  return `₹${trimmed}`;
 }
 
 export default async function ProgramPage({ params }: { params: Promise<{ program: string }> }) {
@@ -53,11 +63,34 @@ export default async function ProgramPage({ params }: { params: Promise<{ progra
   const metadata = (course.metadata ?? {}) as { highlights?: string[]; outcomes?: string[] };
   const highlights = (metadata.highlights ?? []).filter(Boolean);
   const outcomes = (metadata.outcomes ?? []).filter(Boolean);
+  const description = course.description?.trim() || null;
+  const eligibility = course.eligibility?.trim() || null;
+  const fees = formatFees(course.fees_per_semester);
+  const durationLabel =
+    course.duration?.trim() || (course.duration_years ? `${course.duration_years} years` : "—");
+  const hasAnyDetails = Boolean(
+    description ||
+      eligibility ||
+      fees ||
+      course.brochure_file_url ||
+      highlights.length > 0 ||
+      outcomes.length > 0,
+  );
+
+  const kpiCards = [
+    { k: "Degree Level", v: DEGREE_LABEL[course.degree_level] ?? course.degree_level },
+    { k: "Year Started", v: course.year_started ? String(course.year_started) : "—" },
+    { k: "Intake", v: course.intake ? String(course.intake) : "—" },
+    { k: "Duration", v: durationLabel },
+    ...(fees ? [{ k: "Fees / Semester", v: fees }] : []),
+  ];
+
   return (
     <>
       <PageHero
         title={course.short_name ?? course.name}
         accent={dept ? dept.name : "Program"}
+        subtitle={course.tagline?.trim() || undefined}
         crumbs={[
           { label: "Home", to: "/" },
           ...(dept ? [{ label: dept.name, to: `/departments/${dept.code}` }] : []),
@@ -65,13 +98,14 @@ export default async function ProgramPage({ params }: { params: Promise<{ progra
         ]}
       />
       <section className="container-page py-20">
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {[
-            { k: "Degree Level", v: DEGREE_LABEL[course.degree_level] ?? course.degree_level },
-            { k: "Year Started", v: course.year_started ? String(course.year_started) : "—" },
-            { k: "Intake", v: course.intake ? String(course.intake) : "—" },
-            { k: "Duration", v: course.duration_years ? `${course.duration_years} years` : "—" },
-          ].map((s) => (
+        <div
+          className={
+            kpiCards.length === 5
+              ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-5"
+              : "grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+          }
+        >
+          {kpiCards.map((s) => (
             <div key={s.k} className="border border-line bg-surface p-5">
               <div className="text-xs font-medium uppercase tracking-widest text-crimson">
                 {s.k}
@@ -82,6 +116,41 @@ export default async function ProgramPage({ params }: { params: Promise<{ progra
             </div>
           ))}
         </div>
+
+        {description && (
+          <div className="mt-12">
+            <SectionHeading eyebrow="Overview" title="About the Programme" />
+            <p className="mt-5 max-w-4xl whitespace-pre-line text-sm leading-relaxed text-ink-soft md:text-base">
+              {description}
+            </p>
+          </div>
+        )}
+
+        {eligibility && (
+          <div className="mt-12">
+            <SectionHeading eyebrow="Admissions" title="Eligibility" />
+            <div className="mt-5 border border-line bg-surface p-6">
+              <p className="whitespace-pre-line text-sm leading-relaxed text-ink-soft md:text-base">
+                {eligibility}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {course.brochure_file_url && (
+          <div className="mt-8">
+            <a
+              href={course.brochure_file_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 border border-line-strong bg-surface px-5 py-2.5 text-sm font-medium text-navy transition-colors hover:border-crimson hover:text-crimson"
+            >
+              <FileText className="h-4 w-4 text-crimson" />
+              Download Programme Brochure
+            </a>
+          </div>
+        )}
+
         {highlights.length > 0 && (
           <div className="mt-12">
             <SectionHeading eyebrow="Programme Highlights" title="What makes it different" />
@@ -108,7 +177,7 @@ export default async function ProgramPage({ params }: { params: Promise<{ progra
             </ul>
           </div>
         )}
-        {highlights.length === 0 && outcomes.length === 0 && (
+        {!hasAnyDetails && (
           <p className="mt-10 text-sm text-ink-soft">
             Full program details (curriculum, eligibility, fees, career pathways and admission
             process) will be published here.

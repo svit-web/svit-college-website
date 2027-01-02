@@ -35,6 +35,9 @@ interface Draft {
   vision: string;
   missionPoints: string[];
   showOnDepartments: boolean;
+  whyTitle: string;
+  whySubtitle: string;
+  inheritGlobalWhy: boolean;
 }
 
 function toDraft(meta: Record<string, unknown> | null, departmentCount: number): Draft {
@@ -45,6 +48,9 @@ function toDraft(meta: Record<string, unknown> | null, departmentCount: number):
     vision: typeof meta?.vision === "string" ? meta.vision : "",
     missionPoints: strings(meta?.mission_points),
     showOnDepartments: showsCollegeContent(meta, departmentCount),
+    whyTitle: typeof meta?.why_title === "string" ? meta.why_title : "",
+    whySubtitle: typeof meta?.why_subtitle === "string" ? meta.why_subtitle : "",
+    inheritGlobalWhy: meta?.inherit_global_why_choose !== false,
   };
 }
 
@@ -120,6 +126,12 @@ export function CollegePagesPanel() {
       if (draft.showOnDepartments !== collegeContentDefault(departmentCount)) {
         edited[COLLEGE_CONTENT_KEY] = draft.showOnDepartments;
       }
+      if (draft.whyTitle.trim()) edited.why_title = draft.whyTitle.trim();
+      else delete edited.why_title;
+      if (draft.whySubtitle.trim()) edited.why_subtitle = draft.whySubtitle.trim();
+      else delete edited.why_subtitle;
+      if (!draft.inheritGlobalWhy) edited.inherit_global_why_choose = false;
+      else delete edited.inherit_global_why_choose;
       // Keys other screens own (e.g. principal details) are kept.
       const { metadata } = await saveRecord<CollegeRow>(createClient(), "colleges", {
         id: selected.id,
@@ -263,6 +275,54 @@ export function CollegePagesPanel() {
             />
           </div>
         </div>
+      </div>
+
+      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 className="text-base font-bold text-navy">
+          Why {selected.code} Section Heading &amp; Fallback
+        </h2>
+        <p className="mt-1 text-xs text-slate-500">
+          Customize the title and subtitle shown above the Why {selected.code} cards (manage the
+          cards themselves in the Homepage Items tab under the {selected.code} scope).
+        </p>
+        <div className="mt-4 grid gap-4 md:grid-cols-2">
+          <div>
+            <label className="text-xs font-semibold uppercase text-slate-600">
+              Section Title (optional)
+            </label>
+            <input
+              type="text"
+              value={draft.whyTitle}
+              onChange={(e) => setDraft({ ...draft, whyTitle: e.target.value })}
+              placeholder="A Place to Grow, Not Just Study"
+              className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-crimson focus:outline-none"
+            />
+          </div>
+          <div>
+            <label className="text-xs font-semibold uppercase text-slate-600">
+              Section Subtitle (optional)
+            </label>
+            <input
+              type="text"
+              value={draft.whySubtitle}
+              onChange={(e) => setDraft({ ...draft, whySubtitle: e.target.value })}
+              placeholder={`Faculty, infrastructure, research and industry links at ${selected.code}`}
+              className="mt-1 w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-crimson focus:outline-none"
+            />
+          </div>
+        </div>
+        <label className="mt-4 flex cursor-pointer items-start gap-3">
+          <input
+            type="checkbox"
+            checked={draft.inheritGlobalWhy}
+            onChange={(e) => setDraft({ ...draft, inheritGlobalWhy: e.target.checked })}
+            className="mt-0.5 h-4 w-4 rounded border-slate-200 text-crimson focus:ring-crimson"
+          />
+          <span className="text-xs text-slate-600">
+            <strong className="text-navy">Inherit global SVIT cards when empty.</strong> Uncheck to
+            hide the section until {selected.code} has its own cards under Homepage Items.
+          </span>
+        </label>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-2">

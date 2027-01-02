@@ -69,11 +69,6 @@ async function loadCollege(slug: string) {
   }
 
   const stats = resolve("stat").map((s) => ({ value: s.title, label: s.subtitle ?? "" }));
-  const whyChoose = resolve("why_choose").map((w) => ({
-    title: w.title,
-    desc: w.body ?? "",
-    icon: w.icon_name ?? "BadgeCheck",
-  }));
   const trustBadges = resolve("trust_badge").map((t) => ({
     label: t.title,
     icon: t.icon_name ?? "BadgeCheck",
@@ -88,12 +83,26 @@ async function loadCollege(slug: string) {
     hero_photos?: unknown;
     vision?: unknown;
     mission_points?: unknown;
+    why_title?: unknown;
+    why_subtitle?: unknown;
+    inherit_global_why_choose?: unknown;
   };
   const strings = (v: unknown) =>
     Array.isArray(v) ? v.filter((x): x is string => typeof x === "string" && x.trim() !== "") : [];
   const heroPhotos = strings(meta.hero_photos);
   const vision = typeof meta.vision === "string" ? meta.vision.trim() : "";
   const missionPoints = strings(meta.mission_points);
+  const whyTitle = typeof meta.why_title === "string" ? meta.why_title.trim() : "";
+  const whySubtitle = typeof meta.why_subtitle === "string" ? meta.why_subtitle.trim() : "";
+  const inheritGlobalWhy = meta.inherit_global_why_choose !== false;
+  const specificWhy = byType(collegeItems, "why_choose");
+  const resolvedWhyRows =
+    specificWhy.length > 0 ? specificWhy : inheritGlobalWhy ? byType(globalItems, "why_choose") : [];
+  const whyChoose = resolvedWhyRows.map((w) => ({
+    title: w.title,
+    desc: w.body ?? "",
+    icon: w.icon_name ?? "BadgeCheck",
+  }));
 
   const college: College = {
     id: dbCollege.slug,
@@ -110,6 +119,7 @@ async function loadCollege(slug: string) {
     visionMission: vision || missionPoints.length > 0 ? { vision, missionPoints } : null,
     stats: stats.length > 0 ? stats : null,
     whyChoose: whyChoose.length > 0 ? whyChoose : null,
+    whyMeta: whyTitle || whySubtitle ? { title: whyTitle, subtitle: whySubtitle } : null,
     principal: dbCollege.principal_name
       ? {
           name: dbCollege.principal_name,
